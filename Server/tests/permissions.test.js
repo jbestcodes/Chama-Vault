@@ -410,7 +410,7 @@ test('statement: loans received, repayments and balance use the real loan fields
     assert.equal(st.summary.overdue_loans, 1);
 });
 
-test('merry-go-round: admin can set or change the order; payments are marked on time or late automatically', async () => {
+test('merry-go-round: admin can set or change the order; on time or late is the admin\'s rating', async () => {
     const Contribution = require('../models/Contribution');
     const TableBankingCycle = require('../models/TableBankingCycle');
     const group = await Group.create({ group_name: 'order chama', group_type: 'table_banking' });
@@ -429,20 +429,28 @@ test('merry-go-round: admin can set or change the order; payments are marked on 
     const cycleId = start.body.cycle._id;
     assert.deepEqual(start.body.cycle.member_order.map(o => String(o.member_id)), ids);
 
-    // Paying after the due date is marked late; a late full payment can't be recorded again
-    const late = await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: a._id, amount: 100, cycleId }).expect(200);
-    assert.equal(late.body.contribution.status, 'late');
-    assert.equal(late.body.contribution.timing_rating, 'late');
-    assert.ok(late.body.contribution.days_late >= 9);
+    // Recording is done after the fact, so the app does not judge timing itself
+    const rec = await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: a._id, amount: 100, cycleId }).expect(200);
+    assert.equal(rec.body.contribution.status, 'paid');
+    assert.equal(rec.body.contribution.timing_rating, 'not_rated');
+
+    // The admin rates it late: it shows as paid late, still counts as paid, can't be recorded again
+    const row = await Contribution.findOne({ cycle_id: cycleId, member_id: a._id, round: 1 });
+    await request(app).post(`/api/table-banking/contributions/${row._id}/rate-timing`).set(auth(admin)).send({ timing_rating: 'late' }).expect(200);
+    assert.equal((await Contribution.findById(row._id)).status, 'late');
     await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: a._id, amount: 100, cycleId }).expect(400);
     const dash = await request(app).get('/api/table-banking/admin-dashboard').set(auth(admin)).expect(200);
     assert.equal(dash.body.roundSummary.paid_count, 1, 'a late full payment still counts as paid');
+    const perf = dash.body.members.find(m => String(m._id) === String(a._id)).performance;
+    assert.equal(perf.latePayments, 1);
+    assert.equal(perf.percentage, 0);
 
-    // An admin's own rating is kept
-    const row = await Contribution.findOne({ cycle_id: cycleId, member_id: a._id, round: 1 });
+    // Changing the rating back updates the status and is kept on later saves
     await request(app).post(`/api/table-banking/contributions/${row._id}/rate-timing`).set(auth(admin)).send({ timing_rating: 'on_time', rating_notes: 'M-Pesa was down' }).expect(200);
-    row.notes = 'touched'; await row.save();
-    assert.equal((await Contribution.findById(row._id)).timing_rating, 'on_time');
+    const again = await Contribution.findById(row._id); again.notes = 'touched'; await again.save();
+    const fin = await Contribution.findById(row._id);
+    assert.equal(fin.timing_rating, 'on_time');
+    assert.equal(fin.status, 'paid');
 
     // Pay out turn 1 (B), then swap the remaining turns
     await request(app).post('/api/table-banking/progress-cycle').set(auth(admin)).send({ cycleId }).expect(200);

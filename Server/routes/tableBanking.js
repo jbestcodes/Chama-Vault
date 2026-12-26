@@ -256,7 +256,7 @@ router.post('/record-contribution', authenticateToken, isAdmin, async (req, res)
 
         res.json({
             message: contribution.paid_amount >= contribution.expected_amount
-                ? (contribution.days_late > 0 ? `Payment recorded: paid in full, ${contribution.days_late} day(s) late` : 'Payment recorded: paid in full')
+                ? 'Payment recorded: paid in full'
                 : `Payment recorded: KSh ${(contribution.expected_amount - contribution.paid_amount).toLocaleString()} still due`,
             contribution
         });

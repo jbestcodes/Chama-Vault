@@ -437,7 +437,7 @@ const TableBankingAdmin = () => {
                                                         <td style={{ padding: 8 }}>{c.member_id?.full_name || 'Member'}</td>
                                                         <td style={{ padding: 8 }}>{ksh(c.expected_amount)}</td>
                                                         <td style={{ padding: 8 }}>{ksh(c.paid_amount)}</td>
-                                                        <td style={{ padding: 8 }}>{c.status === 'paid' ? 'Paid' : c.status === 'late' ? `Paid ${c.days_late} day${c.days_late === 1 ? '' : 's'} late` : c.status === 'partially_paid' ? 'Part paid' : 'Not paid'}</td>
+                                                        <td style={{ padding: 8 }}>{c.status === 'paid' ? 'Paid' : c.status === 'late' ? 'Paid late' : c.status === 'partially_paid' ? 'Part paid' : 'Not paid'}</td>
                                                         <td style={{ padding: 8 }}>
                                                             {remaining <= 0 ? '—' : (
                                                                 <span style={{ display: 'flex', gap: 6 }}>

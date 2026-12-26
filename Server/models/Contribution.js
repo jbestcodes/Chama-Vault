@@ -46,23 +46,11 @@ const contributionSchema = new mongoose.Schema({
 contributionSchema.pre('save', function(next) {
     this.updated_at = Date.now();
     
-    // Days late: paying any time on the due day counts as on time
-    if (this.paid_date && this.due_date) {
-        const timeDiff = this.paid_date.getTime() - this.due_date.getTime();
-        this.days_late = Math.max(0, Math.floor(timeDiff / (1000 * 3600 * 24)));
-    }
-
-    // Once paid in full, rate the timing automatically from the dates.
-    // An admin's own rating (rated_by set) is never overwritten.
-    if (this.paid_date && this.due_date && this.paid_amount >= this.expected_amount && !this.rated_by) {
-        if (this.days_late > 0) this.timing_rating = 'late';
-        else if (this.paid_date.getTime() < this.due_date.getTime()) this.timing_rating = 'early';
-        else this.timing_rating = 'on_time';
-    }
-    
-    // Update status based on payment
+    // paid_date is when the admin recorded the payment, not when the member paid,
+    // so lateness is not worked out from it. The admin rates timing (early, on time,
+    // late) on each payment, and the admin's rating sets days_late/late status.
     if (this.paid_amount >= this.expected_amount) {
-        this.status = this.days_late > 0 ? 'late' : 'paid';
+        this.status = this.timing_rating === 'late' ? 'late' : 'paid';
     } else if (this.paid_amount > 0) {
         this.status = 'partially_paid';
     }
@@ -77,18 +65,19 @@ contributionSchema.index({ status: 1, due_date: 1 });
 
 // Method to calculate member payment performance
 contributionSchema.statics.getMemberPerformance = async function(memberId, groupId) {
-    const contributions = await this.find({ 
-        member_id: memberId, 
+    // Based on the admin's timing ratings; unrated payments are not counted
+    const contributions = await this.find({
+        member_id: memberId,
         group_id: groupId,
-        status: { $in: ['paid', 'late'] }
+        timing_rating: { $in: ['early', 'on_time', 'late'] }
     });
-    
+
     if (contributions.length === 0) {
         return { rating: 'new', color: 'gray', percentage: 0 };
     }
-    
-    const onTimePayments = contributions.filter(c => c.status === 'paid' && c.days_late === 0).length;
-    const latePayments = contributions.filter(c => c.days_late > 0).length;
+
+    const onTimePayments = contributions.filter(c => c.timing_rating !== 'late').length;
+    const latePayments = contributions.filter(c => c.timing_rating === 'late').length;
     const total = contributions.length;
     
     const onTimePercentage = (onTimePayments / total) * 100;
