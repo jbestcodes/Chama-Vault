@@ -4,7 +4,7 @@ const useSEO = ({
   title,
   description,
   keywords,
-  image = 'https://jazanyumba.vercel.app/og-image.jpg',
+  image = 'https://jazanyumba.vercel.app/og-image.png',
   url = 'https://jazanyumba.vercel.app',
   type = 'website'
 }) => {

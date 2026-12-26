@@ -1,141 +1,142 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import {
-  Badge,
-} from '../components/ui';
-import { money } from '../lib/format';
+  PiggyBank, HandCoins, RefreshCw, Users, Link2, ClipboardCheck, Bell, ShieldCheck, Check,
+} from "lucide-react";
+import { Badge } from "../components/ui";
+import { money } from "../lib/format";
 import useSEO from "../hooks/useSEO";
+import meetingArt from "../media/chama-meeting.svg";
+import merryArt from "../media/merry-go-round.svg";
 
-// Example rows for the preview table. Illustrative only, labelled "Example" on the page.
+// Everything shown in the previews is made up and labelled "Example" on the page.
 const exampleSavings = [
-  { name: "Wanjiru Kamau", amount: 2000, state: "paid" },
-  { name: "Brian Otieno", amount: 2000, state: "paid" },
-  { name: "Akinyi Achieng", amount: 1500, state: "short" },
-  { name: "Joseph Mwangi", amount: 0, state: "none" },
+  { name: "Wanjiru Kamau", amount: 2000, tone: "ok", label: "Paid" },
+  { name: "Brian Otieno", amount: 2000, tone: "ok", label: "Paid" },
+  { name: "Akinyi Achieng", amount: 1500, tone: "warn", label: "500 short" },
+  { name: "Joseph Mwangi", amount: 0, tone: "neutral", label: "Not yet" },
 ];
 
-const savingsBadge = {
-  paid: { tone: "ok", label: "Paid" },
-  short: { tone: "warn", label: "KSh 500 short" },
-  none: { tone: "neutral", label: "Not recorded yet" },
-};
-
-// Page-level layout rules. Inline styles cannot hold media queries, so they live here.
+// Inline styles cannot hold media queries, so page layout lives here.
 const css = `
-.home { background: var(--surface); color: var(--ink); }
+.home { color: var(--ink); }
 .home-wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
-.home-hero { padding: 40px 0 48px; display: grid; gap: 36px; }
-.home-hero h1 { font-size: clamp(1.85rem, 6vw, 2.75rem); line-height: 1.15; font-weight: 700; margin: 0 0 16px; max-width: 18ch; }
-.home-lead { font-size: 1.1rem; line-height: 1.6; color: var(--ink-2); margin: 0 0 14px; max-width: 56ch; }
-.home-free { display: inline-block; font-weight: 600; color: var(--brand-strong); background: var(--brand-tint); border: 1px solid var(--brand-tint-2); border-radius: 999px; padding: 3px 12px; font-size: 0.9rem; margin-bottom: 22px; }
+
+.home-hero { background: var(--brand); color: #fff; overflow: hidden; }
+.home-hero-grid { display: grid; gap: 40px; padding: 56px 0 0; }
+.home-hero h1 { color: #fff; font-size: clamp(2rem, 6.5vw, 3rem); line-height: 1.1; font-weight: 700; margin: 0 0 14px; max-width: 15ch; letter-spacing: -0.02em; }
+.home-hero .home-lead { color: #DDEFE7; font-size: 1.15rem; line-height: 1.55; margin: 0 0 22px; max-width: 40ch; }
+.home-pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.875rem; color: #fff; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; padding: 4px 12px; margin-bottom: 18px; }
 .home-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.home-actions .ui-btn { min-height: 46px; padding: 0 22px; font-size: 1rem; }
-.home-invited { margin: 16px 0 0; color: var(--ink-2); font-size: 0.95rem; }
-.home-previews { display: grid; gap: 16px; align-content: start; min-width: 0; }
-.home-preview { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; min-width: 0; }
-.home-preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; }
-.home-preview-head strong { font-size: 0.975rem; }
-.home-preview-head span { font-size: 0.85rem; color: var(--ink-3); }
-.home-example { font-size: 0.75rem; font-weight: 700; color: var(--ink-2); background: var(--panel-2); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); padding: 1px 8px; white-space: nowrap; }
-.home-guarantors { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.home-guarantors li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-.home-section { padding: 48px 0; border-top: 1px solid var(--line); }
-.home-section h2 { font-size: clamp(1.4rem, 4vw, 1.75rem); font-weight: 700; margin: 0 0 12px; }
-.home-section > .home-wrap > p { color: var(--ink-2); max-width: 62ch; line-height: 1.6; margin: 0 0 24px; }
-.home-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; max-width: 760px; }
-.home-steps li { padding: 18px 0; border-bottom: 1px solid var(--line); }
-.home-steps li:first-child { padding-top: 4px; }
-.home-steps h3 { font-size: 1.1rem; font-weight: 700; margin: 0 0 6px; }
-.home-steps p { margin: 0; color: var(--ink-2); line-height: 1.6; }
-.home-split { display: grid; gap: 28px; }
-.home-member-list { margin: 0; padding-left: 20px; color: var(--ink-2); line-height: 1.7; }
-.home-member-list li { margin-bottom: 6px; }
-.home-member-list strong { color: var(--ink); }
-.home-note { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 20px; max-width: 760px; }
-.home-note h2 { margin-bottom: 8px; }
-.home-note p { margin: 0 0 10px; color: var(--ink-2); line-height: 1.6; }
-.home-note p:last-child { margin-bottom: 0; }
+.home-actions .ui-btn { min-height: 48px; padding: 0 24px; font-size: 1rem; }
+.home-hero .ui-btn-login { color: #fff; border: 1px solid rgba(255,255,255,0.45); background: transparent; }
+.home-hero .ui-btn-login:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.home-invited { margin: 16px 0 0; color: #CBE6DA; font-size: 0.95rem; }
+.home-invited svg { vertical-align: -3px; margin-right: 4px; }
+
+/* Phone mock-up: a member's home screen */
+.home-phone-wrap { display: flex; justify-content: center; align-items: flex-end; }
+.home-phone { width: 290px; background: #0B1F18; border-radius: 34px 34px 0 0; padding: 12px 12px 0; box-shadow: 0 24px 60px rgba(0,0,0,0.35); position: relative; }
+.home-phone-screen { background: var(--surface); border-radius: 24px 24px 0 0; padding: 18px 14px 20px; min-height: 420px; color: var(--ink); }
+.home-phone-notch { width: 90px; height: 6px; border-radius: 6px; background: #2A3B34; margin: 0 auto 12px; }
+.home-phone-hello { font-weight: 700; font-size: 1.05rem; }
+.home-phone-sub { font-size: 0.8rem; color: var(--ink-3); margin-bottom: 14px; }
+.home-phone-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.home-phone-label { font-size: 0.75rem; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.home-phone-big { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.home-turns { display: flex; gap: 6px; margin-top: 8px; }
+.home-turns span { flex: 1; height: 6px; border-radius: 3px; background: var(--brand-tint-2); }
+.home-turns span.done { background: var(--brand); }
+.home-turns span.me { background: var(--accent); }
+.home-phone-ask { font-size: 0.85rem; line-height: 1.4; margin: 6px 0 10px; }
+.home-phone-btns { display: flex; gap: 6px; }
+.home-phone-btns span { flex: 1; text-align: center; font-size: 0.8rem; font-weight: 600; border-radius: 6px; padding: 6px 0; }
+.home-phone-btns .yes { background: var(--brand); color: #fff; }
+.home-phone-btns .no { border: 1px solid var(--line-strong); color: var(--ink); }
+.home-example { position: absolute; top: 22px; right: -10px; transform: rotate(4deg); font-size: 0.75rem; font-weight: 700; color: var(--ink); background: #FFF5D6; border: 1px solid #F2DFA6; border-radius: 6px; padding: 2px 8px; }
+
+/* Feature rows */
+.home-features { padding: 56px 0 24px; }
+.home-feature { display: grid; gap: 22px; align-items: center; padding: 28px 0; }
+.home-feature + .home-feature { border-top: 1px solid var(--line); }
+.home-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--brand-tint); color: var(--brand); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+.home-feature h2 { font-size: clamp(1.35rem, 4vw, 1.7rem); font-weight: 700; margin: 0 0 8px; }
+.home-feature p { margin: 0; color: var(--ink-2); font-size: 1.05rem; line-height: 1.55; max-width: 44ch; }
+.home-mini { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; position: relative; min-width: 0; }
+.home-mini-tag { position: absolute; top: -10px; right: 12px; font-size: 0.7rem; font-weight: 700; color: var(--ink-2); background: var(--panel-2); border: 1px dashed var(--line-strong); border-radius: 6px; padding: 1px 7px; }
+.home-rows { list-style: none; margin: 0; padding: 0; }
+.home-rows li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+.home-rows li:last-child { border-bottom: none; }
+.home-rows .amt { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.home-art { display: block; width: 100%; height: auto; border-radius: 20px; }
+.home-art-wide { max-width: 560px; margin: 0 auto 28px; }
+
+/* Steps */
+.home-start { background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 52px 0; }
+.home-start h2 { font-size: clamp(1.35rem, 4vw, 1.7rem); font-weight: 700; margin: 0 0 24px; }
+.home-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 22px; }
+.home-steps li { display: flex; gap: 14px; align-items: flex-start; }
+.home-steps .home-icon { margin: 0; flex-shrink: 0; width: 44px; height: 44px; }
+.home-steps strong { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+.home-steps span { color: var(--ink-2); line-height: 1.5; }
+
+.home-close { padding: 56px 0 24px; text-align: center; }
+.home-close h2 { font-size: clamp(1.4rem, 4vw, 1.8rem); font-weight: 700; margin: 0 0 8px; }
+.home-close p { color: var(--ink-2); margin: 0 auto 22px; max-width: 46ch; line-height: 1.55; }
+.home-close .home-actions { justify-content: center; }
+
 @media (min-width: 900px) {
-  .home-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 56px; padding: 72px 0 80px; }
-  .home-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
-  .home-section { padding: 64px 0; }
+  .home-hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: end; padding-top: 72px; gap: 48px; }
+  .home-hero-grid > div:first-child { padding-bottom: 72px; }
+  .home-feature { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; padding: 40px 0; }
+  .home-feature.flip > :first-child { order: 2; }
+  .home-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 }
 @media (max-width: 420px) {
   .home-wrap { padding: 0 16px; }
   .home-actions .ui-btn-primary { flex: 1 1 100%; }
+  .home-phone { width: 260px; }
 }
 `;
 
-function ExampleTag() {
-  return <span className="home-example">Example</span>;
-}
-
-function SavingsPreview() {
+function Mini({ label, children }) {
   return (
-    <section className="home-preview" aria-label="Example savings record">
-      <div className="home-preview-head">
-        <div>
-          <strong>Umoja Women Group</strong>
-          <br />
-          <span>Savings for March, KSh 2,000 each</span>
-        </div>
-        <ExampleTag />
-      </div>
-      <div className="ui-table-wrap">
-        <table className="ui-table">
-          <thead>
-            <tr>
-              <th scope="col">Member</th>
-              <th scope="col" className="num">Saved</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {exampleSavings.map((row) => (
-              <tr key={row.name}>
-                <td>{row.name}</td>
-                <td className="num">{row.amount ? money(row.amount) : "—"}</td>
-                <td>
-                  <Badge tone={savingsBadge[row.state].tone}>{savingsBadge[row.state].label}</Badge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <div className="home-mini" role="img" aria-label={label}>
+      <span className="home-mini-tag" aria-hidden="true">Example</span>
+      <div aria-hidden="true">{children}</div>
+    </div>
   );
 }
 
-function LoanPreview() {
+function PhonePreview() {
   return (
-    <section className="home-preview" aria-label="Example loan request">
-      <div className="home-preview-head">
-        <div>
-          <strong>Loan request from Faith Chebet</strong>
-          <br />
-          <span>{money(15000)}, repaid over 3 months</span>
+    <div className="home-phone-wrap">
+      <div
+        className="home-phone"
+        role="img"
+        aria-label="Example of a member's screen: savings of KSh 24,000, their merry-go-round turn in two weeks, and a request to guarantee a loan."
+      >
+        <span className="home-example" aria-hidden="true">Example</span>
+        <div className="home-phone-screen" aria-hidden="true">
+          <div className="home-phone-notch" />
+          <div className="home-phone-hello">Hello, Wanjiru</div>
+          <div className="home-phone-sub">Umoja Women Group</div>
+          <div className="home-phone-card">
+            <div className="home-phone-label"><PiggyBank size={14} /> Your savings</div>
+            <div className="home-phone-big">{money(24000)}</div>
+          </div>
+          <div className="home-phone-card">
+            <div className="home-phone-label"><RefreshCw size={14} /> Merry-go-round</div>
+            <div style={{ fontWeight: 600, marginTop: 2 }}>Your turn in 2 weeks</div>
+            <div className="home-turns"><span className="done" /><span className="done" /><span /><span className="me" /><span /></div>
+          </div>
+          <div className="home-phone-card">
+            <div className="home-phone-label"><Bell size={14} /> New request</div>
+            <div className="home-phone-ask">Peter asked you to guarantee a loan of {money(15000)}. Your share: {money(7500)}.</div>
+            <div className="home-phone-btns"><span className="yes">Accept</span><span className="no">Decline</span></div>
+          </div>
         </div>
-        <ExampleTag />
       </div>
-      <div className="ui-label" style={{ marginBottom: 2 }}>Guarantors</div>
-      <ul className="home-guarantors">
-        <li>
-          <span>
-            Peter Kiprotich
-            <span className="ui-muted"> · holds {money(7500)}</span>
-          </span>
-          <Badge tone="ok">Accepted</Badge>
-        </li>
-        <li>
-          <span>
-            Grace Mutua
-            <span className="ui-muted"> · would hold {money(7500)}</span>
-          </span>
-          <Badge tone="warn">Not answered yet</Badge>
-        </li>
-      </ul>
-    </section>
+    </div>
   );
 }
 
@@ -145,7 +146,7 @@ const Home = () => {
   useSEO({
     title: "Jaza Nyumba: savings, loans and merry-go-round records for chamas",
     description:
-      "Keep your chama's records in one place: each member's savings, loans with guarantors, and merry-go-round turns. For chama admins, treasurers and members in Kenya. Free during early access.",
+      "Keep your chama's records in one place: each member's savings, loans with guarantors, and merry-go-round turns. Free during early access.",
     keywords:
       "chama, chama records, savings group, Kenya chama, group savings, merry-go-round, chama loans, guarantors, contribution tracking",
     url: "https://jazanyumba.vercel.app",
@@ -156,107 +157,110 @@ const Home = () => {
     <div className="home">
       <style>{css}</style>
 
-      <div className="home-wrap">
-        <section className="home-hero">
+      <section className="home-hero">
+        <div className="home-wrap home-hero-grid">
           <div>
-            <h1>Savings, loans and merry-go-round records for your chama</h1>
+            <span className="home-pill"><Check size={15} aria-hidden="true" /> Free during early access</span>
+            <h1>Your chama's books, in one place</h1>
             <p className="home-lead">
-              Jaza Nyumba keeps your group's books in one place: what each member has saved, loans and
-              who guaranteed them, and whose turn it is to receive the pot. It is for chama admins and
-              treasurers in Kenya, and for members who want to see their own records.
+              Savings, loans and merry-go-round turns. The admin records, and every member can check.
             </p>
-            <span className="home-free">Free during early access</span>
             <div className="home-actions">
               {isLoggedIn ? (
-                <Link to="/dashboard" className="ui-btn ui-btn-primary">Go to your dashboard</Link>
+                <Link to="/dashboard" className="ui-btn ui-btn-light">Go to your dashboard</Link>
               ) : (
                 <>
-                  <Link to="/register" className="ui-btn ui-btn-primary">Start a group</Link>
-                  <Link to="/login" className="ui-btn ui-btn-ghost">Log in</Link>
+                  <Link to="/register" className="ui-btn ui-btn-light">Start a group</Link>
+                  <Link to="/login" className="ui-btn ui-btn-login">Log in</Link>
                 </>
               )}
             </div>
             <p className="home-invited">
+              <Link2 size={16} aria-hidden="true" />
               Joining a group? Open the invite link your admin sent you.
             </p>
           </div>
+          <PhonePreview />
+        </div>
+      </section>
 
-          <div className="home-previews">
-            <SavingsPreview />
-            <LoanPreview />
+      <div className="home-wrap home-features">
+        <section className="home-feature">
+          <div>
+            <span className="home-icon"><PiggyBank size={24} aria-hidden="true" /></span>
+            <h2>Every shilling, recorded</h2>
+            <p>Record each member's savings, even for people not on the app yet. Their records wait for them when they join.</p>
           </div>
+          <Mini label="Example savings record for four members">
+            <ul className="home-rows">
+              {exampleSavings.map((r) => (
+                <li key={r.name}>
+                  <span>{r.name}</span>
+                  <span className="amt">{r.amount ? money(r.amount) : "—"}</span>
+                  <Badge tone={r.tone}>{r.label}</Badge>
+                </li>
+              ))}
+            </ul>
+          </Mini>
+        </section>
+
+        <section className="home-feature flip">
+          <div>
+            <span className="home-icon"><HandCoins size={24} aria-hidden="true" /></span>
+            <h2>Loans with guarantors</h2>
+            <p>Your group decides how many guarantors a loan needs. Each one accepts or declines, and their share is held until the loan is repaid.</p>
+          </div>
+          <Mini label="Example loan request with one guarantor accepted and one not answered yet">
+            <div style={{ fontWeight: 700, marginBottom: 2 }}>Faith Chebet · {money(15000)}</div>
+            <div className="ui-muted" style={{ fontSize: "0.85rem", marginBottom: 6 }}>Repaid over 3 months</div>
+            <ul className="home-rows">
+              <li><span><ShieldCheck size={15} style={{ verticalAlign: -2, color: "var(--brand)" }} /> Peter Kiprotich</span><Badge tone="ok">Accepted</Badge></li>
+              <li><span><ShieldCheck size={15} style={{ verticalAlign: -2, color: "var(--ink-3)" }} /> Grace Mutua</span><Badge tone="warn">Not answered</Badge></li>
+            </ul>
+          </Mini>
+        </section>
+
+        <section className="home-feature">
+          <div>
+            <span className="home-icon"><RefreshCw size={24} aria-hidden="true" /></span>
+            <h2>A fair merry-go-round</h2>
+            <p>Draw the order at random or set it yourself. Everyone sees whose turn it is and who is next.</p>
+          </div>
+          <img className="home-art" src={merryArt} width="520" height="400" loading="lazy" alt="Six members in a circle pass the pot. Akinyi and Brian have received it, and it is Wanjiru's turn." />
         </section>
       </div>
 
-      <section className="home-section">
+      <section className="home-start">
         <div className="home-wrap">
-          <h2>How it works for the admin</h2>
-          <p>Whoever keeps the group's books sets it up.</p>
+          <h2>Start in three steps</h2>
           <ol className="home-steps">
             <li>
-              <h3>Create the group and set its rules</h3>
-              <p>
-                Choose the contribution amount, how many guarantors a loan needs (none, or up to three),
-                and whether the merry-go-round order is random or set by you.
-              </p>
+              <span className="home-icon"><Users size={22} aria-hidden="true" /></span>
+              <div><strong>Create your group</strong><span>Set the contribution and loan rules.</span></div>
             </li>
             <li>
-              <h3>Add members and record savings</h3>
-              <p>
-                Record savings for every member, including people who are not on the app yet. Invite them
-                with a link you copy or share on WhatsApp, and their records are waiting when they join.
-              </p>
+              <span className="home-icon"><Link2 size={22} aria-hidden="true" /></span>
+              <div><strong>Invite members</strong><span>Share a link on WhatsApp.</span></div>
             </li>
             <li>
-              <h3>Run loans and the merry-go-round</h3>
-              <p>
-                Guarantors accept or decline each loan request. An accepted share is held from the
-                guarantor's savings until the loan is repaid. For each merry-go-round payment, you note
-                whether it came early, on time or late.
-              </p>
+              <span className="home-icon"><ClipboardCheck size={22} aria-hidden="true" /></span>
+              <div><strong>Record as you go</strong><span>Members see their records straight away.</span></div>
             </li>
           </ol>
         </div>
       </section>
 
-      <section className="home-section">
-        <div className="home-wrap home-split">
-          <div>
-            <h2>What members see</h2>
-            <p style={{ color: "var(--ink-2)", lineHeight: 1.6, margin: 0, maxWidth: "56ch" }}>
-              Members log in to check their own records instead of asking the treasurer. They do not see
-              anything the admin has not recorded.
-            </p>
+      <section className="home-wrap home-close">
+        <img className="home-art home-art-wide" src={meetingArt} width="640" height="420" loading="lazy" alt="A chama meeting: five members around a table with the record book, savings and a phone." />
+        <h2>Free while we are in early access</h2>
+        <p>
+          The app is new. If something is missing, <Link to="/contact">tell us</Link> and we will look at it.
+        </p>
+        {!isLoggedIn && (
+          <div className="home-actions">
+            <Link to="/register" className="ui-btn ui-btn-primary">Start a group</Link>
           </div>
-          <ul className="home-member-list">
-            <li><strong>Their savings</strong>, as the admin recorded them.</li>
-            <li><strong>Their loans</strong>: what is owed, what has been repaid, and who guaranteed it.</li>
-            <li><strong>Guarantor requests</strong> from other members, to accept or decline.</li>
-            <li><strong>Their merry-go-round turn</strong> and the order of the group.</li>
-            <li><strong>Notifications</strong> by email and in the app when something needs them.</li>
-          </ul>
-        </div>
-      </section>
-
-      <section className="home-section">
-        <div className="home-wrap">
-          <div className="home-note">
-            <h2>Early access</h2>
-            <p>
-              Jaza Nyumba is free while it is in early access. The app is new, so some things will be
-              rough or missing.
-            </p>
-            <p>
-              If something is wrong or you need a feature, tell us on the{" "}
-              <Link to="/contact">Contact page</Link>.
-            </p>
-            {!isLoggedIn && (
-              <div className="home-actions" style={{ marginTop: 18 }}>
-                <Link to="/register" className="ui-btn ui-btn-primary">Start a group</Link>
-              </div>
-            )}
-          </div>
-        </div>
+        )}
       </section>
     </div>
   );

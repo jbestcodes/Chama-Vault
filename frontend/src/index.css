@@ -260,6 +260,7 @@ input:-webkit-autofill:focus {
 
 @media (max-width: 640px) {
   .ui-page { padding: 16px 14px 40px; }
+  .site-footer-inner { padding-bottom: 84px; } /* room for the help button */
   .ui-page-header h1 { font-size: 1.45rem; }
   .ui-card { padding: 16px; }
 }

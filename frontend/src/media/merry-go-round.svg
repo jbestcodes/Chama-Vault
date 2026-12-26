@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 400" role="img" aria-labelledby="t">
+  <title id="t">Merry-go-round: six members in a circle pass the pot; it is Wanjiru's turn</title>
+  <!-- Origin: authored by hand for Jaza Nyumba (no stock or generated imagery) -->
+  <rect width="520" height="400" rx="28" fill="#EDF6F2"/>
+  <circle cx="260" cy="200" r="138" fill="none" stroke="#A9D9C5" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>
+
+  <!-- arrows showing the direction of the turns -->
+  <g fill="none" stroke="#3E9C7B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M318 82 A138 138 0 0 1 382 132"/><path d="M372 120 L382 132 L367 134"/>
+    <path d="M398 222 A138 138 0 0 1 362 296"/><path d="M362 280 L362 296 L376 290"/>
+    <path d="M202 318 A138 138 0 0 1 138 268"/><path d="M152 274 L138 268 L140 284"/>
+    <path d="M122 178 A138 138 0 0 1 158 104"/><path d="M158 120 L158 104 L144 110"/>
+  </g>
+
+  <!-- the pot in the middle -->
+  <g>
+    <ellipse cx="260" cy="246" rx="58" ry="12" fill="#D4ECE2"/>
+    <path d="M206 178 H314 L304 240 C302 248 296 252 288 252 H232 C224 252 218 248 216 240 Z" fill="#0F6B4F"/>
+    <rect x="200" y="168" width="120" height="18" rx="9" fill="#0B5A42"/>
+    <rect x="226" y="150" width="42" height="24" rx="3" fill="#74BFA2" stroke="#3E9C7B" stroke-width="2" transform="rotate(-10 247 162)"/>
+    <rect x="250" y="146" width="42" height="24" rx="3" fill="#A9D9C5" stroke="#3E9C7B" stroke-width="2" transform="rotate(8 271 158)"/>
+    <text x="260" y="222" font-family="Figtree, system-ui, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">KSh</text>
+  </g>
+
+  <!-- six members; received = muted with a tick, current = amber ring -->
+  <g font-family="Figtree, system-ui, sans-serif" font-size="15" font-weight="600" text-anchor="middle">
+    <!-- top: Akinyi (received) -->
+    <circle cx="260" cy="62" r="30" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="3"/>
+    <circle cx="260" cy="58" r="13" fill="#8D5A3B"/><path d="M240 82 C242 70 278 70 280 82" fill="#E0A526"/>
+    <circle cx="282" cy="40" r="10" fill="#0F6B4F"/><path d="M277 40 L281 44 L288 36" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <text x="260" y="112" fill="#5B6B64">Akinyi</text>
+
+    <!-- upper right: Brian (received) -->
+    <circle cx="410" cy="132" r="30" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="3"/>
+    <circle cx="410" cy="128" r="13" fill="#5C3A26"/><path d="M390 152 C392 140 428 140 430 152" fill="#0F6B4F"/>
+    <circle cx="432" cy="110" r="10" fill="#0F6B4F"/><path d="M427 110 L431 114 L438 106" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <text x="410" y="182" fill="#5B6B64">Brian</text>
+
+    <!-- lower right: Wanjiru (this turn) -->
+    <circle cx="410" cy="268" r="36" fill="#FFF5D6"/>
+    <circle cx="410" cy="268" r="30" fill="#FFFFFF" stroke="#E0A526" stroke-width="5"/>
+    <circle cx="410" cy="264" r="13" fill="#A0693F"/><path d="M390 288 C392 276 428 276 430 288" fill="#74BFA2"/>
+    <rect x="372" y="312" width="76" height="24" rx="12" fill="#E0A526"/>
+    <text x="410" y="329" fill="#17231E">Wanjiru</text>
+
+    <!-- bottom: Joseph -->
+    <circle cx="260" cy="338" r="30" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="3"/>
+    <circle cx="260" cy="334" r="13" fill="#6B4430"/><path d="M240 358 C242 346 278 346 280 358" fill="#17231E"/>
+    <text x="196" y="343" fill="#17231E">Joseph</text>
+
+    <!-- lower left: Faith -->
+    <circle cx="110" cy="268" r="30" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="3"/>
+    <circle cx="110" cy="264" r="13" fill="#7A4E33"/><path d="M90 288 C92 276 128 276 130 288" fill="#E0A526"/>
+    <text x="110" y="318" fill="#17231E">Faith</text>
+
+    <!-- upper left: Peter -->
+    <circle cx="110" cy="132" r="30" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="3"/>
+    <circle cx="110" cy="128" r="13" fill="#4E3123"/><path d="M90 152 C92 140 128 140 130 152" fill="#3E9C7B"/>
+    <text x="58" y="137" fill="#17231E">Peter</text>
+  </g>
+</svg>

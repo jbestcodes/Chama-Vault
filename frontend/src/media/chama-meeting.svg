@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="t">
+  <title id="t">A chama meeting: five members around a table with the record book, savings and a phone</title>
+  <!-- Origin: authored by hand for Jaza Nyumba (no stock or generated imagery) -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EDF6F2"/>
+      <stop offset="1" stop-color="#E2EFE9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="420" rx="28" fill="url(#wall)"/>
+  <!-- window and calendar on the wall -->
+  <rect x="64" y="46" width="120" height="86" rx="8" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="3"/>
+  <line x1="124" y1="46" x2="124" y2="132" stroke="#C4CEC8" stroke-width="3"/>
+  <line x1="64" y1="89" x2="184" y2="89" stroke="#C4CEC8" stroke-width="3"/>
+  <circle cx="160" cy="68" r="10" fill="#F2C14E" opacity="0.9"/>
+  <rect x="480" y="44" width="92" height="96" rx="8" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="3"/>
+  <rect x="480" y="44" width="92" height="24" rx="8" fill="#0F6B4F"/>
+  <rect x="480" y="58" width="92" height="10" fill="#0F6B4F"/>
+  <g fill="#D4ECE2">
+    <rect x="492" y="80" width="14" height="12" rx="2"/><rect x="512" y="80" width="14" height="12" rx="2"/>
+    <rect x="532" y="80" width="14" height="12" rx="2"/><rect x="552" y="80" width="10" height="12" rx="2"/>
+    <rect x="492" y="98" width="14" height="12" rx="2"/><rect x="532" y="98" width="14" height="12" rx="2"/>
+    <rect x="552" y="98" width="10" height="12" rx="2"/><rect x="492" y="116" width="14" height="12" rx="2"/>
+    <rect x="512" y="116" width="14" height="12" rx="2"/>
+  </g>
+  <rect x="512" y="98" width="14" height="12" rx="2" fill="#E0A526"/>
+
+  <!-- person: far left, headscarf -->
+  <g>
+    <path d="M70 330 C70 262 98 236 140 236 C182 236 208 262 208 330 Z" fill="#E0A526"/>
+    <path d="M118 238 L140 270 L162 238 Z" fill="#C98E12"/>
+    <rect x="130" y="214" width="20" height="26" rx="8" fill="#8D5A3B"/>
+    <ellipse cx="140" cy="190" rx="30" ry="34" fill="#8D5A3B"/>
+    <path d="M106 186 C104 150 128 140 142 140 C162 140 178 152 176 186 C170 168 154 160 140 160 C124 160 112 168 106 186 Z" fill="#0F6B4F"/>
+    <path d="M168 150 C188 146 196 160 186 172 C182 162 176 156 168 158 Z" fill="#0B5A42"/>
+    <circle cx="129" cy="194" r="3" fill="#2A1A12"/><circle cx="151" cy="194" r="3" fill="#2A1A12"/>
+    <path d="M131 208 C137 213 145 213 150 208" stroke="#2A1A12" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- person: left, short hair, green shirt -->
+  <g>
+    <path d="M178 330 C178 270 206 246 246 246 C286 246 314 270 314 330 Z" fill="#0F6B4F"/>
+    <path d="M228 248 L246 276 L264 248 Z" fill="#FFFFFF"/>
+    <rect x="236" y="224" width="20" height="26" rx="8" fill="#5C3A26"/>
+    <ellipse cx="246" cy="200" rx="29" ry="33" fill="#5C3A26"/>
+    <path d="M217 194 C214 168 230 160 246 160 C264 160 278 168 275 194 C270 180 258 176 246 176 C234 176 222 180 217 194 Z" fill="#1B120C"/>
+    <circle cx="236" cy="204" r="3" fill="#120B07"/><circle cx="257" cy="204" r="3" fill="#120B07"/>
+    <path d="M238 218 C243 222 250 222 254 218" stroke="#120B07" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- person: centre, treasurer with pen, braids -->
+  <g>
+    <path d="M272 330 C272 262 300 234 344 234 C388 234 416 262 416 330 Z" fill="#D4ECE2"/>
+    <path d="M318 236 C326 250 362 250 370 236" stroke="#74BFA2" stroke-width="6" fill="none"/>
+    <rect x="334" y="210" width="20" height="28" rx="8" fill="#A0693F"/>
+    <ellipse cx="344" cy="184" rx="30" ry="34" fill="#A0693F"/>
+    <path d="M312 184 C308 146 330 138 344 138 C362 138 382 148 376 184 C372 166 358 156 344 156 C330 156 316 166 312 184 Z" fill="#241710"/>
+    <path d="M312 182 C306 206 308 226 314 240" stroke="#241710" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M376 182 C382 206 380 226 374 240" stroke="#241710" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="333" cy="188" r="3" fill="#1A0F09"/><circle cx="355" cy="188" r="3" fill="#1A0F09"/>
+    <path d="M335 202 C340 207 348 207 353 202" stroke="#1A0F09" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- person: right, cap, amber shirt -->
+  <g>
+    <path d="M380 330 C380 270 408 246 448 246 C488 246 516 270 516 330 Z" fill="#17231E"/>
+    <path d="M430 248 L448 274 L466 248 Z" fill="#E0A526"/>
+    <rect x="438" y="224" width="20" height="26" rx="8" fill="#6B4430"/>
+    <ellipse cx="448" cy="200" rx="29" ry="33" fill="#6B4430"/>
+    <path d="M418 188 C418 162 434 154 448 154 C464 154 480 162 478 188 Z" fill="#0F6B4F"/>
+    <path d="M470 186 L498 190 C498 196 488 198 470 194 Z" fill="#0B5A42"/>
+    <circle cx="438" cy="204" r="3" fill="#160D08"/><circle cx="459" cy="204" r="3" fill="#160D08"/>
+    <path d="M440 218 C445 222 452 222 456 218" stroke="#160D08" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- person: far right, glasses -->
+  <g>
+    <path d="M480 330 C480 264 508 238 548 238 C588 238 614 264 614 330 Z" fill="#74BFA2"/>
+    <path d="M530 240 L548 268 L566 240 Z" fill="#3E9C7B"/>
+    <rect x="538" y="216" width="20" height="26" rx="8" fill="#7A4E33"/>
+    <ellipse cx="548" cy="192" rx="29" ry="33" fill="#7A4E33"/>
+    <path d="M518 190 C512 160 530 148 548 148 C568 148 584 160 578 190 C574 176 562 168 548 168 C534 168 522 176 518 190 Z" fill="#3B2A20"/>
+    <circle cx="538" cy="196" r="8" fill="none" stroke="#17231E" stroke-width="2.5"/>
+    <circle cx="559" cy="196" r="8" fill="none" stroke="#17231E" stroke-width="2.5"/>
+    <line x1="546" y1="196" x2="551" y2="196" stroke="#17231E" stroke-width="2.5"/>
+    <circle cx="538" cy="196" r="2.5" fill="#17231E"/><circle cx="559" cy="196" r="2.5" fill="#17231E"/>
+    <path d="M541 211 C546 215 553 215 557 211" stroke="#17231E" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- table -->
+  <path d="M40 330 H600 L582 352 H58 Z" fill="#A9865A"/>
+  <rect x="40" y="316" width="560" height="18" rx="6" fill="#C8A77A"/>
+  <rect x="86" y="352" width="18" height="52" rx="4" fill="#8E6E46"/>
+  <rect x="536" y="352" width="18" height="52" rx="4" fill="#8E6E46"/>
+
+  <!-- record book -->
+  <path d="M262 318 L340 306 L340 318 Z" fill="#FFFFFF"/>
+  <path d="M262 318 L268 296 L340 288 L340 318 Z" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="2"/>
+  <path d="M340 318 L340 288 L414 296 L420 318 Z" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="2"/>
+  <g stroke="#A9D9C5" stroke-width="2">
+    <line x1="278" y1="300" x2="330" y2="295"/><line x1="276" y1="306" x2="330" y2="301"/><line x1="274" y1="312" x2="330" y2="307"/>
+    <line x1="350" y1="295" x2="402" y2="300"/><line x1="350" y1="301" x2="405" y2="306"/>
+  </g>
+  <path d="M350 308 L360 312 L374 300" stroke="#0F6B4F" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- treasurer's hand writing in the book -->
+  <path d="M404 262 C414 286 404 300 384 306" stroke="#BFE0D2" stroke-width="20" fill="none" stroke-linecap="round"/>
+  <circle cx="380" cy="306" r="10" fill="#A0693F"/>
+  <line x1="374" y1="309" x2="362" y2="314" stroke="#17231E" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- savings: notes and coins -->
+  <rect x="150" y="300" width="70" height="18" rx="3" fill="#3E9C7B"/>
+  <rect x="156" y="294" width="70" height="18" rx="3" fill="#74BFA2" stroke="#3E9C7B" stroke-width="2"/>
+  <text x="191" y="307" font-family="Figtree, system-ui, sans-serif" font-size="10" font-weight="700" fill="#0B5A42" text-anchor="middle">KSh</text>
+  <ellipse cx="238" cy="314" rx="11" ry="4" fill="#C98E12"/>
+  <rect x="227" y="304" width="22" height="10" fill="#E0A526"/>
+  <ellipse cx="238" cy="304" rx="11" ry="4" fill="#F2C14E"/>
+
+  <!-- phone and cup -->
+  <rect x="452" y="300" width="22" height="16" rx="3" transform="rotate(-8 463 308)" fill="#17231E"/>
+  <rect x="455" y="302" width="16" height="11" rx="2" transform="rotate(-8 463 308)" fill="#74BFA2"/>
+  <path d="M500 296 H524 L521 318 H503 Z" fill="#FFFFFF" stroke="#C4CEC8" stroke-width="2"/>
+  <path d="M524 301 C534 301 534 312 522 312" stroke="#C4CEC8" stroke-width="3" fill="none"/>
+  <path d="M507 288 C504 282 510 280 507 274 M515 288 C512 282 518 280 515 274" stroke="#C4CEC8" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>
