@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { UserRound, ShieldCheck, Mail } from "lucide-react";
 import { Page, PageHeader, Card } from "../components/ui";
 
 function PrivacyPolicy() {
@@ -12,7 +13,23 @@ function PrivacyPolicy() {
         title="Privacy policy"
         intro="Jaza Nyumba values your privacy. This policy explains how we collect, use, and protect your information."
       />
-      <Card>
+      <Card title="In short">
+        <ul className="ui-points">
+          <li>
+            <span className="ui-icon-tile"><UserRound size={19} aria-hidden="true" /></span>
+            <div><strong>What we keep</strong><span>Your name, phone number, email and group details, plus the records your admin enters.</span></div>
+          </li>
+          <li>
+            <span className="ui-icon-tile"><ShieldCheck size={19} aria-hidden="true" /></span>
+            <div><strong>We don't sell it</strong><span>We share it only where the law requires or to run the service.</span></div>
+          </li>
+          <li>
+            <span className="ui-icon-tile"><Mail size={19} aria-hidden="true" /></span>
+            <div><strong>Questions?</strong><span>Ask us on the <a href="/contact" style={{ color: "var(--brand)" }}>Contact page</a>.</span></div>
+          </li>
+        </ul>
+      </Card>
+      <Card title="The full policy">
         <ul style={{ paddingLeft: 20, margin: 0, display: "grid", gap: 12, lineHeight: 1.65, color: "var(--ink)" }}>
           <li>
             <strong>Information collection:</strong> We collect personal information you provide when creating an account, such as your name, phone number, and group details.
