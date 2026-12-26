@@ -254,7 +254,7 @@ class BrevoEmailService {
      */
     async sendPasswordResetEmail(email, fullName, resetToken) {
         const sendSmtpEmail = new brevo.SendSmtpEmail();
-        const resetUrl = `${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/email-password-reset/${resetToken}`;
+        const resetUrl = `${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/reset-password?token=${resetToken}`;
         
         sendSmtpEmail.subject = "Reset Your Password - Jaza Nyumba";
         sendSmtpEmail.sender = { 

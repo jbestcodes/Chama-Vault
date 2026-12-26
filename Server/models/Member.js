@@ -33,6 +33,7 @@ const MemberSchema = new mongoose.Schema({
   otp_expires: { type: Date },
   login_otp: { type: String },
   login_otp_expires: { type: Date },
+  otp_failed_attempts: { type: Number, default: 0 },
   
   // OTP rate limiting (max 3 requests per hour)
   otp_requests: [{

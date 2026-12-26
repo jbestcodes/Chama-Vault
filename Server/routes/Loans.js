@@ -5,7 +5,16 @@ const moment = require('moment');
 const Loan = require('../models/Loan');
 const LoanRepayment = require('../models/LoanRepayment');
 const Member = require('../models/Member');
-const { authenticateToken, isAdmin, canManageMember, canManageLoan, managedMemberIds } = require('../middleware/auth');
+const { authenticateToken, isAdmin, canManageMember, canManageLoan, managedMemberIds, blockSelfApproval } = require('../middleware/auth');
+const Group = require('../models/Group');
+const Savings = require('../models/Savings');
+
+// Loans with their repayments attached (plain objects, so the extra field survives res.json)
+async function withRepayments(loans) {
+    const plain = loans.map(l => (l.toObject ? l.toObject() : l));
+    const reps = await LoanRepayment.find({ loan_id: { $in: plain.map(l => l._id) } }).lean();
+    return plain.map(l => ({ ...l, repayments: reps.filter(r => String(r.loan_id) === String(l._id)) }));
+}
 
 // Create a new loan (admin direct creation)
 router.post('/', authenticateToken, isAdmin, async (req, res) => {
@@ -60,14 +69,35 @@ router.post('/request', authenticateToken, async (req, res) => {
     try {
         const member_id = req.user.id;
         const { amount, reason } = req.body;
-        if (!amount) {
-            return res.status(400).json({ message: 'Amount is required' });
+        if (!(Number(amount) > 0)) {
+            return res.status(400).json({ message: 'Enter a loan amount above 0' });
+        }
+
+        const member = await Member.findById(member_id);
+        if (!member || member.status !== 'approved') {
+            return res.status(403).json({ message: 'Your membership must be approved before you can borrow' });
+        }
+
+        // One open loan at a time
+        const open = await Loan.findOne({ member_id, status: { $in: ['requested', 'offered', 'active'] } });
+        if (open) {
+            return res.status(400).json({ message: 'You already have a loan request or an active loan' });
+        }
+
+        // Group rule: minimum savings before borrowing
+        const group = member.group_id ? await Group.findById(member.group_id) : null;
+        const minimum = Number(group?.minimum_loan_savings || 0);
+        if (minimum > 0) {
+            const saved = (await Savings.find({ member_id })).reduce((sum, s) => sum + Number(s.amount || 0), 0);
+            if (saved < minimum) {
+                return res.status(400).json({ message: `You need at least KSh ${minimum.toLocaleString()} in savings to request a loan. You have KSh ${saved.toLocaleString()}.` });
+            }
         }
 
         // Create loan request
         const newLoan = new Loan({
             member_id,
-            amount,
+            amount: Number(amount),
             status: 'requested',
             reason: reason || null
         });
@@ -84,15 +114,8 @@ router.post('/request', authenticateToken, async (req, res) => {
 router.get('/my', authenticateToken, async (req, res) => {
     try {
         const memberId = req.user.id;
-        const loans = await Loan.find({ member_id: memberId });
-        
-        // Add repayments to each loan
-        for (const loan of loans) {
-            const repayments = await LoanRepayment.find({ loan_id: loan._id });
-            loan.repayments = repayments;
-        }
-        
-        res.json(loans);
+        const loans = await Loan.find({ member_id: memberId }).sort({ createdAt: -1 });
+        res.json(await withRepayments(loans));
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal server error' });
@@ -105,15 +128,11 @@ router.get('/group', authenticateToken, isAdmin, async (req, res) => {
         // Members of the groups this admin runs, then their loans
         const memberIds = await managedMemberIds(req.admin);
 
-        const loans = await Loan.find({ member_id: { $in: memberIds } }).populate('member_id');
-        
-        // Add repayments to each loan
-        for (const loan of loans) {
-            const repayments = await LoanRepayment.find({ loan_id: loan._id });
-            loan.repayments = repayments;
-        }
-        
-        res.json(loans);
+        // Only the fields the admin screen needs (never password hashes or codes)
+        const loans = await Loan.find({ member_id: { $in: memberIds } })
+            .populate('member_id', 'full_name phone')
+            .sort({ createdAt: -1 });
+        res.json(await withRepayments(loans));
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal server error' });
@@ -133,8 +152,11 @@ router.post('/offer', authenticateToken, isAdmin, async (req, res) => {
         if (!loan || !(await canManageLoan(req.admin, loan))) {
             return res.status(404).json({ message: 'Loan not found' });
         }
+        if (await blockSelfApproval(req.admin, loan.member_id)) {
+            return res.status(403).json({ message: 'Another admin must set the terms for your own loan.' });
+        }
         
-        if (["active", "rejected"].includes(loan.status)) {
+        if (["active", "rejected", "completed"].includes(loan.status)) {
             return res.status(400).json({ message: 'Cannot offer terms on an already accepted or rejected loan.' });
         }
 
@@ -176,9 +198,16 @@ router.post('/offer-action', authenticateToken, async (req, res) => {
         if (!loan) {
             return res.status(403).json({ message: 'Not authorized' });
         }
+        if (loan.status !== 'offered') {
+            return res.status(400).json({ message: 'You can only accept or reject a loan after the admin has offered terms.' });
+        }
 
         const newStatus = action === 'accept' ? 'active' : 'rejected';
-        await Loan.findByIdAndUpdate(loan_id, { status: newStatus });
+        // Conditional update so a double click cannot apply twice
+        const updated = await Loan.findOneAndUpdate({ _id: loan_id, status: 'offered' }, { status: newStatus }, { new: true });
+        if (!updated) {
+            return res.status(409).json({ message: 'This offer was already answered.' });
+        }
         
         res.json({ message: `Loan ${action}ed` });
     } catch (error) {
@@ -205,11 +234,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
             return res.status(404).json({ message: 'Loan not found' });
         }
 
-        // Also fetch the repayment schedule for the loan
-        const repayments = await LoanRepayment.find({ loan_id: loan._id });
-        loan.repayments = repayments;
-        
-        res.json(loan);
+        res.json((await withRepayments([loan]))[0]);
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal server error' });

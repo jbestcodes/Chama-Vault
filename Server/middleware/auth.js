@@ -9,6 +9,8 @@ function authenticateToken(req, res, next) {
 
     jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
         if (err) return res.sendStatus(403);
+        // Special-purpose tokens (such as password reset links) are not logins
+        if (user.purpose) return res.sendStatus(403);
         req.user = user;
         next();
     });
@@ -85,5 +87,21 @@ async function canManageLoan(admin, loan) {
     return canManageMember(admin, borrower);
 }
 
+// An admin acting on their own loan, repayment or withdrawal: allowed only when they are
+// the group's only admin. Once a co-admin exists, the other admin must approve it.
+async function blockSelfApproval(admin, targetMemberId) {
+    if (String(admin._id) !== String(targetMemberId)) return false;
+    const groupIds = adminGroupIds(admin);
+    const otherAdmins = await Member.countDocuments({
+        _id: { $ne: admin._id },
+        $or: [
+            { group_id: { $in: groupIds }, is_admin: true },
+            { group_memberships: { $elemMatch: { group_id: { $in: groupIds }, $or: [{ role: 'admin' }, { is_admin: true }] } } }
+        ]
+    });
+    return otherAdmins > 0;
+}
+
 module.exports.managedMemberIds = managedMemberIds;
+module.exports.blockSelfApproval = blockSelfApproval;
 module.exports.canManageLoan = canManageLoan;

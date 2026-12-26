@@ -5,48 +5,67 @@ const Group = require('../models/Group');
 const Invitation = require('../models/Invitation');
 const brevoEmailService = require('../services/brevoEmailService');
 const { authenticateToken } = require('../middleware/auth');
-const { requireGroupInvite } = require('../middleware/subscription');
+const crypto = require('crypto');
 
-// Generate unique invite code
+// 8-character invite code from a secure random source.
+// No 0/O/1/I so codes read clearly when typed from a phone.
+const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const generateInviteCode = () => {
-    return Math.random().toString(36).substr(2, 8).toUpperCase();
+    let code = '';
+    for (let i = 0; i < 8; i++) code += INVITE_ALPHABET[crypto.randomInt(INVITE_ALPHABET.length)];
+    return code;
 };
 
-// Send group invitation via email (any member can invite)
+// Short link that opens the sign-up page with the invite filled in
+const inviteLinkFor = (code) => `${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/join/${code}`;
+
+// Create an invitation (any approved member can invite; people invited by an admin are approved on sign-up).
+// With an email, the link is also emailed. Without one, the app returns a short link to copy or share on WhatsApp.
 router.post('/send-invite', authenticateToken, async (req, res) => {
     try {
-        const { email, recipientName } = req.body;
+        const recipientName = (req.body.recipientName || '').trim();
+        const email = (req.body.email || '').trim().toLowerCase();
         
-        if (!email || !recipientName) {
-            return res.status(400).json({ error: 'Email and recipient name are required' });
+        if (!recipientName) {
+            return res.status(400).json({ error: "Enter the person's name" });
         }
 
-        // Validate email format
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
-            return res.status(400).json({ error: 'Invalid email format' });
+        if (email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                return res.status(400).json({ error: 'Invalid email format' });
+            }
         }
 
         const inviter = await Member.findById(req.user.id).populate('group_id');
         if (!inviter || !inviter.group_id) {
             return res.status(404).json({ error: 'Group not found' });
         }
-
-        // Check if user is already a member
-        const existingMember = await Member.findOne({ email: email.toLowerCase() });
-        if (existingMember) {
-            return res.status(400).json({ error: 'This person is already registered on Jaza Nyumba' });
+        if (inviter.status !== 'approved') {
+            return res.status(403).json({ error: 'Only approved members can invite people' });
         }
 
-        // Check for existing pending invitation
-        const existingInvite = await Invitation.findOne({
-            email: email.toLowerCase(),
-            group_id: inviter.group_id._id,
-            status: 'pending'
-        });
+        if (email) {
+            const existingMember = await Member.findOne({ email });
+            if (existingMember) {
+                return res.status(400).json({ error: 'This person is already registered on Jaza Nyumba' });
+            }
 
-        if (existingInvite) {
-            return res.status(400).json({ error: 'An invitation has already been sent to this email address' });
+            const existingInvite = await Invitation.findOne({
+                email,
+                group_id: inviter.group_id._id,
+                status: 'pending',
+                expires_at: { $gt: new Date() }
+            });
+            if (existingInvite) {
+                return res.json({
+                    message: 'This person already has an invite. You can share the same link again.',
+                    inviteCode: existingInvite.invite_code,
+                    expiresAt: existingInvite.expires_at,
+                    inviteLink: inviteLinkFor(existingInvite.invite_code),
+                    groupName: inviter.group_id.group_name
+                });
+            }
         }
 
         // Generate invite code
@@ -56,7 +75,7 @@ router.post('/send-invite', authenticateToken, async (req, res) => {
         const invitation = new Invitation({
             group_id: inviter.group_id._id,
             invited_by: inviter._id,
-            email: email.toLowerCase(),
+            email: email || undefined,
             recipient_name: recipientName,
             invite_code: inviteCode,
             status: 'pending',
@@ -65,9 +84,17 @@ router.post('/send-invite', authenticateToken, async (req, res) => {
 
         await invitation.save();
 
-        // Generate invitation link
-        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-        const inviteLink = `${frontendUrl}/register?inviteCode=${inviteCode}&email=${encodeURIComponent(email)}&groupName=${encodeURIComponent(inviter.group_id.group_name)}`;
+        const inviteLink = inviteLinkFor(inviteCode);
+        const linkResponse = {
+            inviteCode,
+            expiresAt: invitation.expires_at,
+            inviteLink,
+            groupName: inviter.group_id.group_name
+        };
+
+        if (!email) {
+            return res.json({ message: 'Invite link ready. Copy it or share it on WhatsApp.', ...linkResponse });
+        }
 
         // Send email invitation
         try {
@@ -80,12 +107,7 @@ router.post('/send-invite', authenticateToken, async (req, res) => {
                 inviteLink
             );
 
-            res.json({
-                message: 'Invitation sent successfully via email',
-                inviteCode: inviteCode,
-                expiresAt: invitation.expires_at,
-                inviteLink: inviteLink
-            });
+            res.json({ message: 'Invitation emailed. You can also share the link below.', ...linkResponse });
         } catch (emailError) {
             // Delete the invitation if email failed to send
             await Invitation.findByIdAndDelete(invitation._id);
@@ -156,10 +178,10 @@ router.post('/verify-invite', async (req, res) => {
         };
         
         if (email) {
-            query.email = email.toLowerCase();
+            query.$or = [{ email: email.toLowerCase() }, { email: null }, { email: { $exists: false } }];
         }
 
-        const invitation = await Invitation.findOne(query).populate('group_id');
+        const invitation = await Invitation.findOne(query).populate('group_id').populate('invited_by', 'full_name');
 
         if (!invitation) {
             return res.status(404).json({ error: 'Invalid or expired invitation code' });
@@ -168,6 +190,8 @@ router.post('/verify-invite', async (req, res) => {
         res.json({
             valid: true,
             groupName: invitation.group_id.group_name,
+            recipientName: invitation.recipient_name,
+            email: invitation.email || null,
             inviterName: invitation.invited_by?.full_name,
             expiresAt: invitation.expires_at
         });

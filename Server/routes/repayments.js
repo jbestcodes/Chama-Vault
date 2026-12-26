@@ -1,7 +1,7 @@
 //routes/loan repayments
 const express = require('express');
 const router = express.Router();
-const { authenticateToken, isAdmin, canManageLoan, managedMemberIds } = require('../middleware/auth');
+const { authenticateToken, isAdmin, canManageLoan, managedMemberIds, blockSelfApproval } = require('../middleware/auth');
 const Loan = require('../models/Loan');
 const LoanRepayment = require('../models/LoanRepayment');
 const Member = require('../models/Member');
@@ -14,16 +14,23 @@ router.post('/', authenticateToken, async (req, res) => {
             return res.status(400).json({ message: 'Missing required fields' });
         }
 
-        // Only the borrower can submit a repayment for their loan
+        if (!(Number(amount) > 0)) {
+            return res.status(400).json({ message: 'Enter an amount above 0' });
+        }
+
+        // Only the borrower can submit a repayment, and only on an active loan
         const loan = await Loan.findOne({ _id: loan_id, member_id: req.user.id });
         if (!loan) {
             return res.status(404).json({ message: 'Loan not found' });
+        }
+        if (loan.status !== 'active') {
+            return res.status(400).json({ message: 'Repayments can only be made on an active loan' });
         }
 
         // Create repayment as pending
         const newRepayment = new LoanRepayment({
             loan_id,
-            amount,
+            amount: Number(amount),
             paid_date: payment_date,
             status: 'pending'
         });
@@ -40,15 +47,9 @@ router.post('/', authenticateToken, async (req, res) => {
 router.get('/my', authenticateToken, async (req, res) => {
     try {
         const memberId = req.user.id;
-        const loans = await Loan.find({ member_id: memberId });
-        
-        // Add repayments to each loan
-        for (const loan of loans) {
-            const repayments = await LoanRepayment.find({ loan_id: loan._id });
-            loan.repayments = repayments;
-        }
-        
-        res.json(loans);
+        const loans = await Loan.find({ member_id: memberId }).lean();
+        const reps = await LoanRepayment.find({ loan_id: { $in: loans.map(l => l._id) } }).lean();
+        res.json(loans.map(l => ({ ...l, repayments: reps.filter(r => String(r.loan_id) === String(l._id)) })));
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal server error' });
@@ -61,15 +62,9 @@ router.get('/group', authenticateToken, isAdmin, async (req, res) => {
         // Members of the groups this admin runs, then their loans
         const memberIds = await managedMemberIds(req.admin);
 
-        const loans = await Loan.find({ member_id: { $in: memberIds } });
-        
-        // Add repayments to each loan
-        for (const loan of loans) {
-            const repayments = await LoanRepayment.find({ loan_id: loan._id });
-            loan.repayments = repayments;
-        }
-        
-        res.json(loans);
+        const loans = await Loan.find({ member_id: { $in: memberIds } }).populate('member_id', 'full_name').lean();
+        const reps = await LoanRepayment.find({ loan_id: { $in: loans.map(l => l._id) } }).lean();
+        res.json(loans.map(l => ({ ...l, repayments: reps.filter(r => String(r.loan_id) === String(l._id)) })));
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal server error' });
@@ -126,31 +121,41 @@ router.post('/approve', authenticateToken, isAdmin, async (req, res) => {
         if (!loan || !(await canManageLoan(req.admin, loan))) {
             return res.status(404).json({ message: 'Loan not found' });
         }
-        
-        // Check if repayment amount exceeds outstanding balance
-        if (Number(repayment.amount) > loan.total_due) {
+        if (await blockSelfApproval(req.admin, loan.member_id)) {
+            return res.status(403).json({ message: 'Another admin must approve repayments on your own loan.' });
+        }
+
+        const amount = Number(repayment.amount);
+        if (!(amount > 0) || typeof loan.total_due !== 'number') {
+            return res.status(400).json({ message: 'This repayment or loan has an invalid amount.' });
+        }
+        if (amount > loan.total_due) {
             return res.status(400).json({ message: 'Repayment amount exceeds outstanding loan balance.' });
         }
-        
-        // Calculate new total due
-        let new_total_due = loan.total_due - Number(repayment.amount);
-        if (new_total_due < 0) new_total_due = 0;
-        
-        // Determine new loan status
-        let newStatus = loan.status;
-        if (new_total_due === 0) newStatus = 'paid';
-        
-        // Update repayment status and timestamp
-        await LoanRepayment.findByIdAndUpdate(repayment_id, {
-            status: 'approved',
-            confirmed_at: new Date()
-        });
-        
-        // Update loan
-        await Loan.findByIdAndUpdate(loan._id, {
-            total_due: new_total_due,
-            status: newStatus
-        });
+
+        // Claim the repayment first (pending -> approved) so two clicks cannot both apply it
+        const claimed = await LoanRepayment.findOneAndUpdate(
+            { _id: repayment_id, status: 'pending' },
+            { status: 'approved', confirmed_at: new Date() },
+            { new: true }
+        );
+        if (!claimed) {
+            return res.status(409).json({ message: 'This repayment was already processed.' });
+        }
+
+        // Take it off the balance only if the balance still covers it
+        const updatedLoan = await Loan.findOneAndUpdate(
+            { _id: loan._id, total_due: { $gte: amount } },
+            { $inc: { total_due: -amount } },
+            { new: true }
+        );
+        if (!updatedLoan) {
+            await LoanRepayment.updateOne({ _id: repayment_id }, { status: 'pending', confirmed_at: null });
+            return res.status(400).json({ message: 'Repayment amount exceeds outstanding loan balance.' });
+        }
+        if (updatedLoan.total_due <= 0) {
+            await Loan.updateOne({ _id: loan._id }, { status: 'completed', total_due: 0 });
+        }
         
         res.json({ message: 'Repayment approved and applied' });
     } catch (error) {
@@ -170,9 +175,14 @@ router.post('/reject', authenticateToken, isAdmin, async (req, res) => {
             return res.status(404).json({ message: 'Repayment not found' });
         }
         
-        await LoanRepayment.findByIdAndUpdate(repayment_id, {
-            status: 'rejected'
-        });
+        // Only pending repayments can be rejected (an approved one has already reduced the balance)
+        const rejected = await LoanRepayment.findOneAndUpdate(
+            { _id: repayment_id, status: 'pending' },
+            { status: 'rejected' }
+        );
+        if (!rejected) {
+            return res.status(409).json({ message: 'Only pending repayments can be rejected.' });
+        }
         
         res.json({ message: 'Repayment rejected' });
     } catch (error) {
@@ -192,7 +202,7 @@ router.post('/rate-timing/:repaymentId', authenticateToken, async (req, res) => 
             return res.status(400).json({ error: 'Invalid timing rating. Must be: early, on_time, or late' });
         }
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -255,7 +265,7 @@ router.get('/timing-analytics/:groupId', authenticateToken, async (req, res) => 
     try {
         const { groupId } = req.params;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -292,7 +302,7 @@ router.get('/member-performance/:memberId', authenticateToken, async (req, res) 
     try {
         const { memberId } = req.params;
         
-        const requestingMember = await Member.findById(req.user.memberId);
+        const requestingMember = await Member.findById(req.user.id);
         if (!requestingMember) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -332,7 +342,7 @@ router.get('/combined-performance/:memberId', authenticateToken, async (req, res
     try {
         const { memberId } = req.params;
         
-        const requestingMember = await Member.findById(req.user.memberId);
+        const requestingMember = await Member.findById(req.user.id);
         if (!requestingMember) {
             return res.status(404).json({ error: 'Member not found' });
         }

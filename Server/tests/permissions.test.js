@@ -1,0 +1,325 @@
+// Permission tests against a real MongoDB engine running in memory.
+// Two chamas (A and B) are created; each test checks that people in one
+// chama cannot read or change the other's members, loans or repayments.
+// Run with: npm test
+process.env.JWT_SECRET = 'test-secret';
+process.env.BREVO_API_KEY = process.env.BREVO_API_KEY || 'test';
+process.env.OPENAI_API_KEY = process.env.OPENAI_API_KEY || 'test';
+process.env.PAYSTACK_SECRET_KEY = 'sk_test_local';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const request = require('supertest');
+const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
+const { MongoMemoryReplSet } = require('mongodb-memory-server');
+const crypto = require('crypto');
+
+const Member = require('../models/Member');
+const Group = require('../models/Group');
+const Loan = require('../models/Loan');
+const LoanRepayment = require('../models/LoanRepayment');
+const brevoEmailService = require('../services/brevoEmailService');
+const Savings = require('../models/Savings');
+const Invitation = require('../models/Invitation');
+const WithdrawalRequest = require('../models/WithdrawalRequest');
+const Subscription = require('../models/Subscription');
+const paystackService = require('../services/paystackService');
+
+let mongo, app, db = {};
+let lastResetToken = null;
+
+// Same token shape routes/auth.js issues at login
+const loginToken = (m) => jwt.sign(
+    { id: m._id, phone: m.phone, email: m.email, is_admin: m.is_admin },
+    process.env.JWT_SECRET,
+    { expiresIn: '24h' }
+);
+const auth = (m) => ({ Authorization: `Bearer ${loginToken(m)}` });
+
+before(async () => {
+    // A one-node replica set, because withdrawals use transactions (as on Atlas)
+    mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+    await mongoose.connect(mongo.getUri());
+
+    // Capture reset links instead of emailing them
+    brevoEmailService.sendPasswordResetEmail = async (email, name, token) => { lastResetToken = token; };
+    brevoEmailService.sendVerificationEmail = async () => {};
+    brevoEmailService.sendGroupInvitationEmail = async () => {};
+    brevoEmailService.sendNewMemberNotification = async () => {};
+    brevoEmailService.sendAdminNotification = async () => {};
+
+    const subs = require('../routes/subscriptions');
+    app = express();
+    app.post('/api/subscriptions/webhook', express.raw({ type: 'application/json' }), subs.webhookHandler);
+    app.use(express.json());
+    app.use('/api/subscriptions', subs.router);
+    app.use('/api/invites', require('../routes/invites'));
+    app.use('/api/groups', require('../routes/groups'));
+    app.use('/api/withdrawals', require('../routes/withdrawals'));
+    app.use('/api/auth', require('../routes/auth'));
+    app.use('/api/loans', require('../routes/Loans'));
+    app.use('/api/repayments', require('../routes/repayments'));
+    app.use('/api/savings', require('../routes/savings'));
+
+    const groupA = await Group.create({ group_name: 'chama a' });
+    const groupB = await Group.create({ group_name: 'chama b' });
+    const mk = (o) => Member.create({ password: 'x', status: 'approved', ...o });
+
+    db.groupA = groupA; db.groupB = groupB;
+    db.adminA = await mk({ full_name: 'Admin A', phone: '254700000001', email: 'a@test.local', group_id: groupA._id, role: 'admin', is_admin: true });
+    db.memberA = await mk({ full_name: 'Member A', phone: '254700000002', email: 'ma@test.local', email_verified: true, group_id: groupA._id });
+    db.pendingA = await mk({ full_name: 'Pending A', phone: '254700000003', group_id: groupA._id, status: 'pending' });
+    db.adminB = await mk({ full_name: 'Admin B', phone: '254700000004', group_id: groupB._id, role: 'admin', is_admin: true });
+    db.memberB = await mk({ full_name: 'Member B', phone: '254700000005', group_id: groupB._id }); // no email
+
+    db.loanA = await Loan.create({ member_id: db.memberA._id, amount: 1000, total_due: 1100, status: 'active' });
+    db.loanB = await Loan.create({ member_id: db.memberB._id, amount: 2000, total_due: 2200, status: 'active' });
+    db.repA = await LoanRepayment.create({ loan_id: db.loanA._id, amount: 100, paid_date: new Date(), status: 'pending' });
+    db.repB = await LoanRepayment.create({ loan_id: db.loanB._id, amount: 200, paid_date: new Date(), status: 'pending' });
+});
+
+after(async () => {
+    await mongoose.disconnect();
+    await mongo.stop();
+});
+
+const newLoan = (member) => ({ member_id: member._id, amount: 500, interest_rate: 10, due_date: '2027-01-31', installment_number: 1 });
+
+test('creating a loan needs a login', async () => {
+    await request(app).post('/api/loans').send(newLoan(db.memberA)).expect(401);
+});
+
+test('a member cannot create loans', async () => {
+    await request(app).post('/api/loans').set(auth(db.memberA)).send(newLoan(db.memberA)).expect(403);
+});
+
+test('an admin can create a loan only for their own chama', async () => {
+    await request(app).post('/api/loans').set(auth(db.adminA)).send(newLoan(db.memberB)).expect(403);
+    await request(app).post('/api/loans').set(auth(db.adminA)).send(newLoan(db.memberA)).expect(201);
+});
+
+test("an admin's group loan list only shows their chama", async () => {
+    const res = await request(app).get('/api/loans/group').set(auth(db.adminA)).expect(200);
+    const owners = res.body.map(l => String(l.member_id._id || l.member_id));
+    assert.ok(owners.length > 0);
+    assert.ok(owners.every(id => id === String(db.memberA._id)));
+});
+
+test("an admin cannot change or delete another chama's loan", async () => {
+    const body = { amount: 1, interest_rate: 1, due_date: '2027-01-01', installment_number: 1, status: 'active' };
+    await request(app).put(`/api/loans/${db.loanB._id}`).set(auth(db.adminA)).send(body).expect(404);
+    await request(app).delete(`/api/loans/${db.loanB._id}`).set(auth(db.adminA)).expect(404);
+    await request(app).post('/api/loans/offer').set(auth(db.adminA))
+        .send({ loan_id: db.loanB._id, amount: 1, interest_rate: 1, due_date: '2027-01-01', installment_number: 1 }).expect(404);
+    const still = await Loan.findById(db.loanB._id);
+    assert.equal(still.amount, 2000);
+});
+
+test('loan details: borrower and their admin yes, others no', async () => {
+    await request(app).get(`/api/loans/${db.loanA._id}`).set(auth(db.memberA)).expect(200);
+    await request(app).get(`/api/loans/${db.loanA._id}`).set(auth(db.adminA)).expect(200);
+    await request(app).get(`/api/loans/${db.loanB._id}`).set(auth(db.memberA)).expect(404);
+    await request(app).get(`/api/loans/${db.loanB._id}`).set(auth(db.adminA)).expect(404);
+});
+
+test('a member cannot deny or delete other accounts', async () => {
+    await request(app).post('/api/auth/deny-member').set(auth(db.memberA)).send({ member_id: db.memberB._id }).expect(403);
+    await request(app).delete(`/api/auth/delete-member/${db.memberB._id}`).set(auth(db.memberA)).expect(403);
+    assert.ok(await Member.findById(db.memberB._id));
+});
+
+test("an admin cannot approve, deny, edit or delete another chama's members", async () => {
+    await request(app).post('/api/auth/approve-member').set(auth(db.adminA)).send({ member_id: db.memberB._id }).expect(403);
+    await request(app).post('/api/auth/deny-member').set(auth(db.adminA)).send({ member_id: db.memberB._id }).expect(403);
+    await request(app).delete(`/api/auth/delete-member/${db.memberB._id}`).set(auth(db.adminA)).expect(403);
+    await request(app).post('/api/savings/edit').set(auth(db.adminA)).send({ member_id: db.memberB._id, full_name: 'Hacked', phone: '1' }).expect(403);
+    await request(app).post('/api/savings/remove').set(auth(db.adminA)).send({ member_id: db.memberB._id }).expect(403);
+    const b = await Member.findById(db.memberB._id);
+    assert.equal(b.full_name, 'Member B');
+});
+
+test('an admin can still approve and deny in their own chama', async () => {
+    await request(app).post('/api/auth/approve-member').set(auth(db.adminA)).send({ member_id: db.pendingA._id }).expect(200);
+    await Member.updateOne({ _id: db.pendingA._id }, { status: 'pending' });
+    await request(app).post('/api/auth/deny-member').set(auth(db.adminA)).send({ member_id: db.pendingA._id }).expect(200);
+    assert.equal(await Member.findById(db.pendingA._id), null);
+});
+
+test('repayments: admins only see and act on their own chama', async () => {
+    const res = await request(app).get('/api/repayments/pending').set(auth(db.adminA)).expect(200);
+    assert.deepEqual(res.body.map(r => String(r.id)), [String(db.repA._id)]);
+    await request(app).post('/api/repayments/approve').set(auth(db.adminA)).send({ repayment_id: db.repB._id }).expect(404);
+    await request(app).post('/api/repayments/reject').set(auth(db.adminA)).send({ repayment_id: db.repB._id }).expect(404);
+    assert.equal((await LoanRepayment.findById(db.repB._id)).status, 'pending');
+});
+
+test("a member cannot submit a repayment on someone else's loan", async () => {
+    await request(app).post('/api/repayments').set(auth(db.memberA)).send({ loan_id: db.loanB._id, amount: 50, payment_date: '2027-01-01' }).expect(404);
+    await request(app).post('/api/repayments').set(auth(db.memberA)).send({ loan_id: db.loanA._id, amount: 50, payment_date: '2027-01-01' }).expect(201);
+});
+
+test('removing an admin role takes effect without waiting for the token to expire', async () => {
+    const demoted = await Member.create({ full_name: 'Ex Admin', phone: '254700000009', password: 'x', group_id: db.groupA._id, is_admin: true, status: 'approved' });
+    const token = { Authorization: `Bearer ${loginToken(demoted)}` }; // token says is_admin: true
+    await request(app).get('/api/loans/group').set(token).expect(200);
+    await Member.updateOne({ _id: demoted._id }, { is_admin: false, role: 'member' });
+    await request(app).get('/api/loans/group').set(token).expect(403);
+});
+
+test('a login token cannot be used as a password reset link', async () => {
+    const before = await Member.findOne().sort({ _id: 1 });
+    await request(app).post(`/api/auth/reset-password/${loginToken(db.memberB)}`).send({ newPassword: 'pwned123' }).expect(400);
+    const afterReset = await Member.findById(before._id);
+    assert.equal(afterReset.password, before.password);
+});
+
+test('a reset link works once and is not a login', async () => {
+    lastResetToken = null;
+    await request(app).post('/api/auth/request-password-reset').send({ email: 'ma@test.local' }).expect(200);
+    assert.ok(lastResetToken);
+    await request(app).get('/api/loans/my').set({ Authorization: `Bearer ${lastResetToken}` }).expect(403);
+    await request(app).post(`/api/auth/reset-password/${lastResetToken}`).send({ newPassword: 'newpass123' }).expect(200);
+    await request(app).post(`/api/auth/reset-password/${lastResetToken}`).send({ newPassword: 'again123' }).expect(400);
+});
+
+// ---------- joining ----------
+
+test('signing up as admin with an existing group name is refused', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+        full_name: 'Intruder', phone: '254711111111', email: 'x@test.local', password: 'pass1234', group_name: 'Chama A', role: 'admin'
+    });
+    assert.equal(res.status, 409);
+    const group = await Group.findById(db.groupA._id);
+    assert.notEqual(String(group.admin_id || ''), 'intruder');
+    assert.equal(await Member.findOne({ phone: '254711111111' }), null);
+});
+
+test('add-email needs the one-time pass from a password login', async () => {
+    const res = await request(app).post('/api/auth/add-email').send({ phone: db.memberB.phone, email: 'attacker@test.local' });
+    assert.equal(res.status, 401);
+    const b = await Member.findById(db.memberB._id);
+    assert.ok(!b.email);
+});
+
+test('invite link: created without email, joins the right group, approved, works once', async () => {
+    const created = await request(app).post('/api/invites/send-invite').set(auth(db.adminA)).send({ recipientName: 'Jane' }).expect(200);
+    assert.match(created.body.inviteLink, /\/join\/[A-Z2-9]{8}$/);
+    const code = created.body.inviteCode;
+
+    const check = await request(app).post('/api/invites/verify-invite').send({ inviteCode: code }).expect(200);
+    assert.equal(check.body.groupName, 'chama a');
+
+    const reg = { full_name: 'Jane', phone: '254722222222', email: 'jane@test.local', password: 'pass1234', group_name: 'chama a', invite_code: code, role: 'admin' };
+    await request(app).post('/api/auth/register').send(reg).expect(201);
+    const jane = await Member.findOne({ phone: '254722222222' });
+    assert.equal(jane.status, 'approved');      // invited by an admin
+    assert.equal(jane.is_admin, false);          // invite never makes you admin
+    assert.equal(String(jane.group_id), String(db.groupA._id));
+
+    await request(app).post('/api/invites/verify-invite').send({ inviteCode: code }).expect(404); // used up
+});
+
+// ---------- money ----------
+
+test("savings: an admin cannot record, change or delete another chama's savings, or record negatives", async () => {
+    await request(app).post('/api/savings/admin/add').set(auth(db.adminA)).send({ member_id: db.memberB._id, week_number: 1, amount: 500 }).expect(403);
+    await request(app).post('/api/savings/admin/add').set(auth(db.adminA)).send({ member_id: db.memberA._id, week_number: 1, amount: -500 }).expect(400);
+    await request(app).post('/api/savings/admin/add').set(auth(db.adminA)).send({ member_id: String(db.memberA._id), week_number: 1, amount: 500 }).expect(201);
+    await Savings.create({ member_id: db.memberB._id, week_number: 1, amount: 700 });
+    await request(app).post('/api/savings/admin/update').set(auth(db.adminA)).send({ member_id: db.memberB._id, week_number: 1, amount: 1 }).expect(403);
+    await request(app).post('/api/savings/admin/delete').set(auth(db.adminA)).send({ member_id: db.memberB._id, week_number: 1 }).expect(403);
+    assert.equal((await Savings.findOne({ member_id: db.memberB._id, week_number: 1 })).amount, 700);
+});
+
+test('savings saved as text or as ObjectId are both found', async () => {
+    await Savings.collection.insertOne({ member_id: String(db.memberA._id), week_number: 2, amount: 300 }); // old-style text id
+    const rows = await Savings.find({ member_id: db.memberA._id });
+    assert.equal(rows.reduce((t, r) => t + r.amount, 0), 800); // 500 (week 1) + 300 (week 2)
+});
+
+test('a member cannot accept a loan that has not been offered', async () => {
+    const loan = await Loan.create({ member_id: db.memberA._id, amount: 300, status: 'requested' });
+    await request(app).post('/api/loans/offer-action').set(auth(db.memberA)).send({ loan_id: loan._id, action: 'accept' }).expect(400);
+    assert.equal((await Loan.findById(loan._id)).status, 'requested');
+    await Loan.deleteOne({ _id: loan._id });
+});
+
+test('approving a repayment twice only counts once, and a paid-off loan becomes completed', async () => {
+    const loan = await Loan.create({ member_id: db.memberA._id, amount: 100, total_due: 100, status: 'active' });
+    const rep = await LoanRepayment.create({ loan_id: loan._id, amount: 100, paid_date: new Date(), status: 'pending' });
+    const [r1, r2] = await Promise.all([
+        request(app).post('/api/repayments/approve').set(auth(db.adminA)).send({ repayment_id: rep._id }),
+        request(app).post('/api/repayments/approve').set(auth(db.adminA)).send({ repayment_id: rep._id })
+    ]);
+    assert.deepEqual([r1.status, r2.status].sort(), [200, 409]);
+    const after = await Loan.findById(loan._id);
+    assert.equal(after.total_due, 0);
+    assert.equal(after.status, 'completed');
+    await request(app).post('/api/repayments/reject').set(auth(db.adminA)).send({ repayment_id: rep._id }).expect(409);
+});
+
+test('withdrawals: other chamas cannot approve, and pending requests count against the balance', async () => {
+    // memberA has 800 saved
+    await request(app).post('/api/withdrawals/request').set(auth(db.memberA)).send({ amount: 600, reason: 'school fees', request_type: 'emergency' }).expect(200);
+    await request(app).post('/api/withdrawals/request').set(auth(db.memberA)).send({ amount: 600, reason: 'again', request_type: 'emergency' }).expect(400);
+    const wr = await WithdrawalRequest.findOne({ member_id: db.memberA._id, status: 'pending' });
+    await request(app).put(`/api/withdrawals/admin/process/${wr._id}`).set(auth(db.adminB)).send({ status: 'approved' }).expect(404);
+    await request(app).put(`/api/withdrawals/admin/process/${wr._id}`).set(auth(db.adminA)).send({ status: 'approved' }).expect(200);
+    await request(app).put(`/api/withdrawals/admin/process/${wr._id}`).set(auth(db.adminA)).send({ status: 'approved' }).expect(404);
+    const rows = await Savings.find({ member_id: db.memberA._id });
+    assert.equal(rows.reduce((t, r) => t + r.amount, 0), 200);
+});
+
+test('with a co-admin, an admin cannot approve their own repayment', async () => {
+    await request(app).post(`/api/groups/make-admin/${db.memberA._id}`).set(auth(db.adminA)).expect(200);
+    const own = await Loan.create({ member_id: db.adminA._id, amount: 50, total_due: 50, status: 'active' });
+    const rep = await LoanRepayment.create({ loan_id: own._id, amount: 50, paid_date: new Date(), status: 'pending' });
+    await request(app).post('/api/repayments/approve').set(auth(db.adminA)).send({ repayment_id: rep._id }).expect(403);
+    const coAdmin = await Member.findById(db.memberA._id);
+    await request(app).post('/api/repayments/approve').set(auth(coAdmin)).send({ repayment_id: rep._id }).expect(200);
+});
+
+test('members only see names of others; admins see contact details', async () => {
+    const asMember = await request(app).get('/api/groups/members').set(auth(db.memberB)).expect(200);
+    assert.ok(asMember.body.members.every(m => m.phone === undefined && m.email === undefined));
+    const asAdmin = await request(app).get('/api/groups/members').set(auth(db.adminB)).expect(200);
+    assert.ok(asAdmin.body.members.some(m => m.phone));
+});
+
+test('admin loan list never includes password hashes or codes', async () => {
+    const res = await request(app).get('/api/loans/group').set(auth(db.adminA)).expect(200);
+    const text = JSON.stringify(res.body);
+    assert.ok(!text.includes('password') && !text.includes('otp') && !text.includes('verification_code'));
+});
+
+// ---------- payments ----------
+
+const fakePaystack = (over) => { paystackService.verifySubscription = async (reference) => ({ success: true, reference, currency: 'KES', customer: { email: 'b@x' }, ...over }); };
+
+test('subscription: paying less than the plan price activates nothing', async () => {
+    fakePaystack({ amount: 100, metadata: { member_id: String(db.memberB._id) } }); // KSh 1
+    await request(app).post('/api/subscriptions/verify/REF-CHEAP').set(auth(db.memberB)).send({ plan: 'monthly' }).expect(400);
+    assert.equal(await Subscription.findOne({ member_id: db.memberB._id }), null);
+});
+
+test("subscription: a payment can't be reused or claimed by someone else", async () => {
+    fakePaystack({ amount: 10000, metadata: { member_id: String(db.memberB._id) } }); // KSh 100 = monthly
+    await request(app).post('/api/subscriptions/verify/REF-OK').set(auth(db.memberB)).send({}).expect(200);
+    const first = (await Subscription.findOne({ member_id: db.memberB._id })).expires_at.getTime();
+    await request(app).post('/api/subscriptions/verify/REF-OK').set(auth(db.memberB)).send({}).expect(200);
+    const second = (await Subscription.findOne({ member_id: db.memberB._id })).expires_at.getTime();
+    assert.equal(second, first); // not extended again
+    await request(app).post('/api/subscriptions/verify/REF-OK').set(auth(db.memberA)).send({}).expect(403);
+    await request(app).post('/api/subscriptions/verify/STMT-123').set(auth(db.memberB)).send({}).expect(400);
+});
+
+test('webhook: accepts correctly signed raw bodies and rejects bad signatures', async () => {
+    const body = JSON.stringify({ event: 'charge.success', data: { reference: 'REF-HOOK', amount: 3000, currency: 'KES', metadata: { member_id: String(db.adminB._id) }, customer: { email: 'none@x' } } });
+    const sig = crypto.createHmac('sha512', process.env.PAYSTACK_SECRET_KEY).update(body).digest('hex');
+    await request(app).post('/api/subscriptions/webhook').set('Content-Type', 'application/json').set('x-paystack-signature', 'bad').send(body).expect(400);
+    await request(app).post('/api/subscriptions/webhook').set('Content-Type', 'application/json').set('x-paystack-signature', sig).send(body).expect(200);
+    const sub = await Subscription.findOne({ member_id: db.adminB._id });
+    assert.equal(sub.plan_type, 'weekly');
+});

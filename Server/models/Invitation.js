@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 
 const invitationSchema = new mongoose.Schema({
     recipient_name: { type: String, required: true },
-    email: { type: String, required: true },
+    email: { type: String }, // empty for shareable links (copy / WhatsApp), set for email invites
     invite_code: { type: String, required: true, unique: true },
     phone: { type: String }, // Optional, for backward compatibility
     group_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', required: true },

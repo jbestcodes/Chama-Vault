@@ -7,6 +7,7 @@ const SubscriptionSchema = new mongoose.Schema({
   
   // Paystack details
   subscription_code: { type: String },
+  email_token: { type: String }, // needed by Paystack to cancel a recurring plan
   customer_code: { type: String },
   authorization_url: { type: String },
   

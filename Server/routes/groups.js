@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken, isAdmin } = require('../middleware/auth'); // ✅
+const { authenticateToken, isAdmin, canManageMember } = require('../middleware/auth');
 
 const Group = require('../models/Group');
 const Member = require('../models/Member'); 
@@ -13,7 +13,10 @@ router.get('/members', authenticateToken, async (req, res) => {
         if (!member || !member.group_id) {
             return res.status(403).json({ error: 'Not in a group' });
         }
-        const members = await Member.find({ group_id: member.group_id }).select('full_name phone email status is_admin createdAt');
+        // Admins see contact details; members see names only
+        const fields = member.is_admin ? 'full_name phone email status is_admin createdAt' : 'full_name is_admin';
+        const filter = member.is_admin ? { group_id: member.group_id } : { group_id: member.group_id, status: 'approved' };
+        const members = await Member.find(filter).select(fields);
         res.json({ members });
     } catch (error) {
         console.error('Error fetching group members:', error);
@@ -219,33 +222,24 @@ router.put('/approve-member/:memberId', authenticateToken, async (req, res) => {
     }
 });
 
-// Reject member
-router.put('/reject-member/:memberId', authenticateToken, async (req, res) => {
+// Make an approved member a co-admin of the admin's group.
+// With two admins, each admin's own loans, repayments and withdrawals are approved by the other.
+router.post('/make-admin/:memberId', authenticateToken, isAdmin, async (req, res) => {
     try {
-        const { reason } = req.body;
-        
-        const adminMember = await Member.findById(req.user.id);
-        if (!adminMember || !adminMember.is_admin) {
-            return res.status(403).json({ error: 'Admin access required' });
+        const target = await Member.findById(req.params.memberId).catch(() => null);
+        if (!canManageMember(req.admin, target)) {
+            return res.status(404).json({ error: 'Member not found in your group' });
         }
-
-        const targetMember = await Member.findById(req.params.memberId);
-        if (!targetMember) {
-            return res.status(404).json({ error: 'Member not found' });
+        if (target.status !== 'approved') {
+            return res.status(400).json({ error: 'Approve this member first' });
         }
-
-        targetMember.status = 'denied';
-        if (reason) targetMember.rejection_reason = reason;
-        await targetMember.save();
-
-        res.json({ 
-            message: 'Member rejected',
-            member_name: targetMember.full_name
-        });
-
+        target.is_admin = true;
+        target.role = 'admin';
+        await target.save();
+        res.json({ message: `${target.full_name} is now a co-admin` });
     } catch (error) {
-        console.error('Error rejecting member:', error);
-        res.status(500).json({ error: 'Failed to reject member' });
+        console.error('Error making admin:', error);
+        res.status(500).json({ error: 'Failed to update member' });
     }
 });
 

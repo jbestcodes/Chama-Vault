@@ -10,7 +10,7 @@ const GroupRule = require('../models/GroupRule');
 // Get admin dashboard data
 router.get('/admin-dashboard', authenticateToken, async (req, res) => {
     try {
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -72,7 +72,7 @@ router.post('/start-cycle', authenticateToken, async (req, res) => {
     try {
         const { contributionAmount, frequency, startDate } = req.body;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member || !member.is_admin) {
             return res.status(403).json({ error: 'Admin access required' });
         }
@@ -164,7 +164,7 @@ router.post('/record-contribution', authenticateToken, async (req, res) => {
     try {
         const { memberId, amount, status, cycleId, notes } = req.body;
         
-        const admin = await Member.findById(req.user.memberId);
+        const admin = await Member.findById(req.user.id);
         if (!admin || !admin.is_admin) {
             return res.status(403).json({ error: 'Admin access required' });
         }
@@ -179,9 +179,17 @@ router.post('/record-contribution', authenticateToken, async (req, res) => {
         if (!contribution) {
             return res.status(404).json({ error: 'Contribution record not found' });
         }
+        // The cycle must belong to this admin's group
+        const contributionCycle = await TableBankingCycle.findById(contribution.cycle_id);
+        if (!contributionCycle || String(contributionCycle.group_id) !== String(admin.group_id)) {
+            return res.status(404).json({ error: 'Contribution record not found' });
+        }
+        if (!(Number(amount) > 0)) {
+            return res.status(400).json({ error: 'Enter an amount above 0' });
+        }
 
-        // Update contribution
-        contribution.paid_amount = amount;
+        // Add to what was already paid (partial payments add up)
+        contribution.paid_amount = Number(contribution.paid_amount || 0) + Number(amount);
         contribution.paid_date = new Date();
         contribution.status = status;
         contribution.notes = notes;
@@ -203,7 +211,7 @@ router.post('/record-contribution', authenticateToken, async (req, res) => {
 // Get member dashboard (for regular members)
 router.get('/member-dashboard', authenticateToken, async (req, res) => {
     try {
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -273,7 +281,7 @@ router.get('/member-dashboard', authenticateToken, async (req, res) => {
 // Progress to next recipient
 router.post('/progress-cycle', authenticateToken, async (req, res) => {
     try {
-        const admin = await Member.findById(req.user.memberId);
+        const admin = await Member.findById(req.user.id);
         if (!admin || !admin.is_admin) {
             return res.status(403).json({ error: 'Admin access required' });
         }
@@ -281,7 +289,7 @@ router.post('/progress-cycle', authenticateToken, async (req, res) => {
         const { cycleId, currentRecipientId, amountReceived } = req.body;
 
         const cycle = await TableBankingCycle.findById(cycleId);
-        if (!cycle) {
+        if (!cycle || String(cycle.group_id) !== String(admin.group_id)) {
             return res.status(404).json({ error: 'Cycle not found' });
         }
 
@@ -328,7 +336,7 @@ router.post('/contributions/:contributionId/rate-timing', authenticateToken, asy
             return res.status(400).json({ error: 'Invalid timing rating. Must be: early, on_time, or late' });
         }
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -374,7 +382,7 @@ router.get('/timing-analytics/:groupId', authenticateToken, async (req, res) => 
         const { groupId } = req.params;
         const { cycle_id } = req.query;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -403,7 +411,7 @@ router.get('/member-timing-performance/:memberId', authenticateToken, async (req
     try {
         const { memberId } = req.params;
         
-        const requestingMember = await Member.findById(req.user.memberId);
+        const requestingMember = await Member.findById(req.user.id);
         if (!requestingMember) {
             return res.status(404).json({ error: 'Member not found' });
         }

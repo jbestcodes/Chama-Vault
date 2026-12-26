@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { authenticateToken, isAdmin, canManageMember, managedMemberIds, blockSelfApproval } = require('../middleware/auth');
 const Member = require('../models/Member');
 const Savings = require('../models/Savings');
 const Loan = require('../models/Loan');
@@ -21,21 +21,28 @@ router.post('/request', authenticateToken, async (req, res) => {
             });
         }
 
-        if (amount <= 0) {
+        if (!(Number(amount) > 0)) {
             return res.status(400).json({
                 success: false,
                 message: 'Amount must be greater than 0'
             });
         }
 
-        // Check member's total savings
+        if (request_type === 'loan_payment' && !loan_id) {
+            return res.status(400).json({ success: false, message: 'Choose the loan to pay' });
+        }
+
+        // Savings minus requests already waiting for approval
         const memberSavings = await Savings.find({ member_id });
         const totalSavings = memberSavings.reduce((sum, saving) => sum + Number(saving.amount || 0), 0);
+        const pending = await WithdrawalRequest.find({ member_id, status: 'pending' });
+        const pendingTotal = pending.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+        const available = totalSavings - pendingTotal;
 
-        if (amount > totalSavings) {
+        if (Number(amount) > available) {
             return res.status(400).json({
                 success: false,
-                message: `Insufficient savings. You have $${totalSavings.toFixed(2)} available`
+                message: `Insufficient savings. You have KSh ${available.toLocaleString()} available${pendingTotal ? ' after pending requests' : ''}`
             });
         }
 
@@ -174,14 +181,8 @@ router.get('/admin/all', authenticateToken, isAdmin, async (req, res) => {
         const adminId = req.user.id;
         const { status } = req.query;
         
-        // Get admin's group
-        const admin = await Member.findById(adminId);
-        const groupId = admin?.group_id;
-        if (!groupId) return res.status(400).json({ error: 'No group assigned.' });
-
-        // Find all members in the group
-        const groupMembers = await Member.find({ group_id: groupId });
-        const memberIds = groupMembers.map(member => member._id);
+        // Members of the groups this admin runs
+        const memberIds = await managedMemberIds(req.admin);
 
         // Build query
         let query = { member_id: { $in: memberIds } };
@@ -258,11 +259,23 @@ router.put('/admin/process/:requestId', authenticateToken, isAdmin, async (req, 
             status: 'pending'
         });
 
-        if (!request) {
+        const requester = request && await Member.findById(request.member_id);
+        if (!request || !canManageMember(req.admin, requester)) {
             return res.status(404).json({
                 success: false,
                 message: 'Pending withdrawal request not found'
             });
+        }
+        if (await blockSelfApproval(req.admin, request.member_id)) {
+            return res.status(403).json({ success: false, message: 'Another admin must process your own withdrawal.' });
+        }
+
+        if (status === 'approved') {
+            // Re-check the balance now, not just when the request was made
+            const saved = (await Savings.find({ member_id: request.member_id })).reduce((sum, x) => sum + Number(x.amount || 0), 0);
+            if (Number(request.amount) > saved) {
+                return res.status(400).json({ success: false, message: `Member only has KSh ${saved.toLocaleString()} in savings` });
+            }
         }
 
         // Start MongoDB session for transaction
@@ -270,29 +283,35 @@ router.put('/admin/process/:requestId', authenticateToken, isAdmin, async (req, 
         
         try {
             await session.withTransaction(async () => {
-                // Update the request status
-                await WithdrawalRequest.findByIdAndUpdate(
-                    requestId,
+                // Update the request status (only if still pending, so it cannot be processed twice)
+                const claimed = await WithdrawalRequest.findOneAndUpdate(
+                    { _id: requestId, status: 'pending' },
                     {
                         status,
                         admin_notes: admin_notes || null,
                         processed_by: admin_id,
                         updatedAt: new Date()
                     },
-                    { session }
+                    { session, new: true }
                 );
+                if (!claimed) throw Object.assign(new Error('already processed'), { code: 'ALREADY_PROCESSED' });
 
                 if (status === 'approved') {
                     // Get current week number (simplified - you can adjust this logic)
                     const currentWeek = Math.ceil((new Date().getTime() - new Date(new Date().getFullYear(), 0, 1).getTime()) / (7 * 24 * 60 * 60 * 1000));
 
-                    // Deduct from savings (negative entry)
-                    const withdrawalSaving = new Savings({
-                        member_id: request.member_id,
-                        week_number: currentWeek,
-                        amount: -request.amount
-                    });
-                    await withdrawalSaving.save({ session });
+                    // Deduct from savings. One savings row per member per week is allowed, so if the
+                    // member already has a row this week the withdrawal is taken off that row.
+                    const existingWeek = await Savings.findOne({ member_id: request.member_id, week_number: currentWeek }).session(session);
+                    if (existingWeek) {
+                        await Savings.updateOne({ _id: existingWeek._id }, { $inc: { amount: -Number(request.amount) } }, { session });
+                    } else {
+                        await new Savings({
+                            member_id: request.member_id,
+                            week_number: currentWeek,
+                            amount: -Number(request.amount)
+                        }).save({ session });
+                    }
 
                     // If it's a loan payment, create a repayment entry
                     if (request.request_type === 'loan_payment' && request.loan_id) {
@@ -312,7 +331,7 @@ router.put('/admin/process/:requestId', authenticateToken, isAdmin, async (req, 
                             let newTotalDue = loan.total_due - Number(request.amount);
                             if (newTotalDue < 0) newTotalDue = 0;
                             
-                            const newStatus = newTotalDue === 0 ? 'paid' : loan.status;
+                            const newStatus = newTotalDue === 0 ? 'completed' : loan.status;
                             
                             await Loan.findByIdAndUpdate(
                                 request.loan_id,
@@ -339,6 +358,9 @@ router.put('/admin/process/:requestId', authenticateToken, isAdmin, async (req, 
         }
 
     } catch (error) {
+        if (error.code === 'ALREADY_PROCESSED') {
+            return res.status(409).json({ success: false, message: 'This request was already processed.' });
+        }
         console.error('Process withdrawal request error:', error);
         res.status(500).json({
             success: false,

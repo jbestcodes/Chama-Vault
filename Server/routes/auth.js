@@ -1,6 +1,6 @@
 require('dotenv').config();
 const express = require('express');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const Member = require('../models/Member');
@@ -30,8 +30,10 @@ const normalizeGroupName = (name) => {
 
 // Register route
 router.post('/register', async (req, res) => {
-    const { full_name, phone, email, password, group_name, invite_code, role } = req.body;
-    const useRole = role && role.toLowerCase() === 'admin' ? 'admin' : 'member';
+    const { full_name, phone, password, group_name, invite_code, role, group_type } = req.body;
+    const email = (req.body.email || '').trim().toLowerCase();
+    // Someone joining with an invite is always a member
+    const useRole = !invite_code && role && role.toLowerCase() === 'admin' ? 'admin' : 'member';
 
     if (!full_name || !phone || !email || !password || !group_name) {
         return res.status(400).json({ error: 'All fields are required (full_name, phone, email, password, group_name)' });
@@ -44,7 +46,7 @@ router.post('/register', async (req, res) => {
     }
 
     try {
-        const normalizedGroupName = group_name.trim().toLowerCase();
+        const normalizedGroupName = group_name.trim().toLowerCase().replace(/\s+/g, ' ');
 
         // Check if member already exists by phone or email
         const existingMember = await Member.findOne({ 
@@ -62,15 +64,21 @@ router.post('/register', async (req, res) => {
 
         // Find or create group
         let group = await Group.findOne({ group_name: normalizedGroupName });
-        
+
+        if (group && useRole === 'admin') {
+            // Never let a new sign-up become admin of a group that already exists
+            return res.status(409).json({ error: 'A group with this name already exists. Choose another name, or ask that group\'s admin for an invite link.' });
+        }
+
         if (!group) {
             if (useRole !== 'admin') {
-                return res.status(400).json({ error: 'Group does not exist. Only admins can create groups.' });
+                return res.status(400).json({ error: 'We could not find that group. Check the name with your group admin, or use the invite link they sent you.' });
             }
             
             // Admin creates new group
             group = new Group({ 
                 group_name: normalizedGroupName,
+                group_type: group_type === 'table_banking' ? 'table_banking' : 'savings_and_loans',
                 interest_rate: 5.0,
                 minimum_loan_savings: 500.00
             });
@@ -79,17 +87,19 @@ router.post('/register', async (req, res) => {
 
         // Determine status based on role and invite
         let status = 'pending'; // Default: needs approval
+        let acceptedInvitation = null;
         
         if (useRole === 'admin') {
             status = 'approved'; // Admins auto-approved
         } else if (invite_code) {
             // Check if valid invitation exists
+            // Invites sent by email are tied to that address; shareable links work for anyone, once
             const invitation = await Invitation.findOne({ 
                 group_id: group._id, 
-                email: email.toLowerCase(),
-                invite_code: invite_code.toUpperCase(),
+                invite_code: String(invite_code).toUpperCase(),
                 status: 'pending',
-                expires_at: { $gt: new Date() }
+                expires_at: { $gt: new Date() },
+                $or: [{ email: email }, { email: null }, { email: '' }, { email: { $exists: false } }]
             }).populate('invited_by');
             
             if (invitation) {
@@ -100,8 +110,7 @@ router.post('/register', async (req, res) => {
                 } else {
                     status = 'pending'; // Member invitations need admin approval
                 }
-                invitation.status = 'accepted';
-                await invitation.save();
+                acceptedInvitation = invitation;
             }
         }
 
@@ -126,6 +135,12 @@ router.post('/register', async (req, res) => {
         });
 
         await newMember.save();
+
+        // Use up the invite only once the account exists
+        if (acceptedInvitation) {
+            acceptedInvitation.status = 'accepted';
+            await acceptedInvitation.save();
+        }
 
         // Update group admin if this is admin
         if (useRole === 'admin') {
@@ -387,7 +402,9 @@ router.post('/login', async (req, res) => {
             return res.status(403).json({ 
                 error: 'Please add an email to your account',
                 needsEmail: true,
-                phone: member.phone
+                phone: member.phone,
+                // Proves the password was checked; required by /add-email and /verify-added-email
+                addEmailToken: jwt.sign({ id: member._id, purpose: 'add_email' }, process.env.JWT_SECRET, { expiresIn: '15m' })
             });
         }
 
@@ -470,7 +487,21 @@ router.post('/verify-login-otp', async (req, res) => {
         // Check if OTP is valid and not expired
         if (!member.login_otp || member.login_otp !== otp) {
             console.log('❌ Invalid OTP for member:', member._id);
+            member.otp_failed_attempts = (member.otp_failed_attempts || 0) + 1;
+            if (member.otp_failed_attempts >= 5) {
+                // Too many wrong codes: throw this code away so it cannot be guessed
+                member.login_otp = undefined;
+                member.login_otp_expires = undefined;
+                member.otp_failed_attempts = 0;
+                await member.save();
+                return res.status(429).json({ error: 'Too many wrong codes. Please log in again to get a new code.' });
+            }
+            await member.save();
             return res.status(400).json({ error: 'Invalid OTP' });
+        }
+
+        if (member.status !== 'approved') {
+            return res.status(403).json({ error: 'Your membership is still pending admin approval.' });
         }
 
         if (new Date() > member.login_otp_expires) {
@@ -481,6 +512,7 @@ router.post('/verify-login-otp', async (req, res) => {
         // Clear login OTP
         member.login_otp = undefined;
         member.login_otp_expires = undefined;
+        member.otp_failed_attempts = 0;
         await member.save();
 
         // Generate token for approved members
@@ -557,40 +589,6 @@ router.post('/resend-login-otp', async (req, res) => {
     }
 });
 
-// Admin login
-router.post('/admin/login', async (req, res) => {
-    const { phone, password } = req.body;
-    
-    try {
-        const admin = await Member.findOne({ phone, is_admin: true });
-        if (!admin) {
-            return res.status(401).json({ error: 'Admin not found or not authorized' });
-        }
-
-        const isMatch = await bcrypt.compare(password, admin.password);
-        if (!isMatch) {
-            return res.status(401).json({ error: 'Invalid phone number or password' });
-        }
-
-        const payload = { id: admin._id, full_name: admin.full_name, is_admin: true, role: admin.role };
-        const token = jwt.sign(payload, jwtSecret, { expiresIn: '1h' });
-        
-        return res.status(200).json({
-            message: 'Admin login successful',
-            token,
-            admin: {
-                id: admin._id,
-                full_name: admin.full_name,
-                is_admin: true,
-                role: admin.role
-            },
-        });
-    } catch (error) {
-        console.error('Error logging in:', error);
-        res.status(500).json({ error: 'Internal server error', message: error.message });
-    }
-});
-
 // Request password reset
 router.post('/request-password-reset', async (req, res) => {
     const { email } = req.body;
@@ -600,13 +598,20 @@ router.post('/request-password-reset', async (req, res) => {
     }
     
     try {
-        const user = await Member.findOne({ email });
-        if (!user) {
+        const user = await Member.findOne({ email: String(email).trim().toLowerCase() });
+        // Only send reset links to addresses the member has proven they own
+        if (!user || !user.email_verified) {
             // Don't reveal if user exists for security
             return res.json({ message: 'If an account with that email exists, a password reset link has been sent.' });
         }
 
-        const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        // Reset tokens are marked with a purpose so a login token cannot be used as one, and carry
+        // a fingerprint of the current password so each link stops working once it has been used
+        const resetToken = jwt.sign(
+            { id: user._id, purpose: 'password_reset', pw: passwordFingerprint(user.password) },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
         
         // Send password reset email
         try {
@@ -623,6 +628,11 @@ router.post('/request-password-reset', async (req, res) => {
     }
 });
 
+// Short fingerprint of the stored password hash (changes whenever the password changes)
+function passwordFingerprint(hash) {
+    return crypto.createHash('sha256').update(String(hash || '')).digest('hex').slice(0, 16);
+}
+
 // Reset password
 router.post('/reset-password/:token', async (req, res) => {
     const { token } = req.params;
@@ -634,12 +644,16 @@ router.post('/reset-password/:token', async (req, res) => {
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const hashedPassword = await bcrypt.hash(newPassword, 10);
-        
-        await Member.findOneAndUpdate(
-            { email: decoded.email },
-            { password: hashedPassword }
-        );
+        if (decoded.purpose !== 'password_reset' || !decoded.id) {
+            return res.status(400).json({ error: 'Invalid or expired token' });
+        }
+        const member = await Member.findById(decoded.id);
+        if (!member || decoded.pw !== passwordFingerprint(member.password)) {
+            return res.status(400).json({ error: 'This reset link has already been used or has expired' });
+        }
+
+        member.password = await bcrypt.hash(newPassword, 10);
+        await member.save();
         
         res.json({ message: 'Password reset successful' });
     } catch (error) {
@@ -802,8 +816,18 @@ router.put('/members/notification-schedule', authenticateToken, async (req, res)
 });
 
 // Add/Update email for existing users (for users who registered without email)
+// Checks the one-time pass that login hands out after the password is verified
+function checkAddEmailToken(token, member) {
+    try {
+        const d = jwt.verify(token, process.env.JWT_SECRET);
+        return d.purpose === 'add_email' && String(d.id) === String(member._id);
+    } catch {
+        return false;
+    }
+}
+
 router.post('/add-email', async (req, res) => {
-    const { phone, email } = req.body;
+    const { phone, email, addEmailToken } = req.body;
 
     console.log('📧 Add email request for phone:', phone?.substring(0, 5) + '***');
 
@@ -829,6 +853,13 @@ router.post('/add-email', async (req, res) => {
         }
 
         console.log('✅ Member found:', member._id);
+
+        if (!checkAddEmailToken(addEmailToken, member)) {
+            return res.status(401).json({ error: 'Please log in again with your password first.' });
+        }
+        if (member.email && member.email_verified) {
+            return res.status(400).json({ error: 'This account already has a verified email.' });
+        }
 
         // Check if email is already used by another member
         const emailExists = await Member.findOne({ 
@@ -883,7 +914,7 @@ router.post('/add-email', async (req, res) => {
 
 // Verify email after adding it
 router.post('/verify-added-email', async (req, res) => {
-    const { phone, email, verificationCode } = req.body;
+    const { phone, email, verificationCode, addEmailToken } = req.body;
 
     console.log('🔍 Verify email request for phone:', phone?.substring(0, 5) + '***');
 
@@ -900,6 +931,10 @@ router.post('/verify-added-email', async (req, res) => {
         
         if (!member) {
             return res.status(404).json({ error: 'Member not found or email does not match' });
+        }
+
+        if (!checkAddEmailToken(addEmailToken, member)) {
+            return res.status(401).json({ error: 'Please log in again with your password first.' });
         }
 
         if (member.email_verified) {
