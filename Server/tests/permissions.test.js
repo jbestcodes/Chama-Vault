@@ -465,3 +465,14 @@ test('merry-go-round: admin can set or change the order; on time or late is the 
     assert.deepEqual([byPos[1], byPos[2], byPos[3]], [ids[0], ids[2], ids[1]]);
     assert.equal(c.member_order.find(o => o.position === 1).has_received, true, 'paid-out turn untouched');
 });
+
+test('loan lists carry an id and the borrower name, so the loans page can act on them', async () => {
+    const res = await request(app).get('/api/loans/group').set(auth(db.adminA)).expect(200);
+    assert.ok(res.body.length > 0);
+    for (const l of res.body) {
+        assert.equal(l.id, String(l._id));
+        assert.equal(typeof l.member_id.full_name, 'string');
+    }
+    const mine = await request(app).get('/api/loans/my').set(auth(db.memberA)).expect(200);
+    assert.ok(mine.body.every(l => l.id === String(l._id)));
+});

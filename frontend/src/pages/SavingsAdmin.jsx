@@ -103,7 +103,7 @@ const fetchNonMember = async () => {
     const res = await axios.get(`${apiUrl}/api/savings/non-members`, {
       headers: { Authorization: `Bearer ${token}` }
     });
-    setNonMembers(res.data || []);
+    setNonMembers(Array.isArray(res.data) ? res.data : (res.data?.non_members || []));
    } catch (err) {
     console.error("Error fetching non-members:", err);
     setNonMembers([]);

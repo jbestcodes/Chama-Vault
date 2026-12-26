@@ -13,7 +13,7 @@ const Savings = require('../models/Savings');
 async function withRepayments(loans) {
     const plain = loans.map(l => (l.toObject ? l.toObject() : l));
     const reps = await LoanRepayment.find({ loan_id: { $in: plain.map(l => l._id) } }).lean();
-    return plain.map(l => ({ ...l, repayments: reps.filter(r => String(r.loan_id) === String(l._id)) }));
+    return plain.map(l => ({ ...l, id: String(l._id), repayments: reps.filter(r => String(r.loan_id) === String(l._id)) }));
 }
 
 // Create a new loan (admin direct creation)

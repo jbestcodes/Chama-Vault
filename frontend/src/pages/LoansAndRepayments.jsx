@@ -404,7 +404,7 @@ function LoansAndRepayments() {
                   </td>
                   {role === "admin" && (
                     <td style={{ padding: 8, border: "1px solid #ddd" }}>
-                      {loan.member_id}
+                      {loan.member_id?.full_name || 'Member'}
                     </td>
                   )}
                   <td style={{ padding: 8, border: "1px solid #ddd" }}>
