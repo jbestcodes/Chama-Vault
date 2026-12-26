@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { Sparkles, Clock, BadgeCheck } from 'lucide-react';
+import { Button, Alert } from './ui';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 
@@ -60,56 +62,57 @@ const TrialStatus = () => {
 
         } catch (error) {
             console.error('Error fetching trial/subscription status:', error);
-            setError('Failed to load subscription status');
+            setError('Could not load your plan details. Refresh the page to try again.');
         } finally {
             setLoading(false);
         }
     };
 
+    const box = (tone) => ({
+        background: tone === 'warn' ? 'var(--warn-bg)' : tone === 'danger' ? 'var(--danger-bg)' : tone === 'ok' ? 'var(--brand-tint)' : 'var(--panel)',
+        border: `1px solid ${tone === 'ok' ? 'var(--brand-tint-2)' : 'var(--line)'}`,
+        borderRadius: 'var(--radius)',
+        padding: 16,
+        marginBottom: 16,
+        color: 'var(--ink)'
+    });
+    const heading = { margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--ink)' };
+
     if (loading) {
         return (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                <div className="animate-pulse">
-                    <div className="h-4 bg-blue-200 rounded w-1/2 mb-2"></div>
-                    <div className="h-3 bg-blue-100 rounded w-3/4"></div>
-                </div>
+            <div style={box()} role="status" aria-live="polite">
+                <span className="ui-muted">Checking your plan…</span>
             </div>
         );
     }
 
     if (error) {
-        return (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-                <p className="text-red-700 text-sm">{error}</p>
-            </div>
-        );
+        return <Alert tone="danger">{error}</Alert>;
     }
 
     // Show AI trial status if user is in trial
     if (trialInfo?.inTrial) {
         return (
-            <div className="bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-lg p-4 mb-4">
-                <div className="flex items-center gap-2 mb-2">
-                    <span className="text-2xl">🎉</span>
-                    <h3 className="font-semibold text-purple-900">AI Trial Active</h3>
+            <div style={box()}>
+                <div className="ui-row" style={{ marginBottom: 6 }}>
+                    <Sparkles size={18} aria-hidden="true" style={{ color: 'var(--brand)' }} />
+                    <h3 style={heading}>AI assistant trial</h3>
                 </div>
-                <p className="text-purple-700 text-sm mb-2">
-                    You're enjoying your free 2-week AI assistant trial!
+                <p style={{ margin: '0 0 10px', color: 'var(--ink-2)', fontSize: '0.925rem' }}>
+                    You have the AI assistant free for two weeks.
                 </p>
-                <div className="flex items-center justify-between">
-                    <span className="text-sm text-purple-600">
-                        {trialInfo.daysLeft} days remaining
+                <div className="ui-row" style={{ justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '0.9rem', color: 'var(--ink-2)' }}>
+                        {trialInfo.daysLeft} days left
                     </span>
-                    <button
-                        onClick={() => window.open('/subscribe', '_blank')}
-                        className="px-3 py-1 bg-purple-600 text-white text-xs rounded-full hover:bg-purple-700 transition-colors"
-                    >
-                        Subscribe Now
-                    </button>
+                    <Button size="sm" variant="secondary" onClick={() => window.open('/subscribe', '_blank')}>
+                        See plans
+                    </Button>
                 </div>
                 {trialInfo.daysLeft <= 3 && (
-                    <div className="mt-2 p-2 bg-orange-100 border border-orange-200 rounded text-orange-800 text-xs">
-                        ⚠️ Your trial expires soon! Subscribe to continue using AI features.
+                    <div className="ui-alert ui-alert-warn" style={{ marginTop: 12, marginBottom: 0, fontSize: '0.875rem' }}>
+                        <Clock size={16} aria-hidden="true" />
+                        <div>Your trial ends soon. Subscribe to keep using the AI assistant.</div>
                     </div>
                 )}
             </div>
@@ -119,18 +122,18 @@ const TrialStatus = () => {
     // Show subscription status if user has active subscription
     if (subscriptionInfo?.hasActiveSubscription) {
         return (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
-                <div className="flex items-center gap-2 mb-2">
-                    <span className="text-2xl">💎</span>
-                    <h3 className="font-semibold text-green-900">Premium Active</h3>
+            <div style={box('ok')}>
+                <div className="ui-row" style={{ marginBottom: 6 }}>
+                    <BadgeCheck size={18} aria-hidden="true" style={{ color: 'var(--brand)' }} />
+                    <h3 style={heading}>Premium is active</h3>
                 </div>
-                <p className="text-green-700 text-sm mb-2">
+                <p style={{ margin: '0 0 4px', color: 'var(--ink-2)', fontSize: '0.925rem' }}>
                     Plan: {subscriptionInfo.plan} ({subscriptionInfo.frequency})
                 </p>
-                <div className="text-sm text-green-600">
-                    <p>Expires: {new Date(subscriptionInfo.expiresAt).toLocaleDateString()}</p>
+                <div style={{ fontSize: '0.9rem', color: 'var(--ink-2)' }}>
+                    <p style={{ margin: 0 }}>Paid until {new Date(subscriptionInfo.expiresAt).toLocaleDateString('en-KE')}</p>
                     {subscriptionInfo.usage && (
-                        <p className="mt-1">
+                        <p style={{ margin: '4px 0 0' }}>
                             SMS sent this month: {subscriptionInfo.usage.sms_sent_this_month}/{subscriptionInfo.usage.sms_limit}
                         </p>
                     )}
@@ -141,54 +144,21 @@ const TrialStatus = () => {
 
     // Show upgrade prompt if no trial or subscription
     return (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
-            <div className="flex items-center gap-2 mb-2">
-                <span className="text-2xl">⚡</span>
-                <h3 className="font-semibold text-yellow-900">Upgrade to Premium</h3>
+        <div style={box()}>
+            <div className="ui-row" style={{ marginBottom: 6 }}>
+                <Sparkles size={18} aria-hidden="true" style={{ color: 'var(--brand)' }} />
+                <h3 style={heading}>AI assistant</h3>
             </div>
-            <p className="text-yellow-700 text-sm mb-3">
-                Get AI insights, SMS notifications, and advanced features!
+            <p style={{ margin: '0 0 12px', color: 'var(--ink-2)', fontSize: '0.925rem' }}>
+                Premium adds the AI assistant and its savings insights.
             </p>
-            <div className="flex gap-2">
-                <button
-                    onClick={() => navigate('/subscribe')}
-                    style={{
-                        flex: 1,
-                        padding: '8px 12px',
-                        backgroundColor: '#d97706',
-                        color: 'white',
-                        fontSize: '14px',
-                        borderRadius: '4px',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontWeight: '500'
-                    }}
-                    onMouseEnter={(e) => e.target.style.backgroundColor = '#b45309'}
-                    onMouseLeave={(e) => e.target.style.backgroundColor = '#d97706'}
-                >
-                    View Plans
-                </button>
-                <button
-                    onClick={() => navigate('/ai-dashboard')}
-                    style={{
-                        padding: '8px 12px',
-                        border: '1px solid #fcd34d',
-                        backgroundColor: 'transparent',
-                        color: '#92400e',
-                        fontSize: '14px',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontWeight: '500'
-                    }}
-                    onMouseEnter={(e) => {
-                        e.target.style.backgroundColor = '#fef3c7';
-                    }}
-                    onMouseLeave={(e) => {
-                        e.target.style.backgroundColor = 'transparent';
-                    }}
-                >
-                    Try AI Free
-                </button>
+            <div className="ui-row">
+                <Button size="sm" onClick={() => navigate('/subscribe')}>
+                    See plans
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => navigate('/ai-dashboard')}>
+                    Try the AI assistant
+                </Button>
             </div>
         </div>
     );

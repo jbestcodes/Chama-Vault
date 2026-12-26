@@ -30,11 +30,10 @@ const widenMemberFilter = (cond) => {
     }
     return { $in: bothForms(cond) };
 };
-SavingsSchema.pre('save', function (next) {
+SavingsSchema.pre('save', function () {
     if (typeof this.member_id === 'string' && HEX24.test(this.member_id)) {
         this.member_id = new mongoose.Types.ObjectId(this.member_id);
-    }
-    next();
+    }
 });
 ['find', 'findOne', 'countDocuments', 'updateMany', 'updateOne', 'deleteMany', 'deleteOne', 'findOneAndUpdate', 'findOneAndDelete'].forEach((op) => {
     SavingsSchema.pre(op, function () {

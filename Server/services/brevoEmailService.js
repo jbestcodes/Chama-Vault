@@ -107,7 +107,7 @@ class BrevoEmailService {
                         <div class="amount">KES ${amount.toLocaleString()}</div>
                         <p><strong>Due Date:</strong> ${new Date(dueDate).toLocaleDateString()}</p>
                         <p>Please make your contribution on time to keep your group on track.</p>
-                        <p><a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/dashboard" style="background: #10B981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 10px;">View Dashboard</a></p>
+                        <p><a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/dashboard" style="background: #10B981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 10px;">View Dashboard</a></p>
                     </div>
                     <div class="footer">
                         <p>© ${new Date().getFullYear()} Jaza Nyumba. All rights reserved.</p>
@@ -164,7 +164,7 @@ class BrevoEmailService {
                         <div class="amount">KES ${dueAmount.toLocaleString()}</div>
                         <p><strong>Due Date:</strong> ${new Date(dueDate).toLocaleDateString()}</p>
                         <p>Please ensure timely repayment to maintain your good standing.</p>
-                        <p><a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/loans" style="background: #EF4444; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 10px;">View Loans</a></p>
+                        <p><a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/loans" style="background: #EF4444; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 10px;">View Loans</a></p>
                     </div>
                     <div class="footer">
                         <p>© ${new Date().getFullYear()} Jaza Nyumba. All rights reserved.</p>
@@ -254,7 +254,7 @@ class BrevoEmailService {
      */
     async sendPasswordResetEmail(email, fullName, resetToken) {
         const sendSmtpEmail = new brevo.SendSmtpEmail();
-        const resetUrl = `${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/reset-password?token=${resetToken}`;
+        const resetUrl = `${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/reset-password?token=${resetToken}`;
         
         sendSmtpEmail.subject = "Reset Your Password - Jaza Nyumba";
         sendSmtpEmail.sender = { 
@@ -346,7 +346,7 @@ class BrevoEmailService {
                             <li>View group leaderboards</li>
                             <li>Get AI-powered insights</li>
                         </ul>
-                        <a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/dashboard" class="button">Go to Dashboard</a>
+                        <a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/dashboard" class="button">Go to Dashboard</a>
                     </div>
                     <div class="footer">
                         <p>© ${new Date().getFullYear()} Jaza Nyumba. All rights reserved.</p>
@@ -553,7 +553,7 @@ class BrevoEmailService {
                         </div>
 
                         <p style="text-align: center;">
-                            <a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/admin-panel" class="button">Review & Approve</a>
+                            <a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/admin-panel" class="button">Review & Approve</a>
                         </p>
                         
                         <p style="font-size: 14px; color: #6b7280;">
@@ -625,7 +625,7 @@ class BrevoEmailService {
                         </div>
 
                         <p style="text-align: center;">
-                            <a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/login" class="button">Login to Your Account</a>
+                            <a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/login" class="button">Login to Your Account</a>
                         </p>
                         
                         <p>Welcome to the group! We're excited to have you on this financial journey.</p>
@@ -650,7 +650,7 @@ class BrevoEmailService {
 
     // Send loan approval email
     async sendLoanApprovalEmail(recipientEmail, memberName, loanAmount, interestRate, groupName) {
-        const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+        const sendSmtpEmail = new brevo.SendSmtpEmail();
         sendSmtpEmail.subject = '✅ Loan Approved - Jaza Nyumba';
         sendSmtpEmail.sender = { name: 'Jaza Nyumba', email: process.env.BREVO_INFO_EMAIL || 'info@jazanyumba.online' };
         sendSmtpEmail.to = [{ email: recipientEmail, name: memberName }];
@@ -712,7 +712,7 @@ class BrevoEmailService {
 
     // Send loan denial email
     async sendLoanDenialEmail(recipientEmail, memberName, reason, groupName) {
-        const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+        const sendSmtpEmail = new brevo.SendSmtpEmail();
         sendSmtpEmail.subject = 'Loan Request Update - Jaza Nyumba';
         sendSmtpEmail.sender = { name: 'Jaza Nyumba', email: process.env.BREVO_INFO_EMAIL || 'info@jazanyumba.online' };
         sendSmtpEmail.to = [{ email: recipientEmail, name: memberName }];
@@ -775,7 +775,7 @@ class BrevoEmailService {
             const email = recipientEmails[i];
             const name = recipientNames[i] || 'Member';
             
-            const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+            const sendSmtpEmail = new brevo.SendSmtpEmail();
             sendSmtpEmail.subject = `Message from ${groupName} - Jaza Nyumba`;
             sendSmtpEmail.sender = { name: 'Jaza Nyumba', email: process.env.BREVO_INFO_EMAIL || 'info@jazanyumba.online' };
             sendSmtpEmail.to = [{ email: email, name: name }];
@@ -851,6 +851,26 @@ class BrevoEmailService {
             console.error('❌ Error sending account statement:', error);
             throw new Error('Failed to send account statement');
         }
+    }
+
+    // Plain notification email (guarantor requests and answers, loans ready for terms)
+    async sendNotificationEmail(email, fullName, title, body, link) {
+        const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+        const base = process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app';
+        const sendSmtpEmail = new brevo.SendSmtpEmail();
+        sendSmtpEmail.subject = `${title} - Jaza Nyumba`;
+        sendSmtpEmail.sender = { name: 'Jaza Nyumba', email: process.env.BREVO_INFO_EMAIL || 'info@jazanyumba.online' };
+        sendSmtpEmail.to = [{ email, name: fullName }];
+        sendSmtpEmail.htmlContent = `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #1B2A24; line-height: 1.6;">
+                <h2 style="color: #0F6B4F;">${esc(title)}</h2>
+                <p>Hello ${esc(fullName)},</p>
+                <p>${esc(body)}</p>
+                ${link ? `<p><a href="${base}${link}" style="background: #0F6B4F; color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; display: inline-block;">Open Jaza Nyumba</a></p>` : ''}
+                <p style="font-size: 12px; color: #4A5A53;">You get this because you are a member of a chama on Jaza Nyumba.</p>
+            </div>`;
+        const response = await this.apiInstance.sendTransacEmail(sendSmtpEmail);
+        return { success: true, messageId: response?.messageId };
     }
 }
 

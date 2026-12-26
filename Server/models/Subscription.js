@@ -52,9 +52,8 @@ const SubscriptionSchema = new mongoose.Schema({
 });
 
 // Update the updated_at field before saving
-SubscriptionSchema.pre('save', function(next) {
-  this.updated_at = new Date();
-  next();
+SubscriptionSchema.pre('save', function() {
+  this.updated_at = new Date();
 });
 
 // Method check if subscription is active

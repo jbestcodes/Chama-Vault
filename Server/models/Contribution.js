@@ -43,7 +43,7 @@ const contributionSchema = new mongoose.Schema({
 });
 
 // Update the updated_at field before saving
-contributionSchema.pre('save', function(next) {
+contributionSchema.pre('save', function() {
     this.updated_at = Date.now();
     
     // paid_date is when the admin recorded the payment, not when the member paid,
@@ -54,8 +54,7 @@ contributionSchema.pre('save', function(next) {
     } else if (this.paid_amount > 0) {
         this.status = 'partially_paid';
     }
-    
-    next();
+    
 });
 
 // Create indexes for performance

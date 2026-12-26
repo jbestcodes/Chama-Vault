@@ -28,7 +28,7 @@ const useAutoLogout = (timeoutMinutes = 30) => {
         localStorage.removeItem('aiTrialInfo');
 
         // Show logout message
-        console.log('🔒 Auto-logout: Session expired due to inactivity');
+        console.log('Auto-logout: session expired due to inactivity');
         
         // Redirect to login
         navigate('/login', { 
@@ -37,7 +37,7 @@ const useAutoLogout = (timeoutMinutes = 30) => {
     }, [navigate]);
 
     const showWarning = useCallback(() => {
-        console.log('⚠️ Warning: You will be logged out in 1 minute due to inactivity');
+        console.log('Warning: you will be logged out in 2 minutes due to inactivity');
         // You can add a toast/notification here if you want
     }, []);
 

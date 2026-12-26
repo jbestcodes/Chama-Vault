@@ -6,6 +6,33 @@ const Loan = require('../models/Loan');
 const brevoEmailService = require('../services/brevoEmailService');
 const { authenticateToken, isAdmin } = require('../middleware/auth');
 
+// My notifications (newest first) and how many are unread
+router.get('/', authenticateToken, async (req, res) => {
+    try {
+        const Notification = require('../models/Notification');
+        const items = await Notification.find({ member_id: req.user.id }).sort({ created_at: -1 }).limit(50).lean();
+        const unread = await Notification.countDocuments({ member_id: req.user.id, read_at: null });
+        res.json({ notifications: items, unread });
+    } catch (error) {
+        console.error('Get notifications error:', error);
+        res.status(500).json({ error: 'Failed to load notifications' });
+    }
+});
+
+// Mark my notifications as read (all, or the ids given)
+router.post('/read', authenticateToken, async (req, res) => {
+    try {
+        const Notification = require('../models/Notification');
+        const filter = { member_id: req.user.id, read_at: null };
+        if (Array.isArray(req.body.ids) && req.body.ids.length) filter._id = { $in: req.body.ids };
+        await Notification.updateMany(filter, { $set: { read_at: new Date() } });
+        res.json({ message: 'Marked as read' });
+    } catch (error) {
+        console.error('Read notifications error:', error);
+        res.status(500).json({ error: 'Failed to update notifications' });
+    }
+});
+
 // Admin approve member
 router.post('/approve-member/:memberId', authenticateToken, isAdmin, async (req, res) => {
     try {

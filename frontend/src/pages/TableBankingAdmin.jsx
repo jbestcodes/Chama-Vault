@@ -1,7 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import {
+    ArrowUp, ArrowDown, ArrowUpDown, Check, HandCoins, Pencil, Play, Plus, RefreshCw, ScrollText, Star, X,
+} from 'lucide-react';
+import {
+  Page, PageHeader, Card, Button, Badge, Alert, Field, Empty, Loading,
+} from '../components/ui';
+import { money } from '../lib/format';
 
 const apiUrl = import.meta.env.VITE_API_URL;
+
+const modalTitle = { fontSize: '1.2rem', fontWeight: 700, margin: '0 0 18px' };
+
+// Simple dialog: dim backdrop, panel scrolls inside the viewport.
+function Modal({ titleId, onClose, width = 500, children }) {
+    useEffect(() => {
+        const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose]);
+    return (
+        <div
+            style={{ position: 'fixed', inset: 0, background: 'rgba(16, 24, 20, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 1000 }}
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
+                style={{ background: 'var(--panel)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)', padding: 24, width: '100%', maxWidth: width, maxHeight: '90vh', overflowY: 'auto', boxSizing: 'border-box' }}
+            >
+                {children}
+            </div>
+        </div>
+    );
+}
 
 const TableBankingAdmin = () => {
     const [groupData, setGroupData] = useState(null);
@@ -54,7 +86,6 @@ const TableBankingAdmin = () => {
         [next[index], next[j]] = [next[j], next[index]];
         return next;
     };
-    const arrowStyle = { background: 'white', color: '#0F6B4F', border: '1px solid #0F6B4F', borderRadius: 4, padding: '2px 10px', fontWeight: 600 };
     const nameOf = (id) => members.find(m => String(m._id) === String(id))?.full_name || 'Member';
 
     const saveOrder = async () => {
@@ -137,7 +168,7 @@ const TableBankingAdmin = () => {
             setActionError('');
             fetchTableBankingData();
         } catch (error) {
-            setActionError(error.response?.data?.error || 'Could not start the cycle.');
+            setActionError(error.response?.data?.error || 'Could not start the round. Check the amount and start date, then try again.');
             setShowSetupModal(false);
         }
     };
@@ -157,7 +188,7 @@ const TableBankingAdmin = () => {
             fetchTableBankingData();
         } catch (error) {
             console.error('Failed to rate contribution:', error);
-            alert('Failed to rate contribution');
+            alert('Could not save the rating. Check your connection and try again.');
         }
     };
     
@@ -182,7 +213,7 @@ const TableBankingAdmin = () => {
             fetchGroupRules(groupData._id);
         } catch (error) {
             console.error('Failed to add group rule:', error);
-            alert('Failed to add group rule');
+            alert('Could not add the rule. Check your connection and try again.');
         }
     };
     
@@ -217,7 +248,7 @@ const TableBankingAdmin = () => {
 
     // Pay this turn's pot to the member whose turn it is
     const payOut = async (recipientName, collected) => {
-        if (!window.confirm(`Confirm you have given KSh ${collected.toLocaleString()} to ${recipientName}? This moves the rotation to the next person.`)) return;
+        if (!window.confirm(`Have you given ${money(collected)} to ${recipientName}? This moves the rotation to the next person.`)) return;
         setActionMsg('');
         setActionError('');
         try {
@@ -232,231 +263,240 @@ const TableBankingAdmin = () => {
         }
     };
 
-    const getPerformanceColor = (performance) => {
+    const performanceTone = (performance) => {
         switch (performance?.rating) {
-            case 'excellent': return '#1A7D5D';
-            case 'good': return '#ff9800';
-            case 'poor': return '#f44336';
-            default: return '#757575';
+            case 'excellent': return 'ok';
+            case 'good': return 'info';
+            case 'poor': return 'warn';
+            default: return 'neutral';
         }
+    };
+    const performanceLabel = (performance) => {
+        switch (performance?.rating) {
+            case 'excellent': return 'Pays on time';
+            case 'good': return 'Mostly on time';
+            case 'poor': return 'Often late';
+            default: return 'New';
+        }
+    };
+    const ratingTone = { early: 'ok', on_time: 'info', late: 'warn' };
+    const ratingLabel = { early: 'Early', on_time: 'On time', late: 'Late' };
+
+    // Formatted date, or null when the value is missing or not a real date
+    const validDate = (d) => {
+        if (!d) return null;
+        const date = new Date(d);
+        return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString();
     };
 
     const maskPhoneNumber = (phone) => {
         if (!phone) return '';
-        return phone.slice(0, 3) + '*'.repeat(phone.length - 6) + phone.slice(-3);
+        return phone.slice(0, 3) + '*'.repeat(Math.max(0, phone.length - 6)) + phone.slice(-3);
     };
 
     if (!groupData) {
-        return <div style={{ padding: '20px', textAlign: 'center' }}>Loading merry-go-round data...</div>;
+        return <Page><Loading label="Loading the merry-go-round" /></Page>;
     }
 
     if (groupData.group_type !== 'table_banking') {
         return (
-            <div style={{ padding: '20px', textAlign: 'center' }}>
-                <h2>Not a Merry-go-round Group</h2>
-                <p>This group is configured as a savings and loans group, not a merry-go-round.</p>
-            </div>
+            <Page narrow>
+                <PageHeader title="Merry-go-round" />
+                <Card>
+                    <Empty icon={RefreshCw} title="This group is not a merry-go-round">
+                        It is set up as a savings and loans group, so there is no rotation to manage here.
+                    </Empty>
+                </Card>
+            </Page>
         );
     }
 
+    const ruleBadges = (rule) => (
+        <span className="ui-row" style={{ gap: 6 }}>
+            <Badge tone="neutral">{rule.category === 'table_banking' ? 'Merry-go-round' : rule.category.replace('_', ' ')}</Badge>
+            {rule.include_in_ai_responses && <Badge tone="info">Assistant can use</Badge>}
+        </span>
+    );
+
     return (
-        <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
-            {/* Header */}
-            <div style={{ 
-                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
-                color: 'white',
-                padding: '30px',
-                borderRadius: '15px',
-                marginBottom: '30px',
-                textAlign: 'center'
-            }}>
-                <h1 style={{ margin: '0 0 10px 0', fontSize: '28px' }}>🔄 Merry-go-round Admin</h1>
-                <p style={{ margin: 0, opacity: 0.9 }}>{groupData.group_name}</p>
-            </div>
+        <Page>
+            <PageHeader title="Merry-go-round" intro={groupData.group_name} />
 
-            {/* Current Cycle Status */}
+            {/* Current cycle */}
             {currentCycle ? (
-                <div style={{ 
-                    background: 'white',
-                    border: '1px solid #e1e5e9',
-                    borderRadius: '15px',
-                    padding: '25px',
-                    marginBottom: '30px',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-                }}>
-                    <h2 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Current Cycle #{currentCycle.cycle_number}</h2>
-                    
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '15px', marginBottom: '25px' }}>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
-                                KSh {currentCycle.contribution_amount?.toLocaleString()}
-                            </div>
-                            <div style={{ color: '#4A5A53', fontSize: '14px' }}>Contribution Amount</div>
+                <Card title={`Round ${currentCycle.cycle_number}`}>
+                    <dl className="ui-stat-row">
+                        <div className="ui-stat">
+                            <dt>Each person pays</dt>
+                            <dd>{money(currentCycle.contribution_amount)}</dd>
                         </div>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
-                                {currentCycle.frequency}
-                            </div>
-                            <div style={{ color: '#4A5A53', fontSize: '14px' }}>Frequency</div>
+                        <div className="ui-stat">
+                            <dt>How often</dt>
+                            <dd style={{ textTransform: 'capitalize' }}>{currentCycle.frequency}</dd>
                         </div>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
-                                #{currentCycle.current_recipient_position}
-                            </div>
-                            <div style={{ color: '#4A5A53', fontSize: '14px' }}>Current Turn</div>
+                        <div className="ui-stat">
+                            <dt>Current turn</dt>
+                            <dd>{currentCycle.current_recipient_position}</dd>
                         </div>
-                    </div>
+                    </dl>
 
-                    {/* Member Rotation Order */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '25px 0 15px 0', gap: 10, flexWrap: 'wrap' }}>
-                        <h3 style={{ margin: 0, color: '#1B2A24' }}>Member Rotation Order</h3>
+                    {/* Rotation order */}
+                    <div className="ui-row" style={{ justifyContent: 'space-between', margin: '8px 0 12px' }}>
+                        <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>Order of turns</h3>
                         {!editingOrder && (
-                            <button
-                                type="button"
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                icon={ArrowUpDown}
                                 onClick={() => setEditingOrder(
                                     [...currentCycle.member_order]
                                         .sort((a, b) => a.position - b.position)
                                         .filter(o => o.position >= currentCycle.current_recipient_position)
                                         .map(o => String(o.member_id))
                                 )}
-                                style={{ background: 'white', border: '1px solid #0F6B4F', color: '#0F6B4F', borderRadius: 6, padding: '6px 12px' }}
                             >
                                 Change order
-                            </button>
+                            </Button>
                         )}
                     </div>
+
                     {editingOrder && (
-                        <div style={{ background: '#EDF6F2', borderRadius: 10, padding: 16, marginBottom: 15 }}>
-                            <p style={{ margin: '0 0 10px 0', color: '#1B2A24' }}>
+                        <div style={{ background: 'var(--brand-tint)', border: '1px solid var(--brand-tint-2)', borderRadius: 'var(--radius-sm)', padding: 16, marginBottom: 16 }}>
+                            <p style={{ margin: '0 0 10px', color: 'var(--ink)' }}>
                                 Turns already paid out stay as they are. Move people up or down for the turns still to come.
                             </p>
-                            {editingOrder.map((id, i) => (
-                                <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0' }}>
-                                    <span style={{ width: 70, color: '#4A5A53' }}>Turn {currentCycle.current_recipient_position + i}</span>
-                                    <span style={{ flex: 1 }}>{nameOf(id)}</span>
-                                    <button type="button" style={arrowStyle} aria-label={`Move ${nameOf(id)} up`} disabled={i === 0} onClick={() => setEditingOrder(moveItem(editingOrder, i, -1))}>↑</button>
-                                    <button type="button" style={arrowStyle} aria-label={`Move ${nameOf(id)} down`} disabled={i === editingOrder.length - 1} onClick={() => setEditingOrder(moveItem(editingOrder, i, 1))}>↓</button>
-                                </div>
-                            ))}
-                            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                                <button type="button" onClick={saveOrder} style={{ background: '#0F6B4F', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 14px' }}>Save order</button>
-                                <button type="button" onClick={() => setEditingOrder(null)} style={{ background: 'white', color: '#1B2A24', border: '1px solid #ccc', borderRadius: 6, padding: '8px 14px' }}>Cancel</button>
+                            <ol style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                                {editingOrder.map((id, i) => (
+                                    <li key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: i < editingOrder.length - 1 ? '1px solid var(--brand-tint-2)' : 'none' }}>
+                                        <span style={{ minWidth: 56, color: 'var(--ink-2)', fontSize: '0.9rem' }}>Turn {currentCycle.current_recipient_position + i}</span>
+                                        <span style={{ flex: 1, minWidth: 0, fontWeight: 600 }}>{nameOf(id)}</span>
+                                        <button type="button" className="ui-btn ui-btn-secondary ui-btn-sm" aria-label={`Move ${nameOf(id)} up`} disabled={i === 0} onClick={() => setEditingOrder(moveItem(editingOrder, i, -1))}>
+                                            <ArrowUp size={16} aria-hidden="true" />
+                                        </button>
+                                        <button type="button" className="ui-btn ui-btn-secondary ui-btn-sm" aria-label={`Move ${nameOf(id)} down`} disabled={i === editingOrder.length - 1} onClick={() => setEditingOrder(moveItem(editingOrder, i, 1))}>
+                                            <ArrowDown size={16} aria-hidden="true" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ol>
+                            <div className="ui-row" style={{ marginTop: 12 }}>
+                                <Button icon={Check} onClick={saveOrder}>Save order</Button>
+                                <Button variant="secondary" onClick={() => setEditingOrder(null)}>Cancel</Button>
                             </div>
                         </div>
                     )}
-                    <div style={{ background: '#F7F8F6', borderRadius: '10px', padding: '20px' }}>
+
+                    <ol style={{ listStyle: 'none', padding: 0, margin: 0, border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)' }}>
                         {[...(currentCycle.member_order || [])].sort((a, b) => a.position - b.position).map((memberOrder, index) => {
                             const member = members.find(m => String(m._id) === String(memberOrder.member_id));
                             if (!member) return null;
+                            const isCurrent = memberOrder.position === currentCycle.current_recipient_position;
 
                             return (
-                                <div key={memberOrder.member_id} style={{
+                                <li key={memberOrder.member_id} style={{
                                     display: 'flex',
                                     justifyContent: 'space-between',
                                     alignItems: 'center',
-                                    padding: '12px 0',
-                                    borderBottom: index < currentCycle.member_order.length - 1 ? '1px solid #e1e5e9' : 'none'
+                                    gap: 10,
+                                    padding: '10px 12px',
+                                    background: isCurrent ? 'var(--brand-tint)' : 'transparent',
+                                    borderBottom: index < currentCycle.member_order.length - 1 ? '1px solid var(--line)' : 'none'
                                 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                                        <div style={{
-                                            width: '30px',
-                                            height: '30px',
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                                        <span style={{
+                                            width: 30,
+                                            height: 30,
+                                            flexShrink: 0,
                                             borderRadius: '50%',
-                                            background: memberOrder.position === currentCycle.current_recipient_position ? '#0F6B4F' : '#ccc',
-                                            color: 'white',
+                                            background: isCurrent ? 'var(--brand)' : 'var(--panel-2)',
+                                            border: isCurrent ? '1px solid var(--brand)' : '1px solid var(--line-strong)',
+                                            color: isCurrent ? '#fff' : 'var(--ink)',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
-                                            fontSize: '14px',
-                                            fontWeight: 'bold'
+                                            fontSize: '0.875rem',
+                                            fontWeight: 700
                                         }}>
                                             {memberOrder.position}
-                                        </div>
-                                        <div>
-                                            <div style={{ fontWeight: '500', color: '#1B2A24' }}>{member.full_name}</div>
-                                            <div style={{ fontSize: '12px', color: '#4A5A53' }}>{maskPhoneNumber(member.phone)}</div>
+                                        </span>
+                                        <div style={{ minWidth: 0 }}>
+                                            <div style={{ fontWeight: 600 }}>{member.full_name}</div>
+                                            <div style={{ fontSize: '0.85rem', color: 'var(--ink-3)' }}>{maskPhoneNumber(member.phone)}</div>
                                         </div>
                                     </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        {memberOrder.has_received && (
-                                            <span style={{ 
-                                                background: '#1A7D5D', 
-                                                color: 'white', 
-                                                padding: '4px 8px', 
-                                                borderRadius: '12px', 
-                                                fontSize: '12px' 
-                                            }}>
-                                                ✓ Received
-                                            </span>
-                                        )}
-                                        {memberOrder.position === currentCycle.current_recipient_position && !memberOrder.has_received && (
-                                            <span style={{ 
-                                                background: '#ff9800', 
-                                                color: 'white', 
-                                                padding: '4px 8px', 
-                                                borderRadius: '12px', 
-                                                fontSize: '12px' 
-                                            }}>
-                                                Current Turn
-                                            </span>
-                                        )}
+                                    <div>
+                                        {memberOrder.has_received && <Badge tone="neutral" icon={Check}>Received</Badge>}
+                                        {isCurrent && !memberOrder.has_received && <Badge tone="ok">Current turn</Badge>}
                                     </div>
-                                </div>
+                                </li>
                             );
                         })}
-                    </div>
+                    </ol>
 
                     {/* This turn: record payments, then pay out */}
                     {roundSummary && (() => {
                         const recipient = members.find(m => String(m._id) === String(roundSummary.recipient_id));
+                        const recipientName = recipient ? recipient.full_name : 'this member';
                         const thisRound = contributions.filter(c => (c.round || 1) === roundSummary.round);
-                        const ksh = (n) => `KSh ${Number(n || 0).toLocaleString()}`;
+                        const statusOf = (s) => s === 'paid' ? { tone: 'ok', label: 'Paid' }
+                            : s === 'late' ? { tone: 'warn', label: 'Paid late' }
+                            : s === 'partially_paid' ? { tone: 'warn', label: 'Part paid' }
+                            : { tone: 'neutral', label: 'Not paid' };
                         return (
-                            <div style={{ marginTop: '25px' }}>
-                                <h3 style={{ margin: '0 0 6px 0', color: '#1B2A24' }}>Turn {roundSummary.round}: {recipient ? recipient.full_name : 'member'} receives</h3>
-                                <p style={{ margin: '0 0 15px 0', color: '#4A5A53' }}>
-                                    Collected {ksh(roundSummary.collected)} of {ksh(roundSummary.expected)} · {roundSummary.paid_count} of {roundSummary.member_count} paid in full
+                            <div style={{ marginTop: 24 }}>
+                                <h3 style={{ margin: '0 0 4px', fontSize: '1.05rem', fontWeight: 700 }}>
+                                    Turn {roundSummary.round}: {recipient ? recipient.full_name : 'member'} receives
+                                </h3>
+                                <p style={{ margin: '0 0 14px', color: 'var(--ink-2)' }}>
+                                    Collected {money(roundSummary.collected)} of {money(roundSummary.expected)} · {roundSummary.paid_count} of {roundSummary.member_count} paid in full
                                 </p>
-                                {actionMsg && <p style={{ color: '#0B5A42' }}>{actionMsg}</p>}
-                                {actionError && <p style={{ color: '#C0392B' }}>{actionError}</p>}
-                                <div style={{ overflowX: 'auto' }}>
-                                    <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 480 }}>
+                                <Alert tone="ok">{actionMsg}</Alert>
+                                <Alert tone="danger">{actionError}</Alert>
+                                <div className="ui-table-wrap">
+                                    <table className="ui-table">
                                         <thead>
                                             <tr>
-                                                {['Member', 'Due', 'Paid', 'Status', 'Record payment'].map(h => (
-                                                    <th key={h} style={{ textAlign: 'left', padding: 8, color: '#fff', fontSize: 13 }}>{h}</th>
-                                                ))}
+                                                <th>Member</th>
+                                                <th className="num">Due</th>
+                                                <th className="num">Paid</th>
+                                                <th>Status</th>
+                                                <th>Record payment</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {thisRound.map(c => {
                                                 const id = c.member_id?._id || c.member_id;
+                                                const name = c.member_id?.full_name || 'member';
                                                 const remaining = Number(c.expected_amount || 0) - Number(c.paid_amount || 0);
+                                                const st = statusOf(c.status);
                                                 return (
                                                     <tr key={c._id}>
-                                                        <td style={{ padding: 8 }}>{c.member_id?.full_name || 'Member'}</td>
-                                                        <td style={{ padding: 8 }}>{ksh(c.expected_amount)}</td>
-                                                        <td style={{ padding: 8 }}>{ksh(c.paid_amount)}</td>
-                                                        <td style={{ padding: 8 }}>{c.status === 'paid' ? 'Paid' : c.status === 'late' ? 'Paid late' : c.status === 'partially_paid' ? 'Part paid' : 'Not paid'}</td>
-                                                        <td style={{ padding: 8 }}>
+                                                        <td>{c.member_id?.full_name || 'Member'}</td>
+                                                        <td className="num">{money(c.expected_amount)}</td>
+                                                        <td className="num">{money(c.paid_amount)}</td>
+                                                        <td><Badge tone={st.tone}>{st.label}</Badge></td>
+                                                        <td>
                                                             {remaining <= 0 ? '—' : (
-                                                                <span style={{ display: 'flex', gap: 6 }}>
+                                                                <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                                                    <label className="visually-hidden" htmlFor={`pay-${id}`}>Amount paid by {name} (KSh)</label>
                                                                     <input
+                                                                        id={`pay-${id}`}
                                                                         type="number"
+                                                                        inputMode="decimal"
                                                                         min="1"
-                                                                        aria-label={`Amount paid by ${c.member_id?.full_name || 'member'}`}
+                                                                        className="ui-input"
                                                                         placeholder={String(remaining)}
                                                                         value={payAmounts[id] ?? ''}
                                                                         onChange={e => setPayAmounts(a => ({ ...a, [id]: e.target.value }))}
-                                                                        style={{ width: 100, padding: '4px 8px', border: '1px solid #ccc', borderRadius: 4 }}
+                                                                        style={{ width: 110, minHeight: 34, padding: '4px 8px' }}
                                                                     />
-                                                                    <button
-                                                                        type="button"
+                                                                    <Button
+                                                                        size="sm"
+                                                                        aria-label={`Record payment from ${name}`}
                                                                         onClick={() => recordContribution(id, Number(payAmounts[id] || remaining))}
-                                                                        style={{ background: '#0F6B4F', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 10px' }}
                                                                     >
                                                                         Record
-                                                                    </button>
+                                                                    </Button>
                                                                 </span>
                                                             )}
                                                         </td>
@@ -466,925 +506,454 @@ const TableBankingAdmin = () => {
                                         </tbody>
                                     </table>
                                 </div>
-                                <button
-                                    type="button"
-                                    disabled={roundSummary.collected <= 0}
-                                    onClick={() => payOut(recipient ? recipient.full_name : 'this member', roundSummary.collected)}
-                                    style={{
-                                        marginTop: 15,
-                                        background: roundSummary.collected > 0 ? '#0F6B4F' : '#ccc',
-                                        color: '#fff',
-                                        border: 'none',
-                                        borderRadius: 6,
-                                        padding: '10px 18px',
-                                        fontWeight: 600
-                                    }}
-                                >
-                                    Pay out {ksh(roundSummary.collected)} to {recipient ? recipient.full_name : 'this member'}
-                                </button>
+                                <p className="ui-hint" style={{ fontSize: '0.85rem', color: 'var(--ink-3)', margin: '6px 0 0' }}>
+                                    Leave the amount empty to record the full amount still due.
+                                </p>
+                                <div style={{ marginTop: 14 }}>
+                                    <Button
+                                        icon={HandCoins}
+                                        disabled={roundSummary.collected <= 0}
+                                        onClick={() => payOut(recipientName, roundSummary.collected)}
+                                        style={{ whiteSpace: 'normal', textAlign: 'left', lineHeight: 1.3, padding: '8px 16px' }}
+                                    >
+                                        Pay out {money(roundSummary.collected)} to {recipientName}
+                                    </Button>
+                                </div>
                                 {roundSummary.paid_count < roundSummary.member_count && roundSummary.collected > 0 && (
-                                    <p style={{ fontSize: 13, color: '#4A5A53', marginTop: 8 }}>
+                                    <p style={{ fontSize: '0.875rem', color: 'var(--warn)', margin: '8px 0 0' }}>
                                         Not everyone has paid. Paying out now gives {recipient ? recipient.full_name : 'them'} only what has been collected.
                                     </p>
                                 )}
                             </div>
                         );
                     })()}
-                </div>
+                </Card>
             ) : (
-                <div style={{ 
-                    background: 'white',
-                    border: '2px dashed #e1e5e9',
-                    borderRadius: '15px',
-                    padding: '40px',
-                    textAlign: 'center',
-                    marginBottom: '30px'
-                }}>
-                    <h3 style={{ margin: '0 0 15px 0', color: '#1B2A24' }}>No Active Cycle</h3>
-                    <p style={{ color: '#4A5A53', marginBottom: '20px' }}>Start a new merry-go-round cycle to begin collecting contributions.</p>
-                    <button 
-                        onClick={() => {
-                            setNewCycleData(d => ({ ...d, memberOrder: members.map(m => String(m._id)) }));
-                            setShowSetupModal(true);
-                        }}
-                        style={{
-                            background: '#0F6B4F',
-                            color: 'white',
-                            border: 'none',
-                            padding: '12px 24px',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            fontSize: '16px',
-                            fontWeight: '500'
-                        }}
-                    >
-                        Start New Cycle
-                    </button>
-                </div>
+                <Card>
+                    <Alert tone="danger">{actionError}</Alert>
+                    <Empty icon={RefreshCw} title="No round running">
+                        <p style={{ margin: '0 0 14px' }}>Start a round to begin recording payments and paying out turns.</p>
+                        <Button
+                            icon={Play}
+                            onClick={() => {
+                                setNewCycleData(d => ({ ...d, memberOrder: members.map(m => String(m._id)) }));
+                                setShowSetupModal(true);
+                            }}
+                        >
+                            Start a round
+                        </Button>
+                    </Empty>
+                </Card>
             )}
 
-            {/* Member Performance */}
-            <div style={{ 
-                background: 'white',
-                border: '1px solid #e1e5e9',
-                borderRadius: '15px',
-                padding: '25px',
-                marginBottom: '30px',
-                boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-            }}>
-                <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Member Payment Performance</h3>
-                
-                {members.map(member => (
-                    <div key={member._id} style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '15px 0',
-                        borderBottom: '1px solid #f0f0f0'
-                    }}>
-                        <div>
-                            <div style={{ fontWeight: '500', color: '#1B2A24' }}>{member.full_name}</div>
-                            <div style={{ fontSize: '12px', color: '#4A5A53' }}>{maskPhoneNumber(member.phone)}</div>
-                        </div>
-                        <div style={{ textAlign: 'right' }}>
-                            <div style={{
-                                width: '12px',
-                                height: '12px',
-                                borderRadius: '50%',
-                                background: getPerformanceColor(member.performance),
-                                display: 'inline-block',
-                                marginRight: '8px'
-                            }}></div>
-                            <span style={{ 
-                                color: getPerformanceColor(member.performance),
-                                fontWeight: '500',
-                                fontSize: '14px'
-                            }}>
-                                {member.performance?.rating || 'New'}
-                            </span>
-                            {member.performance?.total > 0 && (
-                                <div style={{ fontSize: '12px', color: '#4A5A53' }}>
-                                    {member.performance.percentage.toFixed(0)}% on-time
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                ))}
-            </div>
+            {/* Member performance */}
+            <Card title="How members are paying" intro="Based on the early, on time and late ratings you give each payment.">
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                    {members.map((member, index) => (
+                        <li key={member._id} className="ui-row" style={{
+                            justifyContent: 'space-between',
+                            padding: '10px 0',
+                            borderBottom: index < members.length - 1 ? '1px solid var(--line)' : 'none'
+                        }}>
+                            <div style={{ minWidth: 0 }}>
+                                <div style={{ fontWeight: 600 }}>{member.full_name}</div>
+                                <div style={{ fontSize: '0.85rem', color: 'var(--ink-3)' }}>{maskPhoneNumber(member.phone)}</div>
+                            </div>
+                            <div style={{ textAlign: 'right' }}>
+                                <Badge tone={performanceTone(member.performance)}>{performanceLabel(member.performance)}</Badge>
+                                {member.performance?.total > 0 && (
+                                    <div style={{ fontSize: '0.85rem', color: 'var(--ink-2)', marginTop: 2 }}>
+                                        {member.performance.percentage.toFixed(0)}% on time
+                                    </div>
+                                )}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            </Card>
 
-            {/* Timing Analytics Section */}
+            {/* Timing summary */}
             {timingAnalytics && (
-                <div style={{ 
-                    background: 'white',
-                    border: '1px solid #e1e5e9',
-                    borderRadius: '15px',
-                    padding: '25px',
-                    marginBottom: '30px',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-                }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                        <h3 style={{ margin: 0, color: '#1B2A24' }}>⏰ Contribution Timing Analytics</h3>
-                        <span style={{ fontSize: '14px', color: '#4A5A53' }}>
-                            {timingAnalytics.total_rated} of {timingAnalytics.total_contributions} contributions rated
-                        </span>
-                    </div>
-                    
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '15px', marginBottom: '20px' }}>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#EDF6F2', borderRadius: '10px', border: '1px solid #1A7D5D' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#1A7D5D' }}>
-                                {timingAnalytics.ratings.early.count}
-                            </div>
-                            <div style={{ color: '#1A7D5D', fontSize: '12px', fontWeight: '500' }}>
-                                Early ({timingAnalytics.ratings.early.percentage.toFixed(1)}%)
-                            </div>
+                <Card
+                    title="Payment timing"
+                    intro={`${timingAnalytics.total_rated} of ${timingAnalytics.total_contributions} payments rated`}
+                >
+                    <dl className="ui-stat-row" style={{ marginBottom: 0, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))' }}>
+                        <div className="ui-stat">
+                            <dt>Early</dt>
+                            <dd>{timingAnalytics.ratings.early.count} <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--ink-2)' }}>({timingAnalytics.ratings.early.percentage.toFixed(1)}%)</span></dd>
                         </div>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#fff3cd', borderRadius: '10px', border: '1px solid #ffc107' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#ffc107' }}>
-                                {timingAnalytics.ratings.on_time.count}
-                            </div>
-                            <div style={{ color: '#ffc107', fontSize: '12px', fontWeight: '500' }}>
-                                On Time ({timingAnalytics.ratings.on_time.percentage.toFixed(1)}%)
-                            </div>
+                        <div className="ui-stat">
+                            <dt>On time</dt>
+                            <dd>{timingAnalytics.ratings.on_time.count} <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--ink-2)' }}>({timingAnalytics.ratings.on_time.percentage.toFixed(1)}%)</span></dd>
                         </div>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#f8d7da', borderRadius: '10px', border: '1px solid #dc3545' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#dc3545' }}>
-                                {timingAnalytics.ratings.late.count}
-                            </div>
-                            <div style={{ color: '#dc3545', fontSize: '12px', fontWeight: '500' }}>
-                                Late ({timingAnalytics.ratings.late.percentage.toFixed(1)}%)
-                            </div>
+                        <div className="ui-stat">
+                            <dt>Late</dt>
+                            <dd>{timingAnalytics.ratings.late.count} <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--ink-2)' }}>({timingAnalytics.ratings.late.percentage.toFixed(1)}%)</span></dd>
                         </div>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#e9ecef', borderRadius: '10px', border: '1px solid #6c757d' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#6c757d' }}>
-                                {timingAnalytics.ratings.not_rated.count}
-                            </div>
-                            <div style={{ color: '#6c757d', fontSize: '12px', fontWeight: '500' }}>
-                                Not Rated
-                            </div>
+                        <div className="ui-stat">
+                            <dt>Not rated</dt>
+                            <dd>{timingAnalytics.ratings.not_rated.count}</dd>
                         </div>
-                    </div>
-                </div>
+                    </dl>
+                </Card>
             )}
 
-            {/* Contributions List with Rating */}
+            {/* Recent contributions with rating */}
             {contributions.length > 0 && (
-                <div style={{ 
-                    background: 'white',
-                    border: '1px solid #e1e5e9',
-                    borderRadius: '15px',
-                    padding: '25px',
-                    marginBottom: '30px',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-                }}>
-                    <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>📊 Recent Contributions</h3>
-                    
-                    <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                <Card title="Recent payments" intro="Rate each payment as early, on time or late.">
+                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: 420, overflowY: 'auto', display: 'grid', gap: 8 }}>
                         {contributions.slice(0, 10).map((contribution, index) => {
                             const member = contribution.member_id?.full_name ? contribution.member_id : members.find(m => String(m._id) === String(contribution.member_id));
-                            const getRatingColor = (rating) => {
-                                switch(rating) {
-                                    case 'early': return '#1A7D5D';
-                                    case 'on_time': return '#ffc107';
-                                    case 'late': return '#dc3545';
-                                    default: return '#6c757d';
-                                }
-                            };
-                            
+                            const rated = contribution.timing_rating && contribution.timing_rating !== 'not_rated';
+                            const due = validDate(contribution.due_date);
+                            const paid = validDate(contribution.paid_date);
+
                             return (
-                                <div key={index} style={{ 
-                                    display: 'flex', 
-                                    justifyContent: 'space-between', 
-                                    alignItems: 'center',
-                                    padding: '15px',
-                                    marginBottom: '10px',
-                                    background: '#F7F8F6',
-                                    borderRadius: '10px',
-                                    border: '1px solid #e1e5e9'
+                                <li key={index} className="ui-row" style={{
+                                    justifyContent: 'space-between',
+                                    padding: 12,
+                                    border: '1px solid var(--line)',
+                                    borderRadius: 'var(--radius-sm)'
                                 }}>
-                                    <div>
-                                        <div style={{ fontWeight: '500', color: '#1B2A24', marginBottom: '4px' }}>
-                                            {member?.full_name || 'Unknown Member'}
+                                    <div style={{ minWidth: 0 }}>
+                                        <div style={{ fontWeight: 600, marginBottom: 2 }}>
+                                            {member?.full_name || 'Unknown member'}
                                         </div>
-                                        <div style={{ fontSize: '14px', color: '#4A5A53' }}>
-                                            KSh {contribution.paid_amount?.toLocaleString()} • 
-                                            Due: {new Date(contribution.due_date).toLocaleDateString()}
-                                            {contribution.paid_date && ` • Paid: ${new Date(contribution.paid_date).toLocaleDateString()}`}
+                                        <div style={{ fontSize: '0.875rem', color: 'var(--ink-2)' }}>
+                                            {money(contribution.paid_amount)}
+                                            {due && ` · Due ${due}`}
+                                            {paid && ` · Paid ${paid}`}
                                         </div>
                                     </div>
-                                    
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        {contribution.timing_rating && contribution.timing_rating !== 'not_rated' ? (
-                                            <span style={{
-                                                background: getRatingColor(contribution.timing_rating),
-                                                color: 'white',
-                                                padding: '4px 8px',
-                                                borderRadius: '12px',
-                                                fontSize: '12px',
-                                                fontWeight: '500',
-                                                textTransform: 'capitalize'
-                                            }}>
-                                                {contribution.timing_rating.replace('_', ' ')}
-                                            </span>
-                                        ) : (
-                                            <span style={{
-                                                background: '#e9ecef',
-                                                color: '#6c757d',
-                                                padding: '4px 8px',
-                                                borderRadius: '12px',
-                                                fontSize: '12px'
-                                            }}>
-                                                Not Rated
-                                            </span>
-                                        )}
-                                        
-                                        <button
-                                            onClick={() => openRatingModal(contribution)}
-                                            style={{
-                                                background: '#0F6B4F',
-                                                color: 'white',
-                                                border: 'none',
-                                                padding: '6px 12px',
-                                                borderRadius: '6px',
-                                                cursor: 'pointer',
-                                                fontSize: '12px'
-                                            }}
-                                        >
-                                            {contribution.timing_rating && contribution.timing_rating !== 'not_rated' ? 'Edit Rating' : 'Rate'}
-                                        </button>
+
+                                    <div className="ui-row">
+                                        {rated
+                                            ? <Badge tone={ratingTone[contribution.timing_rating] || 'neutral'}>{ratingLabel[contribution.timing_rating] || contribution.timing_rating.replace('_', ' ')}</Badge>
+                                            : <Badge tone="neutral">Not rated</Badge>}
+                                        <Button variant="secondary" size="sm" icon={rated ? Pencil : Star} onClick={() => openRatingModal(contribution)}>
+                                            {rated ? 'Change rating' : 'Rate'}
+                                        </Button>
                                     </div>
-                                </div>
+                                </li>
                             );
                         })}
-                    </div>
-                </div>
+                    </ul>
+                </Card>
             )}
 
-            {/* Group Rules Section */}
-            <div style={{ 
-                background: 'white',
-                border: '1px solid #e1e5e9',
-                borderRadius: '15px',
-                padding: '25px',
-                marginBottom: '30px',
-                boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-            }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                    <h3 style={{ margin: 0, color: '#1B2A24' }}>📋 Group Rules & Guidelines</h3>
-                    <div style={{ display: 'flex', gap: '10px' }}>
-                        <button
-                            onClick={() => setShowAddRuleModal(true)}
-                            style={{
-                                background: '#1A7D5D',
-                                color: 'white',
-                                border: 'none',
-                                padding: '8px 16px',
-                                borderRadius: '6px',
-                                cursor: 'pointer',
-                                fontSize: '14px'
-                            }}
-                        >
-                            Add Rule
-                        </button>
-                        <button
-                            onClick={() => setShowRulesModal(true)}
-                            style={{
-                                background: '#0F6B4F',
-                                color: 'white',
-                                border: 'none',
-                                padding: '8px 16px',
-                                borderRadius: '6px',
-                                cursor: 'pointer',
-                                fontSize: '14px'
-                            }}
-                        >
-                            View All ({groupRules.length})
-                        </button>
-                    </div>
-                </div>
-                
+            {/* Group rules */}
+            <Card
+                title="Group rules"
+                actions={
+                    <>
+                        <Button size="sm" icon={Plus} onClick={() => setShowAddRuleModal(true)}>Add rule</Button>
+                        <Button variant="secondary" size="sm" onClick={() => setShowRulesModal(true)}>See all ({groupRules.length})</Button>
+                    </>
+                }
+            >
                 {groupRules.length > 0 ? (
-                    <div style={{ maxHeight: '250px', overflowY: 'auto' }}>
+                    <div style={{ display: 'grid', gap: 8 }}>
                         {groupRules.slice(0, 3).map((rule, index) => (
-                            <div key={index} style={{ 
-                                padding: '15px',
-                                marginBottom: '10px',
-                                background: '#F7F8F6',
-                                borderRadius: '10px',
-                                border: '1px solid #e1e5e9'
-                            }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
-                                    <div style={{ fontWeight: '500', color: '#1B2A24' }}>{rule.title}</div>
-                                    <div style={{ display: 'flex', gap: '5px' }}>
-                                        <span style={{
-                                            background: '#e9ecef',
-                                            color: '#495057',
-                                            padding: '2px 6px',
-                                            borderRadius: '10px',
-                                            fontSize: '10px',
-                                            textTransform: 'capitalize'
-                                        }}>
-                                            {rule.category}
-                                        </span>
-                                        {rule.include_in_ai_responses && (
-                                            <span style={{
-                                                background: '#EDF6F2',
-                                                color: '#1A7D5D',
-                                                padding: '2px 6px',
-                                                borderRadius: '10px',
-                                                fontSize: '10px'
-                                            }}>
-                                                AI
-                                            </span>
-                                        )}
-                                    </div>
+                            <div key={index} style={{ padding: 12, border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)' }}>
+                                <div className="ui-row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
+                                    <div style={{ fontWeight: 600 }}>{rule.title}</div>
+                                    {ruleBadges(rule)}
                                 </div>
-                                <div style={{ fontSize: '14px', color: '#4A5A53', lineHeight: '1.4' }}>
-                                    {rule.description.length > 100 ? rule.description.substring(0, 100) + '...' : rule.description}
+                                <div style={{ fontSize: '0.9rem', color: 'var(--ink-2)', lineHeight: 1.5 }}>
+                                    {rule.description.length > 100 ? rule.description.substring(0, 100) + '…' : rule.description}
                                 </div>
                             </div>
                         ))}
                         {groupRules.length > 3 && (
-                            <div style={{ textAlign: 'center', marginTop: '15px' }}>
-                                <button
-                                    onClick={() => setShowRulesModal(true)}
-                                    style={{
-                                        background: 'transparent',
-                                        color: '#0F6B4F',
-                                        border: '1px solid #0F6B4F',
-                                        padding: '8px 16px',
-                                        borderRadius: '6px',
-                                        cursor: 'pointer',
-                                        fontSize: '14px'
-                                    }}
-                                >
-                                    View {groupRules.length - 3} more rules
-                                </button>
+                            <div>
+                                <Button variant="ghost" size="sm" onClick={() => setShowRulesModal(true)}>
+                                    See {groupRules.length - 3} more rules
+                                </Button>
                             </div>
                         )}
                     </div>
                 ) : (
-                    <div style={{ textAlign: 'center', padding: '20px', color: '#4A5A53' }}>
-                        <p>No custom rules yet. Add rules to help AI provide better answers to members.</p>
-                    </div>
+                    <Empty icon={ScrollText} title="No group rules yet">
+                        Write down your group's rules here. The assistant can use them when it answers members' questions.
+                    </Empty>
                 )}
-            </div>
+            </Card>
 
-            {/* Setup Modal */}
+            {/* Setup modal */}
             {showSetupModal && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    background: 'rgba(0,0,0,0.5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 1000
-                }}>
-                    <div style={{
-                        background: 'white',
-                        borderRadius: '15px',
-                        padding: '30px',
-                        maxWidth: '500px',
-                        width: '90%',
-                        maxHeight: '90vh',
-                        overflowY: 'auto'
-                    }}>
-                        <h3 style={{ margin: '0 0 20px 0' }}>Start New Merry-go-round Cycle</h3>
-                        
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
-                                Contribution Amount (KSh)
-                            </label>
+                <Modal titleId="setup-title" onClose={() => setShowSetupModal(false)}>
+                    <h2 id="setup-title" style={modalTitle}>Start a merry-go-round round</h2>
+
+                    <Field label="Amount each person pays (KSh)" htmlFor="cycle-amount">
+                        <input
+                            id="cycle-amount"
+                            type="number"
+                            inputMode="decimal"
+                            className="ui-input"
+                            placeholder="1000"
+                            value={newCycleData.contributionAmount}
+                            onChange={(e) => setNewCycleData({...newCycleData, contributionAmount: e.target.value})}
+                        />
+                    </Field>
+
+                    <Field label="How often" htmlFor="cycle-frequency">
+                        <select
+                            id="cycle-frequency"
+                            className="ui-input"
+                            value={newCycleData.frequency}
+                            onChange={(e) => setNewCycleData({...newCycleData, frequency: e.target.value})}
+                        >
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </Field>
+
+                    <Field label="Start date" htmlFor="cycle-start">
+                        <input
+                            id="cycle-start"
+                            type="date"
+                            className="ui-input"
+                            value={newCycleData.startDate}
+                            onChange={(e) => setNewCycleData({...newCycleData, startDate: e.target.value})}
+                        />
+                    </Field>
+
+                    <fieldset style={{ marginBottom: 20, border: 'none', padding: 0 }}>
+                        <legend className="ui-label" style={{ marginBottom: 8 }}>Who receives first?</legend>
+                        <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
                             <input
-                                type="number"
-                                value={newCycleData.contributionAmount}
-                                onChange={(e) => setNewCycleData({...newCycleData, contributionAmount: e.target.value})}
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    border: '1px solid #e1e5e9',
-                                    borderRadius: '8px'
-                                }}
+                                type="radio"
+                                name="orderMode"
+                                checked={newCycleData.orderMode === 'random'}
+                                onChange={() => setNewCycleData({ ...newCycleData, orderMode: 'random' })}
+                                style={{ accentColor: 'var(--brand)' }}
                             />
-                        </div>
-
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
-                                Frequency
-                            </label>
-                            <select
-                                value={newCycleData.frequency}
-                                onChange={(e) => setNewCycleData({...newCycleData, frequency: e.target.value})}
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    border: '1px solid #e1e5e9',
-                                    borderRadius: '8px'
-                                }}
-                            >
-                                <option value="weekly">Weekly</option>
-                                <option value="monthly">Monthly</option>
-                            </select>
-                        </div>
-
-                        <div style={{ marginBottom: '25px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
-                                Start Date
-                            </label>
+                            Let the app pick a random order
+                        </label>
+                        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                             <input
-                                type="date"
-                                value={newCycleData.startDate}
-                                onChange={(e) => setNewCycleData({...newCycleData, startDate: e.target.value})}
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    border: '1px solid #e1e5e9',
-                                    borderRadius: '8px'
-                                }}
+                                type="radio"
+                                name="orderMode"
+                                checked={newCycleData.orderMode === 'manual'}
+                                onChange={() => setNewCycleData({ ...newCycleData, orderMode: 'manual' })}
+                                style={{ accentColor: 'var(--brand)' }}
                             />
-                        </div>
-
-                        <fieldset style={{ marginBottom: '25px', border: 'none', padding: 0 }}>
-                            <legend style={{ marginBottom: '8px', fontWeight: '500' }}>Who receives first?</legend>
-                            <label style={{ display: 'block', marginBottom: 6 }}>
-                                <input
-                                    type="radio"
-                                    name="orderMode"
-                                    checked={newCycleData.orderMode === 'random'}
-                                    onChange={() => setNewCycleData({ ...newCycleData, orderMode: 'random' })}
-                                />{' '}
-                                Let the app pick a random order
-                            </label>
-                            <label style={{ display: 'block' }}>
-                                <input
-                                    type="radio"
-                                    name="orderMode"
-                                    checked={newCycleData.orderMode === 'manual'}
-                                    onChange={() => setNewCycleData({ ...newCycleData, orderMode: 'manual' })}
-                                />{' '}
-                                I'll set the order
-                            </label>
-                            {newCycleData.orderMode === 'manual' && (
-                                <div style={{ marginTop: 10, background: '#F7F8F6', borderRadius: 8, padding: 10 }}>
-                                    {newCycleData.memberOrder.map((id, i) => (
-                                        <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
-                                            <span style={{ width: 24, color: '#4A5A53' }}>{i + 1}.</span>
-                                            <span style={{ flex: 1 }}>{nameOf(id)}</span>
-                                            <button type="button" style={arrowStyle} aria-label={`Move ${nameOf(id)} up`} disabled={i === 0}
-                                                onClick={() => setNewCycleData({ ...newCycleData, memberOrder: moveItem(newCycleData.memberOrder, i, -1) })}>↑</button>
-                                            <button type="button" style={arrowStyle} aria-label={`Move ${nameOf(id)} down`} disabled={i === newCycleData.memberOrder.length - 1}
-                                                onClick={() => setNewCycleData({ ...newCycleData, memberOrder: moveItem(newCycleData.memberOrder, i, 1) })}>↓</button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </fieldset>
-
-                        <div style={{ display: 'flex', gap: '12px' }}>
-                            <button
-                                onClick={() => setShowSetupModal(false)}
-                                style={{
-                                    flex: 1,
-                                    padding: '12px',
-                                    border: '1px solid #e1e5e9',
-                                    background: 'white',
-                                    color: '#1B2A24',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={startNewCycle}
-                                style={{
-                                    flex: 1,
-                                    padding: '12px',
-                                    border: 'none',
-                                    background: '#0F6B4F',
-                                    color: 'white',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                Start Cycle
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Rating Modal */}
-            {showRatingModal && selectedContribution && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    background: 'rgba(0,0,0,0.5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 1000
-                }}>
-                    <div style={{
-                        background: 'white',
-                        borderRadius: '15px',
-                        padding: '30px',
-                        maxWidth: '400px',
-                        width: '90%'
-                    }}>
-                        <h3 style={{ margin: '0 0 20px 0' }}>Rate Contribution Timing</h3>
-                        
-                        <div style={{ marginBottom: '20px' }}>
-                            <div style={{ fontWeight: '500', marginBottom: '5px' }}>
-                                Member: {members.find(m => m._id === selectedContribution.member_id)?.full_name}
-                            </div>
-                            <div style={{ fontSize: '14px', color: '#4A5A53', marginBottom: '15px' }}>
-                                Amount: KSh {selectedContribution.paid_amount?.toLocaleString()} • 
-                                Due: {new Date(selectedContribution.due_date).toLocaleDateString()}
-                            </div>
-                        </div>
-                        
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
-                                Timing Rating
-                            </label>
-                            <select
-                                value={ratingData.timing_rating}
-                                onChange={(e) => setRatingData({...ratingData, timing_rating: e.target.value})}
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    border: '1px solid #e1e5e9',
-                                    borderRadius: '8px'
-                                }}
-                            >
-                                <option value="">Select Rating</option>
-                                <option value="early">Early</option>
-                                <option value="on_time">On Time</option>
-                                <option value="late">Late</option>
-                            </select>
-                        </div>
-
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
-                                Notes (Optional)
-                            </label>
-                            <textarea
-                                value={ratingData.rating_notes}
-                                onChange={(e) => setRatingData({...ratingData, rating_notes: e.target.value})}
-                                placeholder="Add any notes about this contribution..."
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    border: '1px solid #e1e5e9',
-                                    borderRadius: '8px',
-                                    minHeight: '80px',
-                                    resize: 'vertical'
-                                }}
-                            />
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-                            <button
-                                onClick={() => setShowRatingModal(false)}
-                                style={{
-                                    padding: '12px 24px',
-                                    border: '1px solid #e1e5e9',
-                                    background: 'white',
-                                    color: '#1B2A24',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={rateContribution}
-                                disabled={!ratingData.timing_rating}
-                                style={{
-                                    padding: '12px 24px',
-                                    border: 'none',
-                                    background: ratingData.timing_rating ? '#0F6B4F' : '#ccc',
-                                    color: 'white',
-                                    borderRadius: '8px',
-                                    cursor: ratingData.timing_rating ? 'pointer' : 'not-allowed'
-                                }}
-                            >
-                                Save Rating
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Add Rule Modal */}
-            {showAddRuleModal && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    background: 'rgba(0,0,0,0.5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 1000
-                }}>
-                    <div style={{
-                        background: 'white',
-                        borderRadius: '15px',
-                        padding: '30px',
-                        maxWidth: '500px',
-                        width: '90%',
-                        maxHeight: '90vh',
-                        overflowY: 'auto'
-                    }}>
-                        <h3 style={{ margin: '0 0 20px 0' }}>Add New Group Rule</h3>
-                        
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
-                                Category
-                            </label>
-                            <select
-                                value={newRule.category}
-                                onChange={(e) => setNewRule({...newRule, category: e.target.value})}
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    border: '1px solid #e1e5e9',
-                                    borderRadius: '8px'
-                                }}
-                            >
-                                <option value="general">General</option>
-                                <option value="membership">Membership</option>
-                                <option value="contributions">Contributions</option>
-                                <option value="loans">Loans</option>
-                                <option value="meetings">Meetings</option>
-                                <option value="table_banking">Merry-go-round</option>
-                                <option value="penalties">Penalties</option>
-                                <option value="withdrawals">Withdrawals</option>
-                                <option value="governance">Governance</option>
-                            </select>
-                        </div>
-
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
-                                Rule Title
-                            </label>
-                            <input
-                                type="text"
-                                value={newRule.title}
-                                onChange={(e) => setNewRule({...newRule, title: e.target.value})}
-                                placeholder="Enter a clear rule title..."
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    border: '1px solid #e1e5e9',
-                                    borderRadius: '8px'
-                                }}
-                            />
-                        </div>
-
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
-                                Rule Description
-                            </label>
-                            <textarea
-                                value={newRule.description}
-                                onChange={(e) => setNewRule({...newRule, description: e.target.value})}
-                                placeholder="Explain the rule in detail..."
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    border: '1px solid #e1e5e9',
-                                    borderRadius: '8px',
-                                    minHeight: '100px',
-                                    resize: 'vertical'
-                                }}
-                            />
-                        </div>
-
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <input
-                                    type="checkbox"
-                                    checked={newRule.has_penalty}
-                                    onChange={(e) => setNewRule({...newRule, has_penalty: e.target.checked})}
-                                />
-                                <span style={{ fontWeight: '500' }}>This rule has penalties</span>
-                            </label>
-                        </div>
-
-                        {newRule.has_penalty && (
-                            <div style={{ marginBottom: '20px' }}>
-                                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
-                                    Penalty Amount (KSh)
-                                </label>
-                                <input
-                                    type="number"
-                                    value={newRule.penalty_amount}
-                                    onChange={(e) => setNewRule({...newRule, penalty_amount: e.target.value})}
-                                    placeholder="Enter penalty amount..."
-                                    style={{
-                                        width: '100%',
-                                        padding: '12px',
-                                        border: '1px solid #e1e5e9',
-                                        borderRadius: '8px'
-                                    }}
-                                />
-                            </div>
-                        )}
-
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <input
-                                    type="checkbox"
-                                    checked={newRule.include_in_ai_responses}
-                                    onChange={(e) => setNewRule({...newRule, include_in_ai_responses: e.target.checked})}
-                                />
-                                <span style={{ fontWeight: '500' }}>Include in AI responses</span>
-                            </label>
-                            <div style={{ fontSize: '12px', color: '#4A5A53', marginTop: '5px' }}>
-                                When checked, AI assistant will reference this rule when answering member questions
-                            </div>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-                            <button
-                                onClick={() => setShowAddRuleModal(false)}
-                                style={{
-                                    padding: '12px 24px',
-                                    border: '1px solid #e1e5e9',
-                                    background: 'white',
-                                    color: '#1B2A24',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={addGroupRule}
-                                disabled={!newRule.title || !newRule.description}
-                                style={{
-                                    padding: '12px 24px',
-                                    border: 'none',
-                                    background: (newRule.title && newRule.description) ? '#1A7D5D' : '#ccc',
-                                    color: 'white',
-                                    borderRadius: '8px',
-                                    cursor: (newRule.title && newRule.description) ? 'pointer' : 'not-allowed'
-                                }}
-                            >
-                                Add Rule
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* View All Rules Modal */}
-            {showRulesModal && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    background: 'rgba(0,0,0,0.5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 1000
-                }}>
-                    <div style={{
-                        background: 'white',
-                        borderRadius: '15px',
-                        padding: '30px',
-                        maxWidth: '600px',
-                        width: '90%',
-                        maxHeight: '80vh',
-                        overflowY: 'auto'
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                            <h3 style={{ margin: 0 }}>All Group Rules ({groupRules.length})</h3>
-                            <button
-                                onClick={() => setShowRulesModal(false)}
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    fontSize: '20px',
-                                    cursor: 'pointer',
-                                    color: '#4A5A53'
-                                }}
-                            >
-                                ✕
-                            </button>
-                        </div>
-                        
-                        <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-                            <button
-                                onClick={() => setShowAddRuleModal(true)}
-                                style={{
-                                    background: '#1A7D5D',
-                                    color: 'white',
-                                    border: 'none',
-                                    padding: '8px 16px',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '14px'
-                                }}
-                            >
-                                Add New Rule
-                            </button>
-                        </div>
-
-                        {groupRules.length > 0 ? (
-                            <div>
-                                {groupRules.map((rule, index) => (
-                                    <div key={index} style={{ 
-                                        padding: '15px',
-                                        marginBottom: '15px',
-                                        background: '#F7F8F6',
-                                        borderRadius: '10px',
-                                        border: '1px solid #e1e5e9'
-                                    }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
-                                            <div style={{ fontWeight: '500', color: '#1B2A24' }}>{rule.title}</div>
-                                            <div style={{ display: 'flex', gap: '5px' }}>
-                                                <span style={{
-                                                    background: '#e9ecef',
-                                                    color: '#495057',
-                                                    padding: '2px 6px',
-                                                    borderRadius: '10px',
-                                                    fontSize: '10px',
-                                                    textTransform: 'capitalize'
-                                                }}>
-                                                    {rule.category.replace('_', ' ')}
-                                                </span>
-                                                {rule.include_in_ai_responses && (
-                                                    <span style={{
-                                                        background: '#EDF6F2',
-                                                        color: '#1A7D5D',
-                                                        padding: '2px 6px',
-                                                        borderRadius: '10px',
-                                                        fontSize: '10px'
-                                                    }}>
-                                                        AI
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div style={{ fontSize: '14px', color: '#4A5A53', lineHeight: '1.4', marginBottom: '10px' }}>
-                                            {rule.description}
-                                        </div>
-                                        {rule.has_penalty && rule.penalty_amount && (
-                                            <div style={{ 
-                                                fontSize: '12px', 
-                                                color: '#dc3545',
-                                                background: '#f8d7da',
-                                                padding: '5px 8px',
-                                                borderRadius: '5px',
-                                                display: 'inline-block'
-                                            }}>
-                                                Penalty: KSh {rule.penalty_amount}
-                                            </div>
-                                        )}
-                                    </div>
+                            I'll set the order
+                        </label>
+                        {newCycleData.orderMode === 'manual' && (
+                            <ol style={{ listStyle: 'none', margin: '10px 0 0', background: 'var(--panel-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', padding: '6px 10px' }}>
+                                {newCycleData.memberOrder.map((id, i) => (
+                                    <li key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
+                                        <span style={{ minWidth: 24, color: 'var(--ink-2)' }}>{i + 1}.</span>
+                                        <span style={{ flex: 1, minWidth: 0 }}>{nameOf(id)}</span>
+                                        <button type="button" className="ui-btn ui-btn-secondary ui-btn-sm" aria-label={`Move ${nameOf(id)} up`} disabled={i === 0}
+                                            onClick={() => setNewCycleData({ ...newCycleData, memberOrder: moveItem(newCycleData.memberOrder, i, -1) })}>
+                                            <ArrowUp size={16} aria-hidden="true" />
+                                        </button>
+                                        <button type="button" className="ui-btn ui-btn-secondary ui-btn-sm" aria-label={`Move ${nameOf(id)} down`} disabled={i === newCycleData.memberOrder.length - 1}
+                                            onClick={() => setNewCycleData({ ...newCycleData, memberOrder: moveItem(newCycleData.memberOrder, i, 1) })}>
+                                            <ArrowDown size={16} aria-hidden="true" />
+                                        </button>
+                                    </li>
                                 ))}
-                            </div>
-                        ) : (
-                            <div style={{ textAlign: 'center', padding: '40px', color: '#4A5A53' }}>
-                                <p>No rules have been added yet.</p>
-                                <button
-                                    onClick={() => {
-                                        setShowRulesModal(false);
-                                        setShowAddRuleModal(true);
-                                    }}
-                                    style={{
-                                        background: '#1A7D5D',
-                                        color: 'white',
-                                        border: 'none',
-                                        padding: '10px 20px',
-                                        borderRadius: '6px',
-                                        cursor: 'pointer',
-                                        fontSize: '14px'
-                                    }}
-                                >
-                                    Add First Rule
-                                </button>
-                            </div>
+                            </ol>
                         )}
+                    </fieldset>
+
+                    <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
+                        <Button variant="secondary" onClick={() => setShowSetupModal(false)}>Cancel</Button>
+                        <Button icon={Play} onClick={startNewCycle}>Start round</Button>
                     </div>
-                </div>
+                </Modal>
             )}
-        </div>
+
+            {/* Rating modal */}
+            {showRatingModal && selectedContribution && (
+                <Modal titleId="rating-title" onClose={() => setShowRatingModal(false)} width={420}>
+                    <h2 id="rating-title" style={modalTitle}>Rate payment timing</h2>
+
+                    <div style={{ marginBottom: 16 }}>
+                        <div style={{ fontWeight: 600, marginBottom: 4 }}>
+                            {selectedContribution.member_id?.full_name
+                                || members.find(m => String(m._id) === String(selectedContribution.member_id))?.full_name
+                                || 'Member'}
+                        </div>
+                        <div style={{ fontSize: '0.9rem', color: 'var(--ink-2)' }}>
+                            {money(selectedContribution.paid_amount)}
+                            {validDate(selectedContribution.due_date) && ` · Due ${validDate(selectedContribution.due_date)}`}
+                        </div>
+                    </div>
+
+                    <Field label="Was this payment early, on time or late?" htmlFor="rating-timing">
+                        <select
+                            id="rating-timing"
+                            className="ui-input"
+                            value={ratingData.timing_rating}
+                            onChange={(e) => setRatingData({...ratingData, timing_rating: e.target.value})}
+                        >
+                            <option value="">Choose a rating</option>
+                            <option value="early">Early</option>
+                            <option value="on_time">On time</option>
+                            <option value="late">Late</option>
+                        </select>
+                    </Field>
+
+                    <Field label="Note (optional)" htmlFor="rating-notes">
+                        <textarea
+                            id="rating-notes"
+                            className="ui-input"
+                            value={ratingData.rating_notes}
+                            onChange={(e) => setRatingData({...ratingData, rating_notes: e.target.value})}
+                            placeholder="For example: paid two days after the meeting"
+                            style={{ minHeight: 80, resize: 'vertical' }}
+                        />
+                    </Field>
+
+                    <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
+                        <Button variant="secondary" onClick={() => setShowRatingModal(false)}>Cancel</Button>
+                        <Button onClick={rateContribution} disabled={!ratingData.timing_rating}>Save rating</Button>
+                    </div>
+                </Modal>
+            )}
+
+            {/* Add rule modal */}
+            {showAddRuleModal && (
+                <Modal titleId="add-rule-title" onClose={() => setShowAddRuleModal(false)}>
+                    <h2 id="add-rule-title" style={modalTitle}>Add a group rule</h2>
+
+                    <Field label="Category" htmlFor="rule-category">
+                        <select
+                            id="rule-category"
+                            className="ui-input"
+                            value={newRule.category}
+                            onChange={(e) => setNewRule({...newRule, category: e.target.value})}
+                        >
+                            <option value="general">General</option>
+                            <option value="membership">Membership</option>
+                            <option value="contributions">Contributions</option>
+                            <option value="loans">Loans</option>
+                            <option value="meetings">Meetings</option>
+                            <option value="table_banking">Merry-go-round</option>
+                            <option value="penalties">Penalties</option>
+                            <option value="withdrawals">Withdrawals</option>
+                            <option value="governance">Governance</option>
+                        </select>
+                    </Field>
+
+                    <Field label="Rule title" htmlFor="rule-title">
+                        <input
+                            id="rule-title"
+                            type="text"
+                            className="ui-input"
+                            value={newRule.title}
+                            onChange={(e) => setNewRule({...newRule, title: e.target.value})}
+                            placeholder="For example: Pay by the 5th of each month"
+                        />
+                    </Field>
+
+                    <Field label="What the rule says" htmlFor="rule-description">
+                        <textarea
+                            id="rule-description"
+                            className="ui-input"
+                            value={newRule.description}
+                            onChange={(e) => setNewRule({...newRule, description: e.target.value})}
+                            placeholder="Explain the rule so every member reads it the same way"
+                            style={{ minHeight: 100, resize: 'vertical' }}
+                        />
+                    </Field>
+
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, fontWeight: 600 }}>
+                        <input
+                            type="checkbox"
+                            checked={newRule.has_penalty}
+                            onChange={(e) => setNewRule({...newRule, has_penalty: e.target.checked})}
+                            style={{ width: 18, height: 18, accentColor: 'var(--brand)' }}
+                        />
+                        Breaking this rule carries a penalty
+                    </label>
+
+                    {newRule.has_penalty && (
+                        <Field label="Penalty amount (KSh)" htmlFor="rule-penalty">
+                            <input
+                                id="rule-penalty"
+                                type="number"
+                                inputMode="decimal"
+                                className="ui-input"
+                                value={newRule.penalty_amount}
+                                onChange={(e) => setNewRule({...newRule, penalty_amount: e.target.value})}
+                                placeholder="200"
+                            />
+                        </Field>
+                    )}
+
+                    <div style={{ marginBottom: 20 }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 600 }}>
+                            <input
+                                type="checkbox"
+                                checked={newRule.include_in_ai_responses}
+                                onChange={(e) => setNewRule({...newRule, include_in_ai_responses: e.target.checked})}
+                                style={{ width: 18, height: 18, accentColor: 'var(--brand)' }}
+                            />
+                            Let the assistant use this rule
+                        </label>
+                        <div style={{ fontSize: '0.85rem', color: 'var(--ink-3)', marginTop: 4, marginLeft: 28 }}>
+                            The assistant can then refer to this rule when members ask it questions.
+                        </div>
+                    </div>
+
+                    <div className="ui-row" style={{ justifyContent: 'flex-end' }}>
+                        <Button variant="secondary" onClick={() => setShowAddRuleModal(false)}>Cancel</Button>
+                        <Button icon={Plus} onClick={addGroupRule} disabled={!newRule.title || !newRule.description}>Add rule</Button>
+                    </div>
+                </Modal>
+            )}
+
+            {/* All rules modal */}
+            {showRulesModal && (
+                <Modal titleId="rules-title" onClose={() => setShowRulesModal(false)} width={600}>
+                    <div className="ui-row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
+                        <h2 id="rules-title" style={{ ...modalTitle, margin: 0 }}>Group rules ({groupRules.length})</h2>
+                        <Button variant="ghost" size="sm" icon={X} onClick={() => setShowRulesModal(false)}>Close</Button>
+                    </div>
+
+                    <div style={{ marginBottom: 16 }}>
+                        <Button size="sm" icon={Plus} onClick={() => setShowAddRuleModal(true)}>Add rule</Button>
+                    </div>
+
+                    {groupRules.length > 0 ? (
+                        <div style={{ display: 'grid', gap: 10 }}>
+                            {groupRules.map((rule, index) => (
+                                <div key={index} style={{ padding: 14, border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)' }}>
+                                    <div className="ui-row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
+                                        <div style={{ fontWeight: 600 }}>{rule.title}</div>
+                                        {ruleBadges(rule)}
+                                    </div>
+                                    <div style={{ fontSize: '0.9rem', color: 'var(--ink-2)', lineHeight: 1.5, marginBottom: 8 }}>
+                                        {rule.description}
+                                    </div>
+                                    {rule.has_penalty && rule.penalty_amount && (
+                                        <Badge tone="danger">Penalty: {money(rule.penalty_amount)}</Badge>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <Empty icon={ScrollText} title="No rules yet">
+                            <Button
+                                icon={Plus}
+                                onClick={() => {
+                                    setShowRulesModal(false);
+                                    setShowAddRuleModal(true);
+                                }}
+                            >
+                                Add the first rule
+                            </Button>
+                        </Empty>
+                    )}
+                </Modal>
+            )}
+        </Page>
     );
 };
 

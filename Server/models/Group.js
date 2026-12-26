@@ -1,23 +1,26 @@
 const mongoose = require('mongoose');
 
 const groupSchema = new mongoose.Schema({
-    group_name: { 
-        type: String, 
-        required: true, 
+    group_name: {
+        type: String,
+        required: true,
         unique: true,  // MongoDB unique constraint
         trim: true,    // Removes leading/trailing spaces
         lowercase: true // Automatically converts to lowercase
     },
     admin_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Member' },
-    group_type: { 
-        type: String, 
-        enum: ['savings_and_loans', 'table_banking'], 
-        default: 'savings_and_loans' 
+    group_type: {
+        type: String,
+        enum: ['savings_and_loans', 'table_banking'],
+        default: 'savings_and_loans'
     },
     interest_rate: { type: Number, default: 5.0 },
+    // 'once': rate is charged one time on the amount. 'monthly': rate is charged for every month of the loan.
+    interest_type: { type: String, enum: ['once', 'monthly'], default: 'once' },
     minimum_loan_savings: { type: Number, default: 500.00 },
+    loan_guarantors_required: { type: Number, default: 0, min: 0, max: 3 }, // guarantors each loan request needs
     group_code: { type: String, unique: true, sparse: true }, // sparse allows multiple null values
-    
+
     // Contribution Schedule Settings
     contribution_settings: {
         amount: { type: Number, default: 1000 }, // Monthly contribution amount
@@ -28,7 +31,7 @@ const groupSchema = new mongoose.Schema({
         grace_period_days: { type: Number }, // Grace period before penalty (set by admin)
         auto_reminders: { type: Boolean, default: true }
     },
-    
+
     // SMS Settings for the group
     sms_settings: {
         enabled: { type: Boolean, default: true },
@@ -37,7 +40,7 @@ const groupSchema = new mongoose.Schema({
         contribution_reminders: { type: Boolean, default: true },
         repayment_reminders: { type: Boolean, default: true }
     },
-    
+
     created_at: { type: Date, default: Date.now }
 });
 

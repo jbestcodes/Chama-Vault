@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { MessageSquare, Info } from 'lucide-react';
+import { Card, Alert, Loading } from './ui';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 
@@ -29,7 +31,7 @@ const SMSPreferences = () => {
             setPreferences(response.data.smsPreferences || preferences);
         } catch (error) {
             console.error('Error fetching SMS preferences:', error);
-            setError('Failed to load preferences');
+            setError('Could not load your SMS choices. Refresh the page to try again.');
         } finally {
             setLoading(false);
         }
@@ -49,13 +51,13 @@ const SMSPreferences = () => {
             });
             
             setPreferences(newPreferences);
-            setSuccess('Preferences updated successfully!');
+            setSuccess('Your choices are saved.');
             
             // Clear success message after 3 seconds
             setTimeout(() => setSuccess(''), 3000);
         } catch (error) {
             console.error('Error updating SMS preferences:', error);
-            setError(error.response?.data?.error || 'Failed to update preferences');
+            setError(error.response?.data?.error || 'Could not save your choices. Please try again.');
         } finally {
             setSaving(false);
         }
@@ -69,129 +71,100 @@ const SMSPreferences = () => {
         updatePreferences(newPreferences);
     };
 
+    const title = <span className="ui-row"><MessageSquare size={18} aria-hidden="true" />SMS messages</span>;
+    const notice = (
+        <div className="ui-alert ui-alert-warn">
+            <Info size={18} aria-hidden="true" />
+            <div>
+                <strong>SMS is not available yet.</strong> No text messages are sent for now. You can still choose what
+                you would like to get by SMS once it is switched on. Until then, notifications reach you by email and in the app.
+            </div>
+        </div>
+    );
+
     if (loading) {
         return (
-            <div className="bg-white p-6 rounded-lg shadow-md">
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                    <span>📱</span>
-                    SMS Notifications
-                </h3>
-                <div className="animate-pulse space-y-3">
-                    {[1,2,3,4,5].map(i => (
-                        <div key={i} className="h-10 bg-gray-200 rounded"></div>
-                    ))}
-                </div>
-            </div>
+            <Card title={title}>
+                {notice}
+                <Loading label="Loading your SMS choices" />
+            </Card>
         );
     }
 
     const preferenceOptions = [
         {
             key: 'contribution_reminders',
-            label: 'Contribution Reminders',
-            description: 'Get notified before contribution due dates',
-            icon: '💰'
+            label: 'Contribution reminders',
+            description: 'Before a contribution is due'
         },
         {
             key: 'loan_updates',
-            label: 'Loan Updates',
-            description: 'Notifications about loan approvals and rejections',
-            icon: '💳'
+            label: 'Loan updates',
+            description: 'When a loan is approved or declined'
         },
         {
             key: 'repayment_reminders',
-            label: 'Repayment Reminders',
-            description: 'Reminders for upcoming loan repayments',
-            icon: '⏰'
+            label: 'Repayment reminders',
+            description: 'Before a loan repayment is due'
         },
         {
             key: 'group_updates',
-            label: 'Group Updates',
-            description: 'General group announcements and updates',
-            icon: '👥'
+            label: 'Group updates',
+            description: 'General announcements from your group'
         },
         {
             key: 'account_updates',
-            label: 'Account Updates',
-            description: 'Important account and security notifications',
-            icon: '🔔'
+            label: 'Account updates',
+            description: 'Changes to your account and security'
         }
     ];
 
     return (
-        <div className="bg-white p-6 rounded-lg shadow-md">
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <span>📱</span>
-                SMS Notification Preferences
-            </h3>
+        <Card title={title} intro="Choose what you would like to get by SMS once it is available.">
+            {notice}
 
-            {error && (
-                <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded">
-                    {error}
-                </div>
-            )}
+            <Alert tone="danger">{error}</Alert>
+            <Alert tone="ok">{success}</Alert>
 
-            {success && (
-                <div className="mb-4 p-3 bg-green-100 border border-green-300 text-green-700 rounded">
-                    ✅ {success}
-                </div>
-            )}
-
-            <div className="space-y-4">
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
                 {preferenceOptions.map(option => (
-                    <div key={option.key} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-                        <div className="flex items-start gap-3">
-                            <span className="text-xl">{option.icon}</span>
-                            <div>
-                                <div className="font-medium text-gray-900">{option.label}</div>
-                                <div className="text-sm text-gray-500">{option.description}</div>
-                            </div>
-                        </div>
-                        
-                        <div className="relative">
+                    <li key={option.key}>
+                        <label
+                            htmlFor={`pref-${option.key}`}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                gap: 12,
+                                padding: '12px 14px',
+                                border: '1px solid var(--line)',
+                                borderRadius: 'var(--radius-sm)',
+                                cursor: saving ? 'not-allowed' : 'pointer',
+                                background: 'var(--panel)'
+                            }}
+                        >
                             <input
                                 type="checkbox"
-                                checked={preferences[option.key]}
+                                checked={!!preferences[option.key]}
                                 onChange={() => handlePreferenceChange(option.key)}
                                 disabled={saving}
-                                className="sr-only"
                                 id={`pref-${option.key}`}
+                                style={{ width: 18, height: 18, marginTop: 2, accentColor: 'var(--brand)', flexShrink: 0 }}
                             />
-                            <label
-                                htmlFor={`pref-${option.key}`}
-                                className={`block w-12 h-6 rounded-full cursor-pointer transition-colors ${
-                                    saving ? 'opacity-50 cursor-not-allowed' : ''
-                                } ${
-                                    preferences[option.key] 
-                                        ? 'bg-blue-600' 
-                                        : 'bg-gray-300'
-                                }`}
-                            >
-                                <span
-                                    className={`block w-5 h-5 bg-white rounded-full shadow transform transition-transform ${
-                                        preferences[option.key] 
-                                            ? 'translate-x-6' 
-                                            : 'translate-x-0.5'
-                                    } mt-0.5`}
-                                ></span>
-                            </label>
-                        </div>
-                    </div>
+                            <span>
+                                <span style={{ display: 'block', fontWeight: 600, color: 'var(--ink)' }}>{option.label}</span>
+                                <span style={{ display: 'block', fontSize: '0.875rem', color: 'var(--ink-3)' }}>{option.description}</span>
+                            </span>
+                        </label>
+                    </li>
                 ))}
-            </div>
-
-            <div className="mt-6 p-3 bg-blue-50 border border-blue-200 rounded text-blue-800 text-sm">
-                <strong>Note:</strong> Account security notifications cannot be disabled. 
-                OTP and verification messages will always be sent regardless of these settings.
-            </div>
+            </ul>
 
             {saving && (
-                <div className="mt-4 flex items-center justify-center text-blue-600">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
-                    Updating preferences...
-                </div>
+                <p role="status" className="ui-muted" style={{ margin: '10px 0 0', fontSize: '0.875rem' }}>
+                    Saving your choices…
+                </p>
             )}
-        </div>
+        </Card>
     );
 };
 

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { Trophy, Medal, Info } from 'lucide-react';
+import { Card, Badge, Alert, Empty, Loading } from './ui';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 
@@ -21,106 +23,77 @@ const GroupLeaderboard = () => {
             setLeaderboard(response.data.leaderboard);
         } catch (error) {
             console.error('Error fetching leaderboard:', error);
-            setError('Failed to load leaderboard');
+            setError('Could not load the leaderboard. Refresh the page to try again.');
         } finally {
             setLoading(false);
         }
     };
 
-    const getRatingColor = (rating) => {
+    const getRatingTone = (rating) => {
         switch (rating) {
-            case 'excellent': return '#1A7D5D';
-            case 'good': return '#0F6B4F';
-            case 'fair': return '#ff9800';
-            case 'poor': return '#f44336';
-            default: return '#9e9e9e';
+            case 'excellent': return 'ok';
+            case 'good': return 'ok';
+            case 'fair': return 'warn';
+            case 'poor': return 'danger';
+            default: return 'neutral';
         }
     };
 
-    const getRatingEmoji = (rating) => {
-        switch (rating) {
-            case 'excellent': return '🌟';
-            case 'good': return '👍';
-            case 'fair': return '👌';
-            case 'poor': return '📉';
-            default: return '⚪';
-        }
-    };
+    const ratingLabel = (rating) => (rating ? rating.charAt(0).toUpperCase() + rating.slice(1) : 'Not rated');
 
-    if (loading) return <div style={{ padding: '20px', textAlign: 'center' }}>Loading leaderboard...</div>;
-    if (error) return <div style={{ padding: '20px', color: 'red' }}>{error}</div>;
-    if (leaderboard.length === 0) return <div style={{ padding: '20px' }}>No leaderboard data available</div>;
+    const title = <span className="ui-row"><Trophy size={18} aria-hidden="true" />Group leaderboard</span>;
+
+    if (loading) return <Card title={title}><Loading label="Loading leaderboard" /></Card>;
+    if (error) return <Card title={title}><Alert tone="danger">{error}</Alert></Card>;
+    if (leaderboard.length === 0) return <Card title={title}><Empty title="No rankings yet">Rankings appear once savings are recorded.</Empty></Card>;
 
     return (
-        <div style={{
-            background: '#fff',
-            borderRadius: '12px',
-            padding: '20px',
-            margin: '20px 0',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-        }}>
-            <h3 style={{ marginTop: 0, marginBottom: '20px', color: '#1B2A24' }}>
-                🏆 Group Leaderboard
-            </h3>
-            
-            <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <Card title={title} intro="Members ranked by total savings." style={{ margin: '20px 0' }}>
+            <div className="ui-table-wrap">
+                <table className="ui-table">
                     <thead>
-                        <tr style={{ borderBottom: '2px solid #e0e0e0' }}>
-                            <th style={{ padding: '12px 8px', textAlign: 'left', color: '#4A5A53' }}>Rank</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'left', color: '#4A5A53' }}>Member</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'right', color: '#4A5A53' }}>Savings</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'center', color: '#4A5A53' }}>Performance</th>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Member</th>
+                            <th className="num">Savings</th>
+                            <th>Performance</th>
                         </tr>
                     </thead>
                     <tbody>
                         {leaderboard.map((member) => (
-                            <tr 
+                            <tr
                                 key={member.id}
-                                style={{
-                                    borderBottom: '1px solid #f0f0f0',
-                                    background: member.isCurrentUser ? '#EDF6F2' : 'transparent',
-                                    fontWeight: member.isCurrentUser ? 'bold' : 'normal'
-                                }}
+                                style={member.isCurrentUser ? { background: 'var(--brand-tint)', fontWeight: 600 } : undefined}
                             >
-                                <td style={{ padding: '12px 8px' }}>
-                                    {member.rank === 1 && '🥇'}
-                                    {member.rank === 2 && '🥈'}
-                                    {member.rank === 3 && '🥉'}
-                                    {member.rank > 3 && `#${member.rank}`}
-                                </td>
-                                <td style={{ padding: '12px 8px' }}>
-                                    {member.name}
-                                    {member.isCurrentUser && ' (You)'}
-                                </td>
-                                <td style={{ padding: '12px 8px', textAlign: 'right', fontWeight: '500' }}>
-                                    KSh {member.totalSavings.toLocaleString()}
-                                </td>
-                                <td style={{ padding: '12px 8px', textAlign: 'center' }}>
-                                    <span
-                                        style={{
-                                            background: getRatingColor(member.rating),
-                                            color: 'white',
-                                            padding: '4px 12px',
-                                            borderRadius: '12px',
-                                            fontSize: '12px',
-                                            fontWeight: '500',
-                                            display: 'inline-block'
-                                        }}
-                                    >
-                                        {getRatingEmoji(member.rating)} {member.rating}
+                                <td>
+                                    <span className="ui-row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                                        {member.rank <= 3 && (
+                                            <Medal size={16} aria-hidden="true" style={{ color: 'var(--brand)' }} />
+                                        )}
+                                        {member.rank}
                                     </span>
+                                </td>
+                                <td>
+                                    {member.name}
+                                    {member.isCurrentUser && ' (you)'}
+                                </td>
+                                <td className="num">
+                                    KSh {Number(member.totalSavings || 0).toLocaleString()}
+                                </td>
+                                <td>
+                                    <Badge tone={getRatingTone(member.rating)}>{ratingLabel(member.rating)}</Badge>
                                 </td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </div>
-            
-            <div style={{ marginTop: '16px', fontSize: '12px', color: '#4A5A53', textAlign: 'center' }}>
-                💡 Names are masked for privacy. Your name is shown in full.
-            </div>
-        </div>
+
+            <p className="ui-muted" style={{ margin: '12px 0 0', fontSize: '0.85rem', display: 'flex', gap: 6, alignItems: 'center' }}>
+                <Info size={15} aria-hidden="true" />
+                Other members' names are partly hidden for privacy. Yours is shown in full.
+            </p>
+        </Card>
     );
 };
 

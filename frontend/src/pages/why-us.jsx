@@ -1,87 +1,67 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import useSEO from '../hooks/useSEO';
+import { Page, PageHeader, Card } from "../components/ui";
+import useSEO from "../hooks/useSEO";
+
+const points = [
+  {
+    title: "Savings records, even for people not on the app yet",
+    text: "The admin records each member's savings. Members who have not joined yet still get a record, and you can invite them later with a link you copy or share on WhatsApp.",
+  },
+  {
+    title: "Loans with guarantors",
+    text: "Your group decides how many guarantors a loan needs, from none to three. Each guarantor accepts or declines. An accepted share is held from the guarantor's savings until the loan is repaid.",
+  },
+  {
+    title: "A merry-go-round with a clear order",
+    text: "The order can be random or set by the admin. For each payment, the admin notes whether it came early, on time or late.",
+  },
+  {
+    title: "Members see their own records",
+    text: "Each member can check their savings, loans and merry-go-round turn without asking the treasurer. Notifications come by email and in the app.",
+  },
+];
 
 function WhyUs() {
-  // SEO optimization for why-us page
   useSEO({
-    title: "Why Choose Jaza Nyumba - Smart Group Savings Platform",
-    description: "See how Jaza Nyumba helps chamas run their group savings. AI-powered insights, automated email reminders, secure loan management, and comprehensive financial tools.",
-    keywords: "why choose us, Chama benefits, group savings advantages, AI financial insights, SMS notifications, loan management, secure savings platform",
-    url: "https://chama-vault-aiid.vercel.app/why-us",
-    type: "website"
+    title: "Why Jaza Nyumba: chama records for savings, loans and merry-go-round",
+    description:
+      "What Jaza Nyumba does for a chama: savings records for every member, loans with guarantors, a merry-go-round with a clear order, and a view for members of their own records. Free during early access.",
+    keywords:
+      "chama records, chama loans, guarantors, merry-go-round, group savings Kenya, savings group app",
+    url: "https://jazanyumba.vercel.app/why-us",
+    type: "website",
   });
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "lavender",
-      padding: "0",
-    }}>
-      <div style={{
-        maxWidth: 700,
-        margin: "40px auto",
-        padding: "32px 20px",
-        background: "#fff",
-        borderRadius: "12px",
-        boxShadow: "0 2px 8px rgba(0,0,0,0.08)"
-      }}>
-        <h2 style={{ color: "#2d7b4f", marginBottom: 16 }}>Why Choose Jaza Nyumba?</h2>
-        
-        <h3 style={{ color: "#0F6B4F", marginTop: 24 }}>Tagline</h3>
-        <p style={{ fontSize: "1.15em", fontStyle: "italic" }}>
-          "Empowering Groups. Securing Futures."
-        </p>
+    <Page narrow>
+      <PageHeader
+        title="Why Jaza Nyumba"
+        intro="If your chama keeps its books in a notebook, a spreadsheet or a WhatsApp group, Jaza Nyumba puts the same records in one place. The admin keeps them up to date, and each member can see their own."
+      />
 
-        <h3 style={{ color: "#0F6B4F", marginTop: 24 }}>Our Mission</h3>
-        <p>
-          To make group savings simple, transparent, and accessible for everyone, empowering communities to achieve their financial goals together through innovative technology.
-        </p>
-
-        <h3 style={{ color: "#0F6B4F", marginTop: 24 }}>Our Vision</h3>
-        <p>
-          To be the leading AI-powered digital platform for group savings and financial collaboration across Africa, fostering trust, transparency, and prosperity for all.
-        </p>
-
-        <h3 style={{ color: "#0F6B4F", marginTop: 24 }}>Unique Features That Set Us Apart</h3>
-        <ul style={{
-          fontSize: "1.08em",
-          marginLeft: 0,
-          paddingLeft: 24,
-          listStylePosition: "inside"
-        }}>
-          <li style={{ marginBottom: 8 }}><strong>🤖 AI Financial Insights:</strong> Get personalized financial advice and deadline nudges powered by advanced AI</li>
-          <li style={{ marginBottom: 8 }}><strong>⚡ Smart Performance Ratings:</strong> Track timing quality for contributions and loan repayments (excellent/good/fair/poor)</li>
-          <li style={{ marginBottom: 8 }}><strong>🏆 Privacy-First Leaderboards:</strong> Masked member names with color-coded performance ratings protect privacy while fostering healthy competition</li>
-          <li style={{ marginBottom: 8 }}><strong>📱 Automated SMS/Email Reminders:</strong> Never miss a payment with intelligent SMS notifications via Africa's Talking</li>
-          <li style={{ marginBottom: 8 }}><strong>🎯 Milestone Deadline Tracking:</strong> Set savings goals with target dates and get AI alerts when deadlines approach</li>
-          <li style={{ marginBottom: 8 }}><strong>💬 Live AI Support Chat:</strong> Get instant help 24/7 with context-aware support powered by AI</li>
-          <li style={{ marginBottom: 8 }}><strong>📊 Merry-go-round:</strong> Run the rotation with contribution timing ratings and detailed analytics</li>
-          <li style={{ marginBottom: 8 }}><strong>🎨 Custom Group Rules:</strong> Admins can set personalized rules that AI uses for tailored advice</li>
-          <li style={{ marginBottom: 8 }}><strong>🔒 Auto-Logout Security:</strong> Sessions expire after 30 minutes of inactivity for enhanced security</li>
-          <li style={{ marginBottom: 8 }}><strong>📈 Advanced Analytics:</strong> Visual charts showing group performance trends and savings matrix</li>
-          <li style={{ marginBottom: 8 }}><strong>Flexible Subscription Plans:</strong> Affordable weekly (KES 30) or monthly (KES 100) plans to access premium features</li>
-        </ul>
-        <div style={{ textAlign: "center", marginTop: 32 }}>
-          <Link to="/register">
-            <button
-              style={{
-                background: "#0F6B4F",
-                color: "#fff",
-                border: "none",
-                padding: "12px 32px",
-                borderRadius: "6px",
-                fontSize: "1em",
-                cursor: "pointer",
-                fontWeight: "bold"
-              }}
-            >
-              Sign Up
-            </button>
-          </Link>
+      <Card>
+        <div style={{ display: "grid", gap: 20 }}>
+          {points.map((p) => (
+            <div key={p.title}>
+              <h2 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 6px" }}>{p.title}</h2>
+              <p style={{ margin: 0, color: "var(--ink-2)", lineHeight: 1.6 }}>{p.text}</p>
+            </div>
+          ))}
         </div>
-      </div>
-    </div>
+      </Card>
+
+      <Card>
+        <h2 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 6px" }}>Free during early access</h2>
+        <p style={{ margin: "0 0 16px", color: "var(--ink-2)", lineHeight: 1.6 }}>
+          The app is new. If something is wrong or missing, tell us on the <Link to="/contact">Contact page</Link>.
+        </p>
+        <div className="ui-row">
+          <Link to="/register" className="ui-btn ui-btn-primary">Start a group</Link>
+          <Link to="/login" className="ui-btn ui-btn-ghost">Log in</Link>
+        </div>
+      </Card>
+    </Page>
   );
 }
 
