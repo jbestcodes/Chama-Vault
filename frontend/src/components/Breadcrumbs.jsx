@@ -47,9 +47,11 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
 
   return (
     <nav aria-label="Breadcrumb" style={{
-      padding: '8px 0',
+      padding: '8px 20px',
+      background: 'transparent',
+      display: 'block',
       fontSize: '14px',
-      color: '#666'
+      color: '#4A5A53'
     }}>
       <ol style={{
         listStyle: 'none',
@@ -74,7 +76,7 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
             )}
             {index === crumbs.length - 1 ? (
               <span style={{
-                color: '#1976d2',
+                color: '#0F6B4F',
                 fontWeight: '500'
               }}>
                 {crumb.label}
@@ -83,14 +85,14 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
               <Link
                 to={crumb.path}
                 style={{
-                  color: '#666',
+                  color: '#4A5A53',
                   textDecoration: 'none',
                   padding: '2px 4px',
                   borderRadius: '4px',
                   transition: 'color 0.2s'
                 }}
-                onMouseEnter={(e) => e.target.style.color = '#1976d2'}
-                onMouseLeave={(e) => e.target.style.color = '#666'}
+                onMouseEnter={(e) => e.target.style.color = '#0F6B4F'}
+                onMouseLeave={(e) => e.target.style.color = '#4A5A53'}
               >
                 {crumb.label}
               </Link>

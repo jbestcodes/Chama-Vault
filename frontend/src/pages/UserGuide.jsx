@@ -231,7 +231,7 @@ function UserGuide() {
           top: '20px'
         }}>
           <h3 style={{ 
-            color: "#333", 
+            color: "#1B2A24", 
             marginBottom: '20px',
             fontSize: '20px',
             textAlign: 'center'
@@ -245,8 +245,8 @@ function UserGuide() {
                 width: '100%',
                 padding: '12px 16px',
                 margin: '8px 0',
-                background: activeSection === key ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : '#f8f9fa',
-                color: activeSection === key ? 'white' : '#333',
+                background: activeSection === key ? 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)' : '#F7F8F6',
+                color: activeSection === key ? 'white' : '#1B2A24',
                 border: 'none',
                 borderRadius: '10px',
                 cursor: 'pointer',
@@ -278,7 +278,7 @@ function UserGuide() {
             textAlign: 'center',
             marginBottom: '40px',
             padding: '30px',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
             borderRadius: '15px',
             color: 'white'
           }}>
@@ -302,7 +302,7 @@ function UserGuide() {
           {/* Active Section Content */}
           <div>
             <h2 style={{ 
-              color: "#1976d2", 
+              color: "#0F6B4F", 
               marginBottom: '30px',
               fontSize: '28px',
               display: 'flex',
@@ -316,12 +316,12 @@ function UserGuide() {
               <div key={index} style={{
                 marginBottom: '30px',
                 padding: '25px',
-                background: '#f8f9fa',
+                background: '#F7F8F6',
                 borderRadius: '12px',
                 border: '1px solid #e9ecef'
               }}>
                 <h3 style={{ 
-                  color: "#333", 
+                  color: "#1B2A24", 
                   marginBottom: '15px',
                   fontSize: '20px',
                   fontWeight: 'bold'
@@ -329,7 +329,7 @@ function UserGuide() {
                   {item.subtitle}
                 </h3>
                 <p style={{ 
-                  color: "#666", 
+                  color: "#4A5A53", 
                   fontSize: '16px',
                   lineHeight: '1.6',
                   margin: 0
@@ -349,7 +349,7 @@ function UserGuide() {
             textAlign: 'center'
           }}>
             <h3 style={{ 
-              color: "#333", 
+              color: "#1B2A24", 
               marginBottom: '20px',
               fontSize: '24px'
             }}>
@@ -365,7 +365,7 @@ function UserGuide() {
                 <>
                   <Link to="/register">
                     <button style={{
-                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                       color: 'white',
                       border: 'none',
                       borderRadius: '10px',
@@ -379,9 +379,9 @@ function UserGuide() {
                   </Link>
                   <Link to="/login">
                     <button style={{
-                      background: '#f8f9fa',
-                      color: '#333',
-                      border: '2px solid #667eea',
+                      background: '#F7F8F6',
+                      color: '#1B2A24',
+                      border: '2px solid #0F6B4F',
                       borderRadius: '10px',
                       padding: '12px 24px',
                       fontSize: '16px',
@@ -396,7 +396,7 @@ function UserGuide() {
               {localStorage.getItem('token') && (
                 <Link to="/dashboard">
                   <button style={{
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                     color: 'white',
                     border: 'none',
                     borderRadius: '10px',
@@ -411,9 +411,9 @@ function UserGuide() {
               )}
               <Link to="/contact">
                 <button style={{
-                  background: '#f8f9fa',
-                  color: '#333',
-                  border: '2px solid #28a745',
+                  background: '#F7F8F6',
+                  color: '#1B2A24',
+                  border: '2px solid #1A7D5D',
                   borderRadius: '10px',
                   padding: '12px 24px',
                   fontSize: '16px',
@@ -445,16 +445,16 @@ function UserGuide() {
               flexWrap: 'wrap',
               fontSize: '14px'
             }}>
-              <Link to="/why-us" style={{ color: '#1976d2', textDecoration: 'none', fontWeight: 'bold' }}>
+              <Link to="/why-us" style={{ color: '#0F6B4F', textDecoration: 'none', fontWeight: 'bold' }}>
                 Why Choose Us?
               </Link>
-              <Link to="/terms" style={{ color: '#1976d2', textDecoration: 'none', fontWeight: 'bold' }}>
+              <Link to="/terms" style={{ color: '#0F6B4F', textDecoration: 'none', fontWeight: 'bold' }}>
                 Terms & Conditions
               </Link>
-              <Link to="/privacy" style={{ color: '#1976d2', textDecoration: 'none', fontWeight: 'bold' }}>
+              <Link to="/privacy" style={{ color: '#0F6B4F', textDecoration: 'none', fontWeight: 'bold' }}>
                 Privacy Policy
               </Link>
-              <Link to="/contact" style={{ color: '#1976d2', textDecoration: 'none', fontWeight: 'bold' }}>
+              <Link to="/contact" style={{ color: '#0F6B4F', textDecoration: 'none', fontWeight: 'bold' }}>
                 Contact Us
               </Link>
             </div>

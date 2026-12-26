@@ -57,14 +57,14 @@ const GroupSettingsView = () => {
     if (loading) {
         return (
             <div style={{
-                background: '#f8f9fa',
+                background: '#F7F8F6',
                 padding: '20px',
                 borderRadius: '8px',
                 marginBottom: '20px',
                 border: '1px solid #ddd',
                 textAlign: 'center'
             }}>
-                <div style={{ color: '#666' }}>Loading group settings...</div>
+                <div style={{ color: '#4A5A53' }}>Loading group settings...</div>
             </div>
         );
     }
@@ -72,7 +72,7 @@ const GroupSettingsView = () => {
     if (error) {
         return (
             <div style={{
-                background: '#f8f9fa',
+                background: '#F7F8F6',
                 padding: '20px',
                 borderRadius: '8px',
                 marginBottom: '20px',
@@ -89,13 +89,13 @@ const GroupSettingsView = () => {
 
     return (
         <div style={{
-            background: '#f8f9fa',
+            background: '#F7F8F6',
             padding: '20px',
             borderRadius: '8px',
             marginBottom: '20px',
             border: '1px solid #ddd'
         }}>
-            <h3 style={{ margin: '0 0 16px 0', color: '#2e7d32' }}>📋 Group Financial Rules</h3>
+            <h3 style={{ margin: '0 0 16px 0', color: '#0F6B4F' }}>📋 Group Financial Rules</h3>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px' }}>
                 <div style={{
@@ -104,8 +104,8 @@ const GroupSettingsView = () => {
                     borderRadius: '6px',
                     border: '1px solid #e0e0e0'
                 }}>
-                    <h4 style={{ margin: '0 0 8px 0', color: '#1976d2', fontSize: '16px' }}>🏧 Group Account Type</h4>
-                    <p style={{ margin: 0, fontSize: '16px', color: '#333' }}>
+                    <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>🏧 Group Account Type</h4>
+                    <p style={{ margin: 0, fontSize: '16px', color: '#1B2A24' }}>
                         {settings.account_type ? settings.account_type.charAt(0).toUpperCase() + settings.account_type.slice(1) : 'Not set'}
                     </p>
                 </div>
@@ -115,8 +115,8 @@ const GroupSettingsView = () => {
                     borderRadius: '6px',
                     border: '1px solid #e0e0e0'
                 }}>
-                    <h4 style={{ margin: '0 0 8px 0', color: '#1976d2', fontSize: '16px' }}>🆔 Group Account Number</h4>
-                    <p style={{ margin: 0, fontSize: '16px', color: '#333' }}>
+                    <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>🆔 Group Account Number</h4>
+                    <p style={{ margin: 0, fontSize: '16px', color: '#1B2A24' }}>
                         {settings.account_number || 'Not set'}
                     </p>
                 </div>
@@ -126,8 +126,8 @@ const GroupSettingsView = () => {
                     borderRadius: '6px',
                     border: '1px solid #e0e0e0'
                 }}>
-                    <h4 style={{ margin: '0 0 8px 0', color: '#1976d2', fontSize: '16px' }}>💰 Interest Rate</h4>
-                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#333' }}>
+                    <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>💰 Interest Rate</h4>
+                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#1B2A24' }}>
                         {settings.interest_rate || 5}% per month
                     </p>
                 </div>
@@ -138,8 +138,8 @@ const GroupSettingsView = () => {
                     borderRadius: '6px',
                     border: '1px solid #e0e0e0'
                 }}>
-                    <h4 style={{ margin: '0 0 8px 0', color: '#1976d2', fontSize: '16px' }}>🏦 Minimum Savings for Loans</h4>
-                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#333' }}>
+                    <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>🏦 Minimum Savings for Loans</h4>
+                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#1B2A24' }}>
                         KSh {settings.minimum_loan_savings?.toLocaleString() || '500'}
                     </p>
                 </div>
@@ -153,8 +153,8 @@ const GroupSettingsView = () => {
                                 borderRadius: '6px',
                                 border: '1px solid #e0e0e0'
                             }}>
-                                <h4 style={{ margin: '0 0 8px 0', color: '#1976d2', fontSize: '16px' }}>💵 Contribution Amount</h4>
-                                <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#333' }}>
+                                <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>💵 Contribution Amount</h4>
+                                <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#1B2A24' }}>
                                     KSh {settings.contribution_settings.amount.toLocaleString()}
                                 </p>
                             </div>
@@ -166,8 +166,8 @@ const GroupSettingsView = () => {
                             borderRadius: '6px',
                             border: '1px solid #e0e0e0'
                         }}>
-                            <h4 style={{ margin: '0 0 8px 0', color: '#1976d2', fontSize: '16px' }}>📅 Contribution Schedule</h4>
-                            <p style={{ margin: 0, fontSize: '16px', color: '#333' }}>
+                            <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>📅 Contribution Schedule</h4>
+                            <p style={{ margin: 0, fontSize: '16px', color: '#1B2A24' }}>
                                 {settings.contribution_settings.frequency === 'weekly' ? 'Weekly' : 'Monthly'} on{' '}
                                 {settings.contribution_settings.frequency === 'weekly'
                                     ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][settings.contribution_settings.due_day - 1]
@@ -198,7 +198,7 @@ const GroupSettingsView = () => {
                                 border: '1px solid #e0e0e0'
                             }}>
                                 <h4 style={{ margin: '0 0 8px 0', color: '#ff9800', fontSize: '16px' }}>🕐 Grace Period</h4>
-                                <p style={{ margin: 0, fontSize: '16px', color: '#333' }}>
+                                <p style={{ margin: 0, fontSize: '16px', color: '#1B2A24' }}>
                                     {settings.contribution_settings.grace_period_days} day{settings.contribution_settings.grace_period_days !== 1 ? 's' : ''}
                                 </p>
                             </div>
@@ -210,11 +210,11 @@ const GroupSettingsView = () => {
             <div style={{
                 marginTop: '16px',
                 padding: '12px',
-                background: '#e8f5e8',
+                background: '#EDF6F2',
                 borderRadius: '6px',
                 border: '1px solid #c8e6c9'
             }}>
-                <p style={{ margin: 0, fontSize: '14px', color: '#2e7d32', fontWeight: '500' }}>
+                <p style={{ margin: 0, fontSize: '14px', color: '#0F6B4F', fontWeight: '500' }}>
                     📊 <strong>Loan Qualification:</strong> Members need at least KSh {settings.minimum_loan_savings?.toLocaleString() || '500'} in savings to qualify for loans at {settings.interest_rate || 5}% interest rate.
                 </p>
             </div>

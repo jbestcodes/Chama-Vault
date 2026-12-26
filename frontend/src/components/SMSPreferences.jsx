@@ -23,7 +23,7 @@ const SMSPreferences = () => {
     const fetchPreferences = async () => {
         try {
             const token = localStorage.getItem('token');
-            const response = await axios.get(`${apiUrl}/api/members/sms-preferences`, {
+            const response = await axios.get(`${apiUrl}/api/auth/members/sms-preferences`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setPreferences(response.data.smsPreferences || preferences);
@@ -42,7 +42,7 @@ const SMSPreferences = () => {
         
         try {
             const token = localStorage.getItem('token');
-            await axios.put(`${apiUrl}/api/members/sms-preferences`, {
+            await axios.put(`${apiUrl}/api/auth/members/sms-preferences`, {
                 smsPreferences: newPreferences
             }, {
                 headers: { Authorization: `Bearer ${token}` }

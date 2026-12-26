@@ -14,7 +14,7 @@ const Home = () => {
     // SEO optimization for homepage
     useSEO({
         title: "Jaza Nyumba - Smart Group Savings & Chama Management Platform",
-        description: "Manage your Chama savings, loans, and contributions with ease. AI-powered insights, SMS notifications, and secure payment integration. Join thousands of successful savings groups in Kenya.",
+        description: "Manage your Chama savings, loans, and contributions with ease. AI-powered insights, SMS notifications, and secure payment integration.",
         keywords: "Chama, Savings Group, Kenya Chama, Group Savings, Table Banking, ROSCA, Merry Go Round, Savings Platform, Loan Management, Contribution Tracking, Group Finance, AI Financial Insights, Mpesa Payments, SMS Notifications",
         url: "https://chama-vault-aiid.vercel.app",
         type: "website"
@@ -73,12 +73,12 @@ const Home = () => {
                         {
                             icon: "📱",
                             title: "Smart Notifications",
-                            description: "Automated SMS and email reminders for contributions and loans"
+                            description: "Automated email reminders for contributions and loans"
                         },
                         {
                             icon: "🛡️",
-                            title: "Bank-Level Security",
-                            description: "Secure payments with M-Pesa integration and encrypted data"
+                            title: "Secure Payments",
+                            description: "Subscriptions are paid through Paystack, including M-Pesa"
                         },
                         {
                             icon: "📊",
@@ -123,12 +123,12 @@ const Home = () => {
                 {
                     icon: "📱",
                     title: "Smart Notifications",
-                    description: "Automated SMS and email reminders for contributions and loans"
+                    description: "Automated email reminders for contributions and loans"
                 },
                 {
                     icon: "🛡️",
-                    title: "Bank-Level Security",
-                    description: "Secure payments with M-Pesa integration and encrypted data"
+                    title: "Secure Payments",
+                    description: "Subscriptions are paid through Paystack, including M-Pesa"
                 },
                 {
                     icon: "📊",
@@ -158,7 +158,7 @@ const Home = () => {
         },
         {
             title: "🤝 Why Choose Us?",
-            description: "Trusted by thousands of Chamas across the region. Discover what makes us the preferred choice.",
+            description: "Built for how chamas actually run: contributions, loans, table banking and reminders in one place.",
             link: "/why-us",
             linkText: "Learn Why Us"
         },
@@ -170,7 +170,7 @@ const Home = () => {
         },
         {
             title: "🎯 Join Our Community",
-            description: "Start your savings journey today. Create your account and join thousands of successful savers.",
+            description: "Create your account and set up your chama in a few minutes.",
             link: "/register",
             linkText: "Register Now"
         }
@@ -207,7 +207,7 @@ const Home = () => {
         return (
             <div style={{
                 minHeight: '100vh',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -223,7 +223,7 @@ const Home = () => {
                     <div style={{ fontSize: '48px', marginBottom: '20px' }}>🏦</div>
                     <h1 style={{
                         margin: '0 0 16px 0',
-                        color: '#333',
+                        color: '#1B2A24',
                         fontSize: '28px',
                         fontWeight: 'bold'
                     }}>
@@ -231,7 +231,7 @@ const Home = () => {
                     </h1>
                     <p style={{
                         margin: '0 0 20px 0',
-                        color: '#666',
+                        color: '#4A5A53',
                         fontSize: '16px'
                     }}>
                         Loading your smart savings platform...
@@ -240,7 +240,7 @@ const Home = () => {
                         width: '40px',
                         height: '40px',
                         border: '4px solid #f3f3f3',
-                        borderTop: '4px solid #667eea',
+                        borderTop: '4px solid #0F6B4F',
                         borderRadius: '50%',
                         animation: 'spin 1s linear infinite',
                         margin: '0 auto'
@@ -259,7 +259,7 @@ const Home = () => {
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
             display: 'flex',
             flexDirection: 'column'
         }}>
@@ -269,8 +269,7 @@ const Home = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '40px 20px',
-                    minHeight: '80vh'
+                    padding: '48px 20px 32px'
                 }}>
                     <div style={{
                         background: 'white',
@@ -291,7 +290,7 @@ const Home = () => {
                             }}>🏦</div>
                             <h1 style={{
                                 margin: '0 0 16px 0',
-                                color: '#333',
+                                color: '#1B2A24',
                                 fontSize: '36px',
                                 fontWeight: 'bold'
                             }}>
@@ -299,7 +298,7 @@ const Home = () => {
                             </h1>
                             <p style={{
                                 margin: '0 0 32px 0',
-                                color: '#666',
+                                color: '#4A5A53',
                                 fontSize: '18px',
                                 lineHeight: '1.6'
                             }}>
@@ -308,7 +307,7 @@ const Home = () => {
                             
                             <Link to={currentSlideData.link}>
                                 <button style={{
-                                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                    background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                     color: 'white',
                                     border: 'none',
                                     borderRadius: '12px',
@@ -347,7 +346,7 @@ const Home = () => {
                                         cursor: 'pointer',
                                         transition: 'all 0.3s ease',
                                         background: index === currentSlide 
-                                            ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                                            ? 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)'
                                             : '#e1e5e9'
                                     }}
                                     onMouseEnter={(e) => {
@@ -371,7 +370,7 @@ const Home = () => {
                     <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
                         <h2 style={{
                             margin: '0 0 16px 0',
-                            color: '#333',
+                            color: '#1B2A24',
                             fontSize: '36px',
                             fontWeight: 'bold'
                         }}>
@@ -379,10 +378,10 @@ const Home = () => {
                         </h2>
                         <p style={{
                             margin: '0 0 48px 0',
-                            color: '#666',
+                            color: '#4A5A53',
                             fontSize: '18px'
                         }}>
-                            Be part of Kenya's fastest-growing savings community. Every journey starts with one step!
+                            Live figures from chamas using Jaza Nyumba.
                         </p>
 
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
@@ -442,8 +441,8 @@ const Home = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
                             {(stats?.features || [
                                 {  title: "AI-Powered Insights", desc: "Get personalized financial advice and group performance analytics" },
-                                {  title: "Smart Notifications", desc: "Automated SMS and email reminders for contributions and loans" },
-                                {  title: "Bank-Level Security", desc: "Secure payments with M-Pesa integration and encrypted data" },
+                                {  title: "Smart Notifications", desc: "Automated email reminders for contributions and loans" },
+                                {  title: "Secure Payments", desc: "Subscriptions are paid through Paystack, including M-Pesa" },
                                 {  title: "Real-Time Dashboard", desc: "Track your savings progress with beautiful, interactive charts" },
                                 {  title: "Group Management", desc: "Powerful admin tools for managing members, loans, and contributions" },
                                 { title: "Goal Tracking", desc: "Set and achieve savings milestones with progress tracking" }
@@ -468,7 +467,7 @@ const Home = () => {
                             <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
                                 <h2 style={{
                                     margin: '0 0 16px 0',
-                                    color: '#333',
+                                    color: '#1B2A24',
                                     fontSize: '36px',
                                     fontWeight: 'bold'
                                 }}>
@@ -476,7 +475,7 @@ const Home = () => {
                                 </h2>
                                 <p style={{
                                     margin: '0 0 48px 0',
-                                    color: '#666',
+                                    color: '#4A5A53',
                                     fontSize: '18px'
                                 }}>
                                     Real stories from real savers who have transformed their financial future
@@ -515,7 +514,7 @@ const Home = () => {
                             <div style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
                                 <h2 style={{
                                     margin: '0 0 16px 0',
-                                    color: '#333',
+                                    color: '#1B2A24',
                                     fontSize: '36px',
                                     fontWeight: 'bold'
                                 }}>
@@ -523,7 +522,7 @@ const Home = () => {
                                 </h2>
                                 <p style={{
                                     margin: '0 0 32px 0',
-                                    color: '#666',
+                                    color: '#4A5A53',
                                     fontSize: '18px'
                                 }}>
                                     Get the latest updates on new features, financial tips, and Chama success stories
@@ -560,7 +559,7 @@ const Home = () => {
                                 <>
                                     <Link to="/register">
                                         <button style={{
-                                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                            background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                             color: 'white',
                                             border: 'none',
                                             borderRadius: '12px',
@@ -587,8 +586,8 @@ const Home = () => {
                                     <Link to="/login">
                                         <button style={{
                                             background: 'white',
-                                            color: '#667eea',
-                                            border: '3px solid #667eea',
+                                            color: '#0F6B4F',
+                                            border: '3px solid #0F6B4F',
                                             borderRadius: '12px',
                                             padding: '16px 40px',
                                             fontSize: '18px',
@@ -602,14 +601,14 @@ const Home = () => {
                                         onMouseEnter={(e) => {
                                             e.target.style.transform = 'translateY(-3px) scale(1.05)';
                                             e.target.style.boxShadow = '0 8px 25px rgba(102, 126, 234, 0.3)';
-                                            e.target.style.background = '#667eea';
+                                            e.target.style.background = '#0F6B4F';
                                             e.target.style.color = 'white';
                                         }}
                                         onMouseLeave={(e) => {
                                             e.target.style.transform = 'translateY(0) scale(1)';
                                             e.target.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.2)';
                                             e.target.style.background = 'white';
-                                            e.target.style.color = '#667eea';
+                                            e.target.style.color = '#0F6B4F';
                                         }}>
                                              Welcome Back! 
                                         </button>
@@ -619,7 +618,7 @@ const Home = () => {
                             {isLoggedIn && (
                                 <Link to="/dashboard">
                                     <button style={{
-                                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                        background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '12px',
@@ -647,7 +646,7 @@ const Home = () => {
                         </div>
 
                         {/* Trust Indicators */}
-                        <div style={{ textAlign: 'center', color: '#666', fontSize: '14px' }}>
+                        <div style={{ textAlign: 'center', color: 'rgba(255, 255, 255, 0.85)', fontSize: '14px' }}>
                             <p> Secure •  AI-Powered •  Mobile-First • 🇰🇪 Made for Kenya</p>
                         </div>
                     </div>

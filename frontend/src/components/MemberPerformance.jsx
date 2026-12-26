@@ -66,8 +66,8 @@ const MemberPerformance = () => {
 
     const getPerformanceColor = (rating) => {
         switch (rating) {
-            case 'excellent': return '#4caf50';
-            case 'good': return '#2196f3';
+            case 'excellent': return '#1A7D5D';
+            case 'good': return '#0F6B4F';
             case 'fair': return '#ff9800';
             case 'poor': return '#f44336';
             default: return '#9e9e9e';
@@ -122,7 +122,7 @@ const MemberPerformance = () => {
         <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
             {/* Header */}
             <div style={{ 
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                 color: 'white',
                 padding: '30px',
                 borderRadius: '15px',
@@ -181,7 +181,7 @@ const MemberPerformance = () => {
                         boxShadow: '0 2px 10px rgba(0,0,0,0.05)',
                         textAlign: 'center'
                     }}>
-                        <h2 style={{ margin: '0 0 20px 0', color: '#333' }}>
+                        <h2 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>
                             {performanceData.member.name}
                         </h2>
                         
@@ -203,7 +203,7 @@ const MemberPerformance = () => {
                         </div>
                         
                         <p style={{ 
-                            color: '#666', 
+                            color: '#4A5A53', 
                             fontSize: '16px', 
                             lineHeight: '1.5',
                             maxWidth: '500px',
@@ -214,18 +214,18 @@ const MemberPerformance = () => {
                         
                         {performanceData.combined_performance.total_activities > 0 && (
                             <div style={{
-                                background: '#f8f9fa',
+                                background: '#F7F8F6',
                                 borderRadius: '10px',
                                 padding: '15px',
                                 display: 'inline-block'
                             }}>
-                                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#667eea' }}>
+                                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
                                     {performanceData.combined_performance.overall_score.toFixed(2)}/3.0
                                 </div>
-                                <div style={{ fontSize: '14px', color: '#666' }}>
+                                <div style={{ fontSize: '14px', color: '#4A5A53' }}>
                                     Overall Score
                                 </div>
-                                <div style={{ fontSize: '12px', color: '#999', marginTop: '5px' }}>
+                                <div style={{ fontSize: '12px', color: '#5F6F68', marginTop: '5px' }}>
                                     Based on {performanceData.combined_performance.total_activities} activities
                                 </div>
                             </div>
@@ -243,7 +243,7 @@ const MemberPerformance = () => {
                             padding: '25px',
                             boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                         }}>
-                            <h3 style={{ margin: '0 0 20px 0', color: '#333', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24', display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 🔄 Table Banking Contributions
                             </h3>
                             
@@ -280,17 +280,17 @@ const MemberPerformance = () => {
                                         }}>
                                             {performanceData.contribution_performance.average_rating}
                                         </div>
-                                        <div style={{ fontSize: '14px', color: '#666' }}>
+                                        <div style={{ fontSize: '14px', color: '#4A5A53' }}>
                                             Score: {performanceData.contribution_performance.score?.toFixed(2)}/3.0
                                         </div>
                                     </div>
                                     
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '15px' }}>
-                                        <div style={{ textAlign: 'center', padding: '10px', background: '#e8f5e8', borderRadius: '8px' }}>
-                                            <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#4caf50' }}>
+                                        <div style={{ textAlign: 'center', padding: '10px', background: '#EDF6F2', borderRadius: '8px' }}>
+                                            <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#1A7D5D' }}>
                                                 {performanceData.contribution_performance.breakdown.early}
                                             </div>
-                                            <div style={{ fontSize: '12px', color: '#4caf50' }}>Early</div>
+                                            <div style={{ fontSize: '12px', color: '#1A7D5D' }}>Early</div>
                                         </div>
                                         <div style={{ textAlign: 'center', padding: '10px', background: '#fff3cd', borderRadius: '8px' }}>
                                             <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#ffc107' }}>
@@ -306,12 +306,12 @@ const MemberPerformance = () => {
                                         </div>
                                     </div>
                                     
-                                    <div style={{ fontSize: '12px', color: '#666', textAlign: 'center' }}>
+                                    <div style={{ fontSize: '12px', color: '#4A5A53', textAlign: 'center' }}>
                                         Total Rated: {performanceData.contribution_performance.total_rated} contributions
                                     </div>
                                 </>
                             ) : (
-                                <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+                                <div style={{ textAlign: 'center', padding: '20px', color: '#4A5A53' }}>
                                     <div style={{ fontSize: '48px', marginBottom: '10px' }}>📊</div>
                                     <p>No contribution data available</p>
                                 </div>
@@ -326,7 +326,7 @@ const MemberPerformance = () => {
                             padding: '25px',
                             boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                         }}>
-                            <h3 style={{ margin: '0 0 20px 0', color: '#333', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24', display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 💰 Loan Repayments
                             </h3>
                             
@@ -363,17 +363,17 @@ const MemberPerformance = () => {
                                         }}>
                                             {performanceData.loan_performance.average_rating}
                                         </div>
-                                        <div style={{ fontSize: '14px', color: '#666' }}>
+                                        <div style={{ fontSize: '14px', color: '#4A5A53' }}>
                                             Score: {performanceData.loan_performance.score?.toFixed(2)}/3.0
                                         </div>
                                     </div>
                                     
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '15px' }}>
-                                        <div style={{ textAlign: 'center', padding: '10px', background: '#e8f5e8', borderRadius: '8px' }}>
-                                            <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#4caf50' }}>
+                                        <div style={{ textAlign: 'center', padding: '10px', background: '#EDF6F2', borderRadius: '8px' }}>
+                                            <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#1A7D5D' }}>
                                                 {performanceData.loan_performance.breakdown.early}
                                             </div>
-                                            <div style={{ fontSize: '12px', color: '#4caf50' }}>Early</div>
+                                            <div style={{ fontSize: '12px', color: '#1A7D5D' }}>Early</div>
                                         </div>
                                         <div style={{ textAlign: 'center', padding: '10px', background: '#fff3cd', borderRadius: '8px' }}>
                                             <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#ffc107' }}>
@@ -389,13 +389,13 @@ const MemberPerformance = () => {
                                         </div>
                                     </div>
                                     
-                                    <div style={{ fontSize: '12px', color: '#666', textAlign: 'center' }}>
+                                    <div style={{ fontSize: '12px', color: '#4A5A53', textAlign: 'center' }}>
                                         Total Rated: {performanceData.loan_performance.total_rated} repayments<br/>
                                         Avg Days Late: {performanceData.loan_performance.average_days_late?.toFixed(1)} days
                                     </div>
                                 </>
                             ) : (
-                                <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+                                <div style={{ textAlign: 'center', padding: '20px', color: '#4A5A53' }}>
                                     <div style={{ fontSize: '48px', marginBottom: '10px' }}>💰</div>
                                     <p>No loan repayment data available</p>
                                 </div>
@@ -406,16 +406,16 @@ const MemberPerformance = () => {
                     {/* Performance Tips */}
                     {performanceData.combined_performance.overall_rating !== 'excellent' && (
                         <div style={{ 
-                            background: '#e3f2fd',
-                            border: '1px solid #2196f3',
+                            background: '#EDF6F2',
+                            border: '1px solid #0F6B4F',
                             borderRadius: '15px',
                             padding: '20px',
                             marginBottom: '20px'
                         }}>
-                            <h3 style={{ margin: '0 0 15px 0', color: '#1976d2', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <h3 style={{ margin: '0 0 15px 0', color: '#0F6B4F', display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 💡 Tips to Improve Performance
                             </h3>
-                            <ul style={{ margin: 0, color: '#1976d2', lineHeight: '1.6' }}>
+                            <ul style={{ margin: 0, color: '#0F6B4F', lineHeight: '1.6' }}>
                                 {performanceData.contribution_performance.total_rated === 0 && (
                                     <li>Start participating in table banking contributions to build your payment history</li>
                                 )}

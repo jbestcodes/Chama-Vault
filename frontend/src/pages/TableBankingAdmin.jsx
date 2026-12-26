@@ -178,7 +178,7 @@ const TableBankingAdmin = () => {
 
     const getPerformanceColor = (performance) => {
         switch (performance?.rating) {
-            case 'excellent': return '#4caf50';
+            case 'excellent': return '#1A7D5D';
             case 'good': return '#ff9800';
             case 'poor': return '#f44336';
             default: return '#757575';
@@ -207,7 +207,7 @@ const TableBankingAdmin = () => {
         <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
             {/* Header */}
             <div style={{ 
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                 color: 'white',
                 padding: '30px',
                 borderRadius: '15px',
@@ -228,32 +228,32 @@ const TableBankingAdmin = () => {
                     marginBottom: '30px',
                     boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                 }}>
-                    <h2 style={{ margin: '0 0 20px 0', color: '#333' }}>Current Cycle #{currentCycle.cycle_number}</h2>
+                    <h2 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Current Cycle #{currentCycle.cycle_number}</h2>
                     
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '15px', marginBottom: '25px' }}>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#f8f9fa', borderRadius: '10px' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#667eea' }}>
+                        <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
+                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
                                 KSh {currentCycle.contribution_amount?.toLocaleString()}
                             </div>
-                            <div style={{ color: '#666', fontSize: '14px' }}>Contribution Amount</div>
+                            <div style={{ color: '#4A5A53', fontSize: '14px' }}>Contribution Amount</div>
                         </div>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#f8f9fa', borderRadius: '10px' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#667eea' }}>
+                        <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
+                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
                                 {currentCycle.frequency}
                             </div>
-                            <div style={{ color: '#666', fontSize: '14px' }}>Frequency</div>
+                            <div style={{ color: '#4A5A53', fontSize: '14px' }}>Frequency</div>
                         </div>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#f8f9fa', borderRadius: '10px' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#667eea' }}>
+                        <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
+                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
                                 #{currentCycle.current_recipient_position}
                             </div>
-                            <div style={{ color: '#666', fontSize: '14px' }}>Current Turn</div>
+                            <div style={{ color: '#4A5A53', fontSize: '14px' }}>Current Turn</div>
                         </div>
                     </div>
 
                     {/* Member Rotation Order */}
-                    <h3 style={{ margin: '25px 0 15px 0', color: '#333' }}>Member Rotation Order</h3>
-                    <div style={{ background: '#f8f9fa', borderRadius: '10px', padding: '20px' }}>
+                    <h3 style={{ margin: '25px 0 15px 0', color: '#1B2A24' }}>Member Rotation Order</h3>
+                    <div style={{ background: '#F7F8F6', borderRadius: '10px', padding: '20px' }}>
                         {currentCycle.member_order?.map((memberOrder, index) => {
                             const member = members.find(m => m._id === memberOrder.member_id);
                             if (!member) return null;
@@ -271,7 +271,7 @@ const TableBankingAdmin = () => {
                                             width: '30px',
                                             height: '30px',
                                             borderRadius: '50%',
-                                            background: memberOrder.position === currentCycle.current_recipient_position ? '#667eea' : '#ccc',
+                                            background: memberOrder.position === currentCycle.current_recipient_position ? '#0F6B4F' : '#ccc',
                                             color: 'white',
                                             display: 'flex',
                                             alignItems: 'center',
@@ -282,14 +282,14 @@ const TableBankingAdmin = () => {
                                             {memberOrder.position}
                                         </div>
                                         <div>
-                                            <div style={{ fontWeight: '500', color: '#333' }}>{member.full_name}</div>
-                                            <div style={{ fontSize: '12px', color: '#666' }}>{maskPhoneNumber(member.phone)}</div>
+                                            <div style={{ fontWeight: '500', color: '#1B2A24' }}>{member.full_name}</div>
+                                            <div style={{ fontSize: '12px', color: '#4A5A53' }}>{maskPhoneNumber(member.phone)}</div>
                                         </div>
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                         {memberOrder.has_received && (
                                             <span style={{ 
-                                                background: '#4caf50', 
+                                                background: '#1A7D5D', 
                                                 color: 'white', 
                                                 padding: '4px 8px', 
                                                 borderRadius: '12px', 
@@ -324,12 +324,12 @@ const TableBankingAdmin = () => {
                     textAlign: 'center',
                     marginBottom: '30px'
                 }}>
-                    <h3 style={{ margin: '0 0 15px 0', color: '#333' }}>No Active Cycle</h3>
-                    <p style={{ color: '#666', marginBottom: '20px' }}>Start a new table banking cycle to begin collecting contributions.</p>
+                    <h3 style={{ margin: '0 0 15px 0', color: '#1B2A24' }}>No Active Cycle</h3>
+                    <p style={{ color: '#4A5A53', marginBottom: '20px' }}>Start a new table banking cycle to begin collecting contributions.</p>
                     <button 
                         onClick={() => setShowSetupModal(true)}
                         style={{
-                            background: '#667eea',
+                            background: '#0F6B4F',
                             color: 'white',
                             border: 'none',
                             padding: '12px 24px',
@@ -353,7 +353,7 @@ const TableBankingAdmin = () => {
                 marginBottom: '30px',
                 boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
             }}>
-                <h3 style={{ margin: '0 0 20px 0', color: '#333' }}>Member Payment Performance</h3>
+                <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Member Payment Performance</h3>
                 
                 {members.map(member => (
                     <div key={member._id} style={{
@@ -364,8 +364,8 @@ const TableBankingAdmin = () => {
                         borderBottom: '1px solid #f0f0f0'
                     }}>
                         <div>
-                            <div style={{ fontWeight: '500', color: '#333' }}>{member.full_name}</div>
-                            <div style={{ fontSize: '12px', color: '#666' }}>{maskPhoneNumber(member.phone)}</div>
+                            <div style={{ fontWeight: '500', color: '#1B2A24' }}>{member.full_name}</div>
+                            <div style={{ fontSize: '12px', color: '#4A5A53' }}>{maskPhoneNumber(member.phone)}</div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
                             <div style={{
@@ -384,7 +384,7 @@ const TableBankingAdmin = () => {
                                 {member.performance?.rating || 'New'}
                             </span>
                             {member.performance?.percentage && (
-                                <div style={{ fontSize: '12px', color: '#666' }}>
+                                <div style={{ fontSize: '12px', color: '#4A5A53' }}>
                                     {member.performance.percentage.toFixed(0)}% on-time
                                 </div>
                             )}
@@ -404,18 +404,18 @@ const TableBankingAdmin = () => {
                     boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                        <h3 style={{ margin: 0, color: '#333' }}>⏰ Contribution Timing Analytics</h3>
-                        <span style={{ fontSize: '14px', color: '#666' }}>
+                        <h3 style={{ margin: 0, color: '#1B2A24' }}>⏰ Contribution Timing Analytics</h3>
+                        <span style={{ fontSize: '14px', color: '#4A5A53' }}>
                             {timingAnalytics.total_rated} of {timingAnalytics.total_contributions} contributions rated
                         </span>
                     </div>
                     
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '15px', marginBottom: '20px' }}>
-                        <div style={{ textAlign: 'center', padding: '15px', background: '#e8f5e8', borderRadius: '10px', border: '1px solid #4caf50' }}>
-                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#4caf50' }}>
+                        <div style={{ textAlign: 'center', padding: '15px', background: '#EDF6F2', borderRadius: '10px', border: '1px solid #1A7D5D' }}>
+                            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#1A7D5D' }}>
                                 {timingAnalytics.ratings.early.count}
                             </div>
-                            <div style={{ color: '#4caf50', fontSize: '12px', fontWeight: '500' }}>
+                            <div style={{ color: '#1A7D5D', fontSize: '12px', fontWeight: '500' }}>
                                 Early ({timingAnalytics.ratings.early.percentage.toFixed(1)}%)
                             </div>
                         </div>
@@ -457,14 +457,14 @@ const TableBankingAdmin = () => {
                     marginBottom: '30px',
                     boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                 }}>
-                    <h3 style={{ margin: '0 0 20px 0', color: '#333' }}>📊 Recent Contributions</h3>
+                    <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>📊 Recent Contributions</h3>
                     
                     <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
                         {contributions.slice(0, 10).map((contribution, index) => {
                             const member = members.find(m => m._id === contribution.member_id);
                             const getRatingColor = (rating) => {
                                 switch(rating) {
-                                    case 'early': return '#4caf50';
+                                    case 'early': return '#1A7D5D';
                                     case 'on_time': return '#ffc107';
                                     case 'late': return '#dc3545';
                                     default: return '#6c757d';
@@ -478,15 +478,15 @@ const TableBankingAdmin = () => {
                                     alignItems: 'center',
                                     padding: '15px',
                                     marginBottom: '10px',
-                                    background: '#f8f9fa',
+                                    background: '#F7F8F6',
                                     borderRadius: '10px',
                                     border: '1px solid #e1e5e9'
                                 }}>
                                     <div>
-                                        <div style={{ fontWeight: '500', color: '#333', marginBottom: '4px' }}>
+                                        <div style={{ fontWeight: '500', color: '#1B2A24', marginBottom: '4px' }}>
                                             {member?.full_name || 'Unknown Member'}
                                         </div>
-                                        <div style={{ fontSize: '14px', color: '#666' }}>
+                                        <div style={{ fontSize: '14px', color: '#4A5A53' }}>
                                             KSh {contribution.paid_amount?.toLocaleString()} • 
                                             Due: {new Date(contribution.due_date).toLocaleDateString()}
                                             {contribution.paid_date && ` • Paid: ${new Date(contribution.paid_date).toLocaleDateString()}`}
@@ -521,7 +521,7 @@ const TableBankingAdmin = () => {
                                         <button
                                             onClick={() => openRatingModal(contribution)}
                                             style={{
-                                                background: '#667eea',
+                                                background: '#0F6B4F',
                                                 color: 'white',
                                                 border: 'none',
                                                 padding: '6px 12px',
@@ -550,12 +550,12 @@ const TableBankingAdmin = () => {
                 boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
             }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                    <h3 style={{ margin: 0, color: '#333' }}>📋 Group Rules & Guidelines</h3>
+                    <h3 style={{ margin: 0, color: '#1B2A24' }}>📋 Group Rules & Guidelines</h3>
                     <div style={{ display: 'flex', gap: '10px' }}>
                         <button
                             onClick={() => setShowAddRuleModal(true)}
                             style={{
-                                background: '#28a745',
+                                background: '#1A7D5D',
                                 color: 'white',
                                 border: 'none',
                                 padding: '8px 16px',
@@ -569,7 +569,7 @@ const TableBankingAdmin = () => {
                         <button
                             onClick={() => setShowRulesModal(true)}
                             style={{
-                                background: '#667eea',
+                                background: '#0F6B4F',
                                 color: 'white',
                                 border: 'none',
                                 padding: '8px 16px',
@@ -589,12 +589,12 @@ const TableBankingAdmin = () => {
                             <div key={index} style={{ 
                                 padding: '15px',
                                 marginBottom: '10px',
-                                background: '#f8f9fa',
+                                background: '#F7F8F6',
                                 borderRadius: '10px',
                                 border: '1px solid #e1e5e9'
                             }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
-                                    <div style={{ fontWeight: '500', color: '#333' }}>{rule.title}</div>
+                                    <div style={{ fontWeight: '500', color: '#1B2A24' }}>{rule.title}</div>
                                     <div style={{ display: 'flex', gap: '5px' }}>
                                         <span style={{
                                             background: '#e9ecef',
@@ -608,8 +608,8 @@ const TableBankingAdmin = () => {
                                         </span>
                                         {rule.include_in_ai_responses && (
                                             <span style={{
-                                                background: '#e8f5e8',
-                                                color: '#4caf50',
+                                                background: '#EDF6F2',
+                                                color: '#1A7D5D',
                                                 padding: '2px 6px',
                                                 borderRadius: '10px',
                                                 fontSize: '10px'
@@ -619,7 +619,7 @@ const TableBankingAdmin = () => {
                                         )}
                                     </div>
                                 </div>
-                                <div style={{ fontSize: '14px', color: '#666', lineHeight: '1.4' }}>
+                                <div style={{ fontSize: '14px', color: '#4A5A53', lineHeight: '1.4' }}>
                                     {rule.description.length > 100 ? rule.description.substring(0, 100) + '...' : rule.description}
                                 </div>
                             </div>
@@ -630,8 +630,8 @@ const TableBankingAdmin = () => {
                                     onClick={() => setShowRulesModal(true)}
                                     style={{
                                         background: 'transparent',
-                                        color: '#667eea',
-                                        border: '1px solid #667eea',
+                                        color: '#0F6B4F',
+                                        border: '1px solid #0F6B4F',
                                         padding: '8px 16px',
                                         borderRadius: '6px',
                                         cursor: 'pointer',
@@ -644,7 +644,7 @@ const TableBankingAdmin = () => {
                         )}
                     </div>
                 ) : (
-                    <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+                    <div style={{ textAlign: 'center', padding: '20px', color: '#4A5A53' }}>
                         <p>No custom rules yet. Add rules to help AI provide better answers to members.</p>
                     </div>
                 )}
@@ -748,7 +748,7 @@ const TableBankingAdmin = () => {
                                     flex: 1,
                                     padding: '12px',
                                     border: 'none',
-                                    background: '#667eea',
+                                    background: '#0F6B4F',
                                     color: 'white',
                                     borderRadius: '8px',
                                     cursor: 'pointer'
@@ -788,7 +788,7 @@ const TableBankingAdmin = () => {
                             <div style={{ fontWeight: '500', marginBottom: '5px' }}>
                                 Member: {members.find(m => m._id === selectedContribution.member_id)?.full_name}
                             </div>
-                            <div style={{ fontSize: '14px', color: '#666', marginBottom: '15px' }}>
+                            <div style={{ fontSize: '14px', color: '#4A5A53', marginBottom: '15px' }}>
                                 Amount: KSh {selectedContribution.paid_amount?.toLocaleString()} • 
                                 Due: {new Date(selectedContribution.due_date).toLocaleDateString()}
                             </div>
@@ -841,7 +841,7 @@ const TableBankingAdmin = () => {
                                     padding: '12px 24px',
                                     border: '1px solid #e1e5e9',
                                     background: 'white',
-                                    color: '#333',
+                                    color: '#1B2A24',
                                     borderRadius: '8px',
                                     cursor: 'pointer'
                                 }}
@@ -854,7 +854,7 @@ const TableBankingAdmin = () => {
                                 style={{
                                     padding: '12px 24px',
                                     border: 'none',
-                                    background: ratingData.timing_rating ? '#667eea' : '#ccc',
+                                    background: ratingData.timing_rating ? '#0F6B4F' : '#ccc',
                                     color: 'white',
                                     borderRadius: '8px',
                                     cursor: ratingData.timing_rating ? 'pointer' : 'not-allowed'
@@ -995,7 +995,7 @@ const TableBankingAdmin = () => {
                                 />
                                 <span style={{ fontWeight: '500' }}>Include in AI responses</span>
                             </label>
-                            <div style={{ fontSize: '12px', color: '#666', marginTop: '5px' }}>
+                            <div style={{ fontSize: '12px', color: '#4A5A53', marginTop: '5px' }}>
                                 When checked, AI assistant will reference this rule when answering member questions
                             </div>
                         </div>
@@ -1007,7 +1007,7 @@ const TableBankingAdmin = () => {
                                     padding: '12px 24px',
                                     border: '1px solid #e1e5e9',
                                     background: 'white',
-                                    color: '#333',
+                                    color: '#1B2A24',
                                     borderRadius: '8px',
                                     cursor: 'pointer'
                                 }}
@@ -1020,7 +1020,7 @@ const TableBankingAdmin = () => {
                                 style={{
                                     padding: '12px 24px',
                                     border: 'none',
-                                    background: (newRule.title && newRule.description) ? '#28a745' : '#ccc',
+                                    background: (newRule.title && newRule.description) ? '#1A7D5D' : '#ccc',
                                     color: 'white',
                                     borderRadius: '8px',
                                     cursor: (newRule.title && newRule.description) ? 'pointer' : 'not-allowed'
@@ -1065,7 +1065,7 @@ const TableBankingAdmin = () => {
                                     border: 'none',
                                     fontSize: '20px',
                                     cursor: 'pointer',
-                                    color: '#666'
+                                    color: '#4A5A53'
                                 }}
                             >
                                 ✕
@@ -1076,7 +1076,7 @@ const TableBankingAdmin = () => {
                             <button
                                 onClick={() => setShowAddRuleModal(true)}
                                 style={{
-                                    background: '#28a745',
+                                    background: '#1A7D5D',
                                     color: 'white',
                                     border: 'none',
                                     padding: '8px 16px',
@@ -1095,12 +1095,12 @@ const TableBankingAdmin = () => {
                                     <div key={index} style={{ 
                                         padding: '15px',
                                         marginBottom: '15px',
-                                        background: '#f8f9fa',
+                                        background: '#F7F8F6',
                                         borderRadius: '10px',
                                         border: '1px solid #e1e5e9'
                                     }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
-                                            <div style={{ fontWeight: '500', color: '#333' }}>{rule.title}</div>
+                                            <div style={{ fontWeight: '500', color: '#1B2A24' }}>{rule.title}</div>
                                             <div style={{ display: 'flex', gap: '5px' }}>
                                                 <span style={{
                                                     background: '#e9ecef',
@@ -1114,8 +1114,8 @@ const TableBankingAdmin = () => {
                                                 </span>
                                                 {rule.include_in_ai_responses && (
                                                     <span style={{
-                                                        background: '#e8f5e8',
-                                                        color: '#4caf50',
+                                                        background: '#EDF6F2',
+                                                        color: '#1A7D5D',
                                                         padding: '2px 6px',
                                                         borderRadius: '10px',
                                                         fontSize: '10px'
@@ -1125,7 +1125,7 @@ const TableBankingAdmin = () => {
                                                 )}
                                             </div>
                                         </div>
-                                        <div style={{ fontSize: '14px', color: '#666', lineHeight: '1.4', marginBottom: '10px' }}>
+                                        <div style={{ fontSize: '14px', color: '#4A5A53', lineHeight: '1.4', marginBottom: '10px' }}>
                                             {rule.description}
                                         </div>
                                         {rule.has_penalty && rule.penalty_amount && (
@@ -1144,7 +1144,7 @@ const TableBankingAdmin = () => {
                                 ))}
                             </div>
                         ) : (
-                            <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+                            <div style={{ textAlign: 'center', padding: '40px', color: '#4A5A53' }}>
                                 <p>No rules have been added yet.</p>
                                 <button
                                     onClick={() => {
@@ -1152,7 +1152,7 @@ const TableBankingAdmin = () => {
                                         setShowAddRuleModal(true);
                                     }}
                                     style={{
-                                        background: '#28a745',
+                                        background: '#1A7D5D',
                                         color: 'white',
                                         border: 'none',
                                         padding: '10px 20px',

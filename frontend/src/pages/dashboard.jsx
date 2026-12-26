@@ -35,7 +35,7 @@ const Dashboard = () => {
         <h2 style={{ color: '#d32f2f', marginBottom: '20px' }}>Authentication Required</h2>
         <p style={{ marginBottom: '20px' }}>You must log in to view the dashboard.</p>
         <a href="/login" style={{
-          background: '#800000',
+          background: '#0F6B4F',
           color: 'white',
           padding: '10px 20px',
           textDecoration: 'none',
@@ -80,14 +80,14 @@ const Dashboard = () => {
       {userName && (
         <h2
           style={{
-            background: "#e3f2fd",
+            background: "#EDF6F2",
             padding: "18px 0",
             borderRadius: 10,
             textAlign: "center",
             fontWeight: 700,
             fontSize: 28,
             marginBottom: 18,
-            color: "#1976d2",
+            color: "#0F6B4F",
             letterSpacing: 1
           }}
         >
@@ -107,7 +107,7 @@ const Dashboard = () => {
           {/* Table Banking Admin Link */}
           {data.groupType === 'table_banking' && (
             <Link to="/table-banking-admin">
-              <button type="button" style={{ background: '#667eea' }}>Table Banking Admin</button>
+              <button type="button" style={{ background: '#0F6B4F' }}>Table Banking Admin</button>
             </Link>
           )}
         </div>
@@ -118,7 +118,7 @@ const Dashboard = () => {
         <div style={{ marginBottom: '20px' }}>
           <Link to="/table-banking-member">
             <button type="button" style={{ 
-              background: '#764ba2', 
+              background: '#0B5A42', 
               color: 'white', 
               border: 'none',
               padding: '10px 20px',
@@ -171,7 +171,7 @@ const Dashboard = () => {
             </div>
           </div>
           <div style={{
-            background: '#f0f4ff',
+            background: '#EDF6F2',
             borderRadius: 10,
             padding: 16,
             minWidth: 150,
@@ -194,7 +194,7 @@ const Dashboard = () => {
           to="/my-profile"
           style={{
             display: "inline-block",
-            background: "#1976d2",
+            background: "#0F6B4F",
             color: "#fff",
             padding: "10px 22px",
             borderRadius: "8px",
@@ -209,7 +209,7 @@ const Dashboard = () => {
           to="/loans"
           style={{
             display: "inline-block",
-            background: "#388e3c",
+            background: "#0F6B4F",
             color: "#fff",
             padding: "10px 22px",
             borderRadius: "8px",

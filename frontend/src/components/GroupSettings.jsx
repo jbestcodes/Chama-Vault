@@ -112,13 +112,13 @@ const GroupSettings = () => {
 
     return (
         <div style={{
-            background: '#f8f9fa',
+            background: '#F7F8F6',
             padding: '20px',
             borderRadius: '8px',
             marginBottom: '20px',
             border: '1px solid #ddd'
         }}>
-            <h3 style={{ margin: '0 0 16px 0', color: '#2e7d32' }}>⚙️ Group Financial Settings</h3>
+            <h3 style={{ margin: '0 0 16px 0', color: '#0F6B4F' }}>⚙️ Group Financial Settings</h3>
             
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'end' }}>
                 <div>
@@ -126,7 +126,7 @@ const GroupSettings = () => {
                         display: 'block',
                         fontSize: '14px',
                         fontWeight: '600',
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
                         🏧 Group Account Type
@@ -156,7 +156,7 @@ const GroupSettings = () => {
                         display: 'block',
                         fontSize: '14px',
                         fontWeight: '600',
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
                         🆔 Group Account Number
@@ -180,7 +180,7 @@ const GroupSettings = () => {
                         display: 'block', 
                         fontSize: '14px', 
                         fontWeight: '600', 
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
                         💰 Interest Rate (%)
@@ -207,7 +207,7 @@ const GroupSettings = () => {
                         display: 'block', 
                         fontSize: '14px', 
                         fontWeight: '600', 
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
                         🏦 Min. Savings for Loans (KSh)
@@ -230,17 +230,17 @@ const GroupSettings = () => {
 
                 <div style={{ width: '100%', borderTop: '2px solid #ddd', margin: '16px 0' }}></div>
 
-                <h4 style={{ width: '100%', margin: '0 0 12px 0', color: '#1976d2' }}>📅 Contribution Schedule</h4>
+                <h4 style={{ width: '100%', margin: '0 0 12px 0', color: '#0F6B4F' }}>📅 Contribution Schedule</h4>
 
                 <div>
                     <label style={{ 
                         display: 'block', 
                         fontSize: '14px', 
                         fontWeight: '600', 
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
-                        💵 Contribution Amount (KSh) <span style={{ color: '#999', fontWeight: 'normal' }}>(optional)</span>
+                        💵 Contribution Amount (KSh) <span style={{ color: '#5F6F68', fontWeight: 'normal' }}>(optional)</span>
                     </label>
                     <input
                         type="number"
@@ -270,7 +270,7 @@ const GroupSettings = () => {
                         display: 'block', 
                         fontSize: '14px', 
                         fontWeight: '600', 
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
                         🔄 Frequency
@@ -304,7 +304,7 @@ const GroupSettings = () => {
                         display: 'block', 
                         fontSize: '14px', 
                         fontWeight: '600', 
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
                         📆 {settings.contribution_settings?.frequency === 'weekly' ? 'Day of Week' : 'Day of Month'}
@@ -350,7 +350,7 @@ const GroupSettings = () => {
                         display: 'block', 
                         fontSize: '14px', 
                         fontWeight: '600', 
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
                         ⏰ Remind Days Before
@@ -382,7 +382,7 @@ const GroupSettings = () => {
                         display: 'block', 
                         fontSize: '14px', 
                         fontWeight: '600', 
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
                         ⚠️ Penalty Amount (KSh)
@@ -414,7 +414,7 @@ const GroupSettings = () => {
                         display: 'block', 
                         fontSize: '14px', 
                         fontWeight: '600', 
-                        color: '#333',
+                        color: '#1B2A24',
                         marginBottom: '4px'
                     }}>
                         🕐 Grace Period (Days)
@@ -445,7 +445,7 @@ const GroupSettings = () => {
                     type="submit"
                     disabled={loading}
                     style={{
-                        background: loading ? '#ccc' : '#1976d2',
+                        background: loading ? '#ccc' : '#0F6B4F',
                         color: 'white',
                         padding: '8px 18px',
                         borderRadius: '4px',
@@ -462,7 +462,7 @@ const GroupSettings = () => {
             <div style={{ 
                 marginTop: '12px',
                 fontSize: '12px',
-                color: '#666',
+                color: '#4A5A53',
                 background: '#f0f0f0',
                 padding: '8px',
                 borderRadius: '4px'

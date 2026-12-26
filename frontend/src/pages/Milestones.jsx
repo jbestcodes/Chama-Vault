@@ -290,15 +290,15 @@ function Milestones() {
                 }}
                 className="milestone-box-grid"
               >
-                <div style={{ background: "#e3f2fd", borderRadius: 8, padding: 8, textAlign: "center" }}>
+                <div style={{ background: "#EDF6F2", borderRadius: 8, padding: 8, textAlign: "center" }}>
                   <div style={{ fontSize: 20, marginBottom: 2 }}>🎯</div>
-                  <div style={{ fontSize: 13, color: "#1976d2" }}>Target</div>
-                  <div style={{ fontWeight: 700, color: "#1976d2" }}>Ksh {m.target_amount}</div>
+                  <div style={{ fontSize: 13, color: "#0F6B4F" }}>Target</div>
+                  <div style={{ fontWeight: 700, color: "#0F6B4F" }}>Ksh {m.target_amount}</div>
                 </div>
                 <div style={{ background: "#e8f5e9", borderRadius: 8, padding: 8, textAlign: "center" }}>
                   <div style={{ fontSize: 20, marginBottom: 2 }}>🪙</div>
-                  <div style={{ fontSize: 13, color: "#388e3c" }}>Saved</div>
-                  <div style={{ fontWeight: 700, color: "#388e3c" }}>Ksh {m.amount_saved}</div>
+                  <div style={{ fontSize: 13, color: "#0F6B4F" }}>Saved</div>
+                  <div style={{ fontWeight: 700, color: "#0F6B4F" }}>Ksh {m.amount_saved}</div>
                 </div>
                 <div style={{ background: "#fffde7", borderRadius: 8, padding: 8, textAlign: "center" }}>
                   <div style={{ fontSize: 20, marginBottom: 2 }}>⏰</div>
@@ -309,7 +309,7 @@ function Milestones() {
               {/* Progress bar below the grid */}
               <MilestoneProgress currentSavings={m.amount_saved} target={m.target_amount} />
               <div style={{ marginTop: 8 }}>
-                <span style={{ fontSize: 13, color: "#888" }}>Progress: {Math.round(m.progress)}%</span>
+                <span style={{ fontSize: 13, color: "#5F6F68" }}>Progress: {Math.round(m.progress)}%</span>
               </div>
               <div style={{ marginTop: 8 }}>
                 <button
@@ -329,7 +329,7 @@ function Milestones() {
               <div style={{ width: 300, background: "#eee", borderRadius: 8, overflow: "hidden", marginTop: 16 }}>
                 <div style={{
                   width: `${m.progress}%`,
-                  background: "#4caf50",
+                  background: "#1A7D5D",
                   color: "#fff",
                   padding: "8px 0",
                   textAlign: "center",
@@ -340,7 +340,7 @@ function Milestones() {
                 <div style={{
                   width: `${100 - m.progress}%`,
                   background: "#fff",
-                  color: "#333",
+                  color: "#1B2A24",
                   padding: "8px 0",
                   textAlign: "center",
                   fontWeight: "bold"

@@ -5,7 +5,20 @@ import InstallPWA from './components/InstallPWA';
 import Breadcrumbs from './components/Breadcrumbs';
 import useAutoLogout from './hooks/useAutoLogout';
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useParams, Navigate } from 'react-router-dom';
+
+// Admin pages: members are sent to their dashboard (the server enforces this too)
+function AdminOnly({ children }) {
+  const role = (localStorage.getItem('role') || '').toLowerCase();
+  if (!localStorage.getItem('token')) return <Navigate to="/login" replace />;
+  return role === 'admin' ? children : <Navigate to="/dashboard" replace />;
+}
+
+// Short invite links: /join/CODE opens sign-up with the invite filled in
+function JoinInvite() {
+  const { code } = useParams();
+  return <Navigate to={`/register?inviteCode=${encodeURIComponent(code || '')}`} replace />;
+}
 import './App.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
@@ -76,9 +89,10 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/join/:code" element={<JoinInvite />} />
           <Route path="/request-password-reset" element={<RequestPasswordReset />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/admin-panel" element={<SavingsAdmin />} />
+          <Route path="/admin-panel" element={<AdminOnly><SavingsAdmin /></AdminOnly>} />
           <Route path="/why-us" element={<WhyUs />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/terms" element={<TermsAndConditions />} />
@@ -106,7 +120,7 @@ function App() {
               width: '56px',
               height: '56px',
               borderRadius: '50%',
-              backgroundColor: '#1976d2',
+              backgroundColor: '#0F6B4F',
               color: 'white',
               border: 'none',
               fontSize: '24px',
@@ -119,11 +133,11 @@ function App() {
               transition: 'all 0.3s ease'
             }}
             onMouseEnter={(e) => {
-              e.target.style.backgroundColor = '#1565c0';
+              e.target.style.backgroundColor = '#0B5A42';
               e.target.style.transform = 'scale(1.1)';
             }}
             onMouseLeave={(e) => {
-              e.target.style.backgroundColor = '#1976d2';
+              e.target.style.backgroundColor = '#0F6B4F';
               e.target.style.transform = 'scale(1)';
             }}
           >
@@ -142,26 +156,26 @@ function App() {
           {/*responsive flex container
           on small screens, stack vertically, on medium screens align horizintally*/}
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-left">
-            <div style={{ color: "#1976d2" }}
+            <div style={{ color: "#0F6B4F" }}
             className="text-sm font-semibold">
               &copy; 2026 Jaza Nyumba. Secure savings made simple.
           </div>
           <div className="flex justify-centre gap-4 text-sm">
-            <a href="/terms" style={{ color: "#1976d2"}}>Terms & Conditions</a>
-            <a href="/privacy" style={{ color: "#1976d2"}}>Privacy Policy</a>
+            <a href="/terms" style={{ color: "#0F6B4F"}}>Terms & Conditions</a>
+            <a href="/privacy" style={{ color: "#0F6B4F"}}>Privacy Policy</a>
             {!localStorage.getItem('token') && (
               <>
-                <a href="/login" style={{ color: "#1976d2"}}>Login</a>
-                <a href="/register" style={{ color: "#1976d2"}}>Sign Up</a>
+                <a href="/login" style={{ color: "#0F6B4F"}}>Login</a>
+                <a href="/register" style={{ color: "#0F6B4F"}}>Sign Up</a>
               </>
             )}
           </div>
-          <div style={{ color: "#1976d2" }} className="text-sm">
+          <div style={{ color: "#0F6B4F" }} className="text-sm">
             Built with ❤️ by{' '}
             <a href="https://jbestcodes.github.io/Portfolio-website/"
             target="_blank"
             rel="noopener noreferrer"
-            style={{ color: "#1976d2", textDecoration: "underline" }}
+            style={{ color: "#0F6B4F", textDecoration: "underline" }}
             >Julie</a>
           </div>
         </div>

@@ -50,7 +50,7 @@ function TermsAndConditions() {
         </li>
         <li>
           <strong>Contact Us</strong><br />
-          For questions or concerns, please <a href="/contact" style={{ color: "#1976d2" }}>contact us here</a>.
+          For questions or concerns, please <a href="/contact" style={{ color: "#0F6B4F" }}>contact us here</a>.
         </li>
       </ol>
     </div>

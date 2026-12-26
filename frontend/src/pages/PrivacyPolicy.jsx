@@ -28,7 +28,7 @@ function PrivacyPolicy() {
           <strong>Changes:</strong> We may update this policy. Continued use of our services means you accept the changes.
         </li>
         <li>
-          <strong>Contact:</strong> For privacy questions, please <a href="/contact" style={{ color: "#1976d2" }}>contact us here</a>.
+          <strong>Contact:</strong> For privacy questions, please <a href="/contact" style={{ color: "#0F6B4F" }}>contact us here</a>.
         </li>
       </ul>
     </div>

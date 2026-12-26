@@ -27,7 +27,7 @@ const TableBankingMember = () => {
 
     const getPerformanceColor = (performance) => {
         switch (performance?.rating) {
-            case 'excellent': return '#4caf50';
+            case 'excellent': return '#1A7D5D';
             case 'good': return '#ff9800';
             case 'poor': return '#f44336';
             default: return '#757575';
@@ -50,9 +50,9 @@ const TableBankingMember = () => {
 
     const getStatusColor = (status) => {
         switch (status) {
-            case 'paid': return '#4caf50';
+            case 'paid': return '#1A7D5D';
             case 'late': return '#ff9800';
-            case 'pending': return '#2196f3';
+            case 'pending': return '#0F6B4F';
             case 'partially_paid': return '#ff5722';
             default: return '#757575';
         }
@@ -87,7 +87,7 @@ const TableBankingMember = () => {
         <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
             {/* Header */}
             <div style={{ 
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                 color: 'white',
                 padding: '30px',
                 borderRadius: '15px',
@@ -107,8 +107,8 @@ const TableBankingMember = () => {
                     textAlign: 'center',
                     marginBottom: '30px'
                 }}>
-                    <h3 style={{ margin: '0 0 15px 0', color: '#333' }}>No Active Cycle</h3>
-                    <p style={{ color: '#666', margin: 0 }}>
+                    <h3 style={{ margin: '0 0 15px 0', color: '#1B2A24' }}>No Active Cycle</h3>
+                    <p style={{ color: '#4A5A53', margin: 0 }}>
                         Wait for your admin to start a new table banking cycle.
                     </p>
                 </div>
@@ -123,34 +123,34 @@ const TableBankingMember = () => {
                         marginBottom: '30px',
                         boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                     }}>
-                        <h2 style={{ margin: '0 0 20px 0', color: '#333' }}>Current Cycle #{currentCycle.cycle_number}</h2>
+                        <h2 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Current Cycle #{currentCycle.cycle_number}</h2>
                         
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '15px', marginBottom: '25px' }}>
-                            <div style={{ textAlign: 'center', padding: '15px', background: '#f8f9fa', borderRadius: '10px' }}>
-                                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#667eea' }}>
+                            <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
+                                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
                                     KSh {currentCycle.contribution_amount?.toLocaleString()}
                                 </div>
-                                <div style={{ color: '#666', fontSize: '14px' }}>Contribution Amount</div>
+                                <div style={{ color: '#4A5A53', fontSize: '14px' }}>Contribution Amount</div>
                             </div>
-                            <div style={{ textAlign: 'center', padding: '15px', background: '#f8f9fa', borderRadius: '10px' }}>
-                                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#667eea' }}>
+                            <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
+                                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
                                     {currentCycle.frequency}
                                 </div>
-                                <div style={{ color: '#666', fontSize: '14px' }}>Frequency</div>
+                                <div style={{ color: '#4A5A53', fontSize: '14px' }}>Frequency</div>
                             </div>
                             {memberOrder && (
-                                <div style={{ textAlign: 'center', padding: '15px', background: '#f8f9fa', borderRadius: '10px' }}>
-                                    <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#667eea' }}>
+                                <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
+                                    <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
                                         #{memberOrder.position}
                                     </div>
-                                    <div style={{ color: '#666', fontSize: '14px' }}>Your Turn</div>
+                                    <div style={{ color: '#4A5A53', fontSize: '14px' }}>Your Turn</div>
                                 </div>
                             )}
                         </div>
 
                         {memberOrder && (
                             <div style={{ 
-                                background: memberOrder.position === currentCycle.current_recipient_position ? '#fff3cd' : '#f8f9fa',
+                                background: memberOrder.position === currentCycle.current_recipient_position ? '#fff3cd' : '#F7F8F6',
                                 border: memberOrder.position === currentCycle.current_recipient_position ? '2px solid #ffc107' : '1px solid #e1e5e9',
                                 borderRadius: '10px',
                                 padding: '20px',
@@ -165,15 +165,15 @@ const TableBankingMember = () => {
                                     </div>
                                 ) : memberOrder.position < currentCycle.current_recipient_position ? (
                                     <div>
-                                        <h3 style={{ margin: '0 0 10px 0', color: '#4caf50' }}>✅ You've Received</h3>
-                                        <p style={{ margin: 0, color: '#4caf50' }}>
+                                        <h3 style={{ margin: '0 0 10px 0', color: '#1A7D5D' }}>✅ You've Received</h3>
+                                        <p style={{ margin: 0, color: '#1A7D5D' }}>
                                             You received KSh {memberOrder.amount_received?.toLocaleString() || 'N/A'}
                                         </p>
                                     </div>
                                 ) : (
                                     <div>
-                                        <h3 style={{ margin: '0 0 10px 0', color: '#666' }}>⏳ Your Turn is Coming</h3>
-                                        <p style={{ margin: 0, color: '#666' }}>
+                                        <h3 style={{ margin: '0 0 10px 0', color: '#4A5A53' }}>⏳ Your Turn is Coming</h3>
+                                        <p style={{ margin: 0, color: '#4A5A53' }}>
                                             You're #{memberOrder.position - currentCycle.current_recipient_position} in line
                                         </p>
                                     </div>
@@ -191,14 +191,14 @@ const TableBankingMember = () => {
                         marginBottom: '30px',
                         boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                     }}>
-                        <h3 style={{ margin: '0 0 20px 0', color: '#333' }}>Your Payment Performance</h3>
+                        <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Your Payment Performance</h3>
                         
                         <div style={{
                             display: 'flex',
                             alignItems: 'center',
                             gap: '15px',
                             padding: '20px',
-                            background: '#f8f9fa',
+                            background: '#F7F8F6',
                             borderRadius: '10px'
                         }}>
                             <div style={{
@@ -224,7 +224,7 @@ const TableBankingMember = () => {
                                     {getPerformanceText(performance)}
                                 </div>
                                 {performance?.total > 0 && (
-                                    <div style={{ fontSize: '14px', color: '#666' }}>
+                                    <div style={{ fontSize: '14px', color: '#4A5A53' }}>
                                         {performance.onTimePayments} on-time payments out of {performance.total} total
                                     </div>
                                 )}
@@ -244,7 +244,7 @@ const TableBankingMember = () => {
                     marginBottom: '30px',
                     boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                 }}>
-                    <h3 style={{ margin: '0 0 20px 0', color: '#333' }}>Your Contribution History</h3>
+                    <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Your Contribution History</h3>
                     
                     {contributions.slice(0, 5).map((contribution, index) => (
                         <div key={contribution._id} style={{
@@ -255,15 +255,15 @@ const TableBankingMember = () => {
                             borderBottom: index < contributions.length - 1 ? '1px solid #f0f0f0' : 'none'
                         }}>
                             <div>
-                                <div style={{ fontWeight: '500', color: '#333' }}>
+                                <div style={{ fontWeight: '500', color: '#1B2A24' }}>
                                     KSh {contribution.expected_amount.toLocaleString()} 
                                     {contribution.status !== 'pending' && (
-                                        <span style={{ color: '#666' }}>
+                                        <span style={{ color: '#4A5A53' }}>
                                             {' '}(Paid: KSh {contribution.paid_amount.toLocaleString()})
                                         </span>
                                     )}
                                 </div>
-                                <div style={{ fontSize: '12px', color: '#666' }}>
+                                <div style={{ fontSize: '12px', color: '#4A5A53' }}>
                                     Due: {formatDate(contribution.due_date)}
                                     {contribution.paid_date && (
                                         <span> • Paid: {formatDate(contribution.paid_date)}</span>
@@ -297,7 +297,7 @@ const TableBankingMember = () => {
                     padding: '25px',
                     boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                 }}>
-                    <h3 style={{ margin: '0 0 20px 0', color: '#333' }}>Group Members</h3>
+                    <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Group Members</h3>
                     
                     <div style={{ display: 'grid', gap: '10px' }}>
                         {members.map((member, index) => (
@@ -309,11 +309,11 @@ const TableBankingMember = () => {
                                 borderBottom: index < members.length - 1 ? '1px solid #f0f0f0' : 'none'
                             }}>
                                 <div>
-                                    <div style={{ fontWeight: '500', color: '#333' }}>{member.full_name}</div>
-                                    <div style={{ fontSize: '12px', color: '#666' }}>{member.phone}</div>
+                                    <div style={{ fontWeight: '500', color: '#1B2A24' }}>{member.full_name}</div>
+                                    <div style={{ fontSize: '12px', color: '#4A5A53' }}>{member.phone}</div>
                                 </div>
                                 {currentCycle && memberOrder && (
-                                    <div style={{ fontSize: '12px', color: '#666' }}>
+                                    <div style={{ fontSize: '12px', color: '#4A5A53' }}>
                                         {(() => {
                                             const memberPos = currentCycle.member_order.find(
                                                 order => order.member_id === member._id

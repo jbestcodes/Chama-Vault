@@ -17,7 +17,7 @@ const NotificationSchedule = () => {
     const fetchSchedule = async () => {
         try {
             const token = localStorage.getItem('token');
-            const res = await axios.get(`${apiUrl}/api/members/notification-schedule`, {
+            const res = await axios.get(`${apiUrl}/api/auth/members/notification-schedule`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.data && res.data.notificationSchedule) {
@@ -37,7 +37,7 @@ const NotificationSchedule = () => {
         setSuccess('');
         try {
             const token = localStorage.getItem('token');
-            const res = await axios.put(`${apiUrl}/api/members/notification-schedule`, { notificationSchedule: newSchedule }, {
+            const res = await axios.put(`${apiUrl}/api/auth/members/notification-schedule`, { notificationSchedule: newSchedule }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setSchedule(res.data.notificationSchedule || newSchedule);
