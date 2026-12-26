@@ -48,7 +48,7 @@ router.get('/admin-dashboard', authenticateToken, isAdmin, async (req, res) => {
                 round,
                 expected: thisRound.reduce((t, c) => t + Number(c.expected_amount || 0), 0),
                 collected: thisRound.reduce((t, c) => t + Number(c.paid_amount || 0), 0),
-                paid_count: thisRound.filter(c => c.status === 'paid').length,
+                paid_count: thisRound.filter(c => Number(c.paid_amount || 0) >= Number(c.expected_amount || 0)).length,
                 member_count: thisRound.length,
                 recipient_id: recipient ? recipient.member_id : null
             };
@@ -85,10 +85,61 @@ async function createRoundContributions(cycle, round) {
     await Contribution.insertMany(rows);
 }
 
+// Change who gets which of the remaining turns. Turns already paid out stay as they are;
+// payout dates stay with the turn number.
+router.post('/reorder', authenticateToken, isAdmin, async (req, res) => {
+    try {
+        const { cycleId, order } = req.body;
+        const cycle = await TableBankingCycle.findById(cycleId);
+        if (!cycle || cycle.status !== 'active' || String(cycle.group_id) !== String(req.admin.group_id)) {
+            return res.status(404).json({ error: 'Active cycle not found' });
+        }
+
+        const current = cycle.current_recipient_position;
+        const sorted = [...cycle.member_order].sort((a, b) => a.position - b.position);
+        const done = sorted.filter(o => o.position < current);
+        const remaining = sorted.filter(o => o.position >= current);
+
+        const remainingIds = remaining.map(o => String(o.member_id));
+        const ids = Array.isArray(order) ? order.map(String) : [];
+        if (ids.length !== remainingIds.length || new Set(ids).size !== ids.length || !ids.every(id => remainingIds.includes(id))) {
+            return res.status(400).json({ error: 'The new order must list every member who has not received yet, once' });
+        }
+
+        const newOrder = [
+            ...done.map(o => o.toObject()),
+            ...ids.map((id, i) => {
+                const slot = remaining[i]; // keeps the position and payout date of that turn
+                return {
+                    member_id: id,
+                    position: slot.position,
+                    payout_date: slot.payout_date,
+                    has_received: false,
+                    amount_received: 0
+                };
+            })
+        ];
+
+        // Only save if no payout happened in the meantime
+        const updated = await TableBankingCycle.findOneAndUpdate(
+            { _id: cycle._id, status: 'active', current_recipient_position: current },
+            { $set: { member_order: newOrder } },
+            { new: true }
+        );
+        if (!updated) {
+            return res.status(409).json({ error: 'A payout happened while you were editing. Reload and try again.' });
+        }
+        res.json({ message: 'Order saved', cycle: updated });
+    } catch (error) {
+        console.error('Reorder error:', error);
+        res.status(500).json({ error: 'Failed to change the order' });
+    }
+});
+
 // Start new cycle
 router.post('/start-cycle', authenticateToken, isAdmin, async (req, res) => {
     try {
-        const { contributionAmount, frequency, startDate } = req.body;
+        const { contributionAmount, frequency, startDate, orderMode, memberOrder: chosenOrder } = req.body;
         const amount = Number(contributionAmount);
 
         if (!(amount > 0)) {
@@ -111,14 +162,25 @@ router.post('/start-cycle', authenticateToken, isAdmin, async (req, res) => {
             return res.status(400).json({ error: 'An active cycle already exists' });
         }
 
-        // Approved members in a random order (Fisher-Yates shuffle)
-        const approved = await Member.find({ group_id: group._id, status: 'approved' });
+        let approved = await Member.find({ group_id: group._id, status: 'approved' });
         if (approved.length < 2) {
             return res.status(400).json({ error: 'You need at least 2 approved members to start a rotation' });
         }
-        for (let i = approved.length - 1; i > 0; i--) {
-            const j = crypto.randomInt(i + 1);
-            [approved[i], approved[j]] = [approved[j], approved[i]];
+
+        if (orderMode === 'manual') {
+            // The admin's order must list every approved member exactly once
+            const byId = new Map(approved.map(m => [String(m._id), m]));
+            const ids = Array.isArray(chosenOrder) ? chosenOrder.map(String) : [];
+            if (ids.length !== approved.length || new Set(ids).size !== ids.length || !ids.every(id => byId.has(id))) {
+                return res.status(400).json({ error: 'The order must list every approved member once' });
+            }
+            approved = ids.map(id => byId.get(id));
+        } else {
+            // Random order (Fisher-Yates shuffle)
+            for (let i = approved.length - 1; i > 0; i--) {
+                const j = crypto.randomInt(i + 1);
+                [approved[i], approved[j]] = [approved[j], approved[i]];
+            }
         }
 
         const memberOrder = approved.map((m, index) => ({
@@ -181,19 +243,21 @@ router.post('/record-contribution', authenticateToken, isAdmin, async (req, res)
         if (!contribution) {
             return res.status(404).json({ error: 'Contribution record not found' });
         }
-        if (contribution.status === 'paid') {
+        if (Number(contribution.paid_amount || 0) >= Number(contribution.expected_amount || 0)) {
             return res.status(400).json({ error: 'This member has already paid in full for this turn' });
         }
 
         contribution.paid_amount = Number(contribution.paid_amount || 0) + Number(amount);
         contribution.paid_date = new Date();
-        contribution.status = contribution.paid_amount >= contribution.expected_amount ? 'paid' : 'partially_paid';
+        // status (paid, late or partially_paid) and the timing rating are set by the model
         if (notes) contribution.notes = notes;
         contribution.recorded_by = admin._id;
         await contribution.save();
 
         res.json({
-            message: contribution.status === 'paid' ? 'Payment recorded: paid in full' : `Payment recorded: KSh ${(contribution.expected_amount - contribution.paid_amount).toLocaleString()} still due`,
+            message: contribution.paid_amount >= contribution.expected_amount
+                ? (contribution.days_late > 0 ? `Payment recorded: paid in full, ${contribution.days_late} day(s) late` : 'Payment recorded: paid in full')
+                : `Payment recorded: KSh ${(contribution.expected_amount - contribution.paid_amount).toLocaleString()} still due`,
             contribution
         });
 
@@ -446,7 +510,7 @@ router.get('/member-timing-performance/:memberId', authenticateToken, async (req
             success: true,
             member: {
                 _id: targetMember._id,
-                name: `${targetMember.first_name} ${targetMember.last_name}`
+                name: targetMember.full_name
             },
             performance
         });

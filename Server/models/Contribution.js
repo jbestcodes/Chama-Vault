@@ -46,10 +46,18 @@ const contributionSchema = new mongoose.Schema({
 contributionSchema.pre('save', function(next) {
     this.updated_at = Date.now();
     
-    // Calculate days late if payment is made
+    // Days late: paying any time on the due day counts as on time
     if (this.paid_date && this.due_date) {
         const timeDiff = this.paid_date.getTime() - this.due_date.getTime();
-        this.days_late = Math.max(0, Math.ceil(timeDiff / (1000 * 3600 * 24)));
+        this.days_late = Math.max(0, Math.floor(timeDiff / (1000 * 3600 * 24)));
+    }
+
+    // Once paid in full, rate the timing automatically from the dates.
+    // An admin's own rating (rated_by set) is never overwritten.
+    if (this.paid_date && this.due_date && this.paid_amount >= this.expected_amount && !this.rated_by) {
+        if (this.days_late > 0) this.timing_rating = 'late';
+        else if (this.paid_date.getTime() < this.due_date.getTime()) this.timing_rating = 'early';
+        else this.timing_rating = 'on_time';
     }
     
     // Update status based on payment

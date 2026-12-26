@@ -40,8 +40,38 @@ const TableBankingAdmin = () => {
         contributionAmount: '',
         frequency: 'monthly',
         startDate: '',
-        memberOrder: []
+        orderMode: 'random', // 'random' or 'manual'
+        memberOrder: []      // member ids in turn order, when manual
     });
+    // Changing the order of the turns still to come
+    const [editingOrder, setEditingOrder] = useState(null); // array of member ids, or null
+
+    // Move an item one place up (-1) or down (+1)
+    const moveItem = (list, index, dir) => {
+        const next = [...list];
+        const j = index + dir;
+        if (j < 0 || j >= next.length) return next;
+        [next[index], next[j]] = [next[j], next[index]];
+        return next;
+    };
+    const arrowStyle = { background: 'white', color: '#0F6B4F', border: '1px solid #0F6B4F', borderRadius: 4, padding: '2px 10px', fontWeight: 600 };
+    const nameOf = (id) => members.find(m => String(m._id) === String(id))?.full_name || 'Member';
+
+    const saveOrder = async () => {
+        setActionMsg('');
+        setActionError('');
+        try {
+            const token = localStorage.getItem('token');
+            const res = await axios.post(`${apiUrl}/api/table-banking/reorder`, { cycleId: currentCycle._id, order: editingOrder }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setActionMsg(res.data.message);
+            setEditingOrder(null);
+            fetchTableBankingData();
+        } catch (error) {
+            setActionError(error.response?.data?.error || 'Could not save the order.');
+        }
+    };
 
     useEffect(() => {
         fetchTableBankingData();
@@ -278,9 +308,44 @@ const TableBankingAdmin = () => {
                     </div>
 
                     {/* Member Rotation Order */}
-                    <h3 style={{ margin: '25px 0 15px 0', color: '#1B2A24' }}>Member Rotation Order</h3>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '25px 0 15px 0', gap: 10, flexWrap: 'wrap' }}>
+                        <h3 style={{ margin: 0, color: '#1B2A24' }}>Member Rotation Order</h3>
+                        {!editingOrder && (
+                            <button
+                                type="button"
+                                onClick={() => setEditingOrder(
+                                    [...currentCycle.member_order]
+                                        .sort((a, b) => a.position - b.position)
+                                        .filter(o => o.position >= currentCycle.current_recipient_position)
+                                        .map(o => String(o.member_id))
+                                )}
+                                style={{ background: 'white', border: '1px solid #0F6B4F', color: '#0F6B4F', borderRadius: 6, padding: '6px 12px' }}
+                            >
+                                Change order
+                            </button>
+                        )}
+                    </div>
+                    {editingOrder && (
+                        <div style={{ background: '#EDF6F2', borderRadius: 10, padding: 16, marginBottom: 15 }}>
+                            <p style={{ margin: '0 0 10px 0', color: '#1B2A24' }}>
+                                Turns already paid out stay as they are. Move people up or down for the turns still to come.
+                            </p>
+                            {editingOrder.map((id, i) => (
+                                <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0' }}>
+                                    <span style={{ width: 70, color: '#4A5A53' }}>Turn {currentCycle.current_recipient_position + i}</span>
+                                    <span style={{ flex: 1 }}>{nameOf(id)}</span>
+                                    <button type="button" style={arrowStyle} aria-label={`Move ${nameOf(id)} up`} disabled={i === 0} onClick={() => setEditingOrder(moveItem(editingOrder, i, -1))}>↑</button>
+                                    <button type="button" style={arrowStyle} aria-label={`Move ${nameOf(id)} down`} disabled={i === editingOrder.length - 1} onClick={() => setEditingOrder(moveItem(editingOrder, i, 1))}>↓</button>
+                                </div>
+                            ))}
+                            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                                <button type="button" onClick={saveOrder} style={{ background: '#0F6B4F', color: '#fff', border: 'none', borderRadius: 6, padding: '8px 14px' }}>Save order</button>
+                                <button type="button" onClick={() => setEditingOrder(null)} style={{ background: 'white', color: '#1B2A24', border: '1px solid #ccc', borderRadius: 6, padding: '8px 14px' }}>Cancel</button>
+                            </div>
+                        </div>
+                    )}
                     <div style={{ background: '#F7F8F6', borderRadius: '10px', padding: '20px' }}>
-                        {currentCycle.member_order?.map((memberOrder, index) => {
+                        {[...(currentCycle.member_order || [])].sort((a, b) => a.position - b.position).map((memberOrder, index) => {
                             const member = members.find(m => String(m._id) === String(memberOrder.member_id));
                             if (!member) return null;
 
@@ -359,7 +424,7 @@ const TableBankingAdmin = () => {
                                         <thead>
                                             <tr>
                                                 {['Member', 'Due', 'Paid', 'Status', 'Record payment'].map(h => (
-                                                    <th key={h} style={{ textAlign: 'left', padding: 8, borderBottom: '1px solid #e1e5e9', color: '#4A5A53', fontSize: 13 }}>{h}</th>
+                                                    <th key={h} style={{ textAlign: 'left', padding: 8, color: '#fff', fontSize: 13 }}>{h}</th>
                                                 ))}
                                             </tr>
                                         </thead>
@@ -372,9 +437,9 @@ const TableBankingAdmin = () => {
                                                         <td style={{ padding: 8 }}>{c.member_id?.full_name || 'Member'}</td>
                                                         <td style={{ padding: 8 }}>{ksh(c.expected_amount)}</td>
                                                         <td style={{ padding: 8 }}>{ksh(c.paid_amount)}</td>
-                                                        <td style={{ padding: 8 }}>{c.status === 'paid' ? 'Paid' : c.status === 'partially_paid' ? 'Part paid' : 'Not paid'}</td>
+                                                        <td style={{ padding: 8 }}>{c.status === 'paid' ? 'Paid' : c.status === 'late' ? `Paid ${c.days_late} day${c.days_late === 1 ? '' : 's'} late` : c.status === 'partially_paid' ? 'Part paid' : 'Not paid'}</td>
                                                         <td style={{ padding: 8 }}>
-                                                            {c.status === 'paid' ? '—' : (
+                                                            {remaining <= 0 ? '—' : (
                                                                 <span style={{ display: 'flex', gap: 6 }}>
                                                                     <input
                                                                         type="number"
@@ -438,7 +503,10 @@ const TableBankingAdmin = () => {
                     <h3 style={{ margin: '0 0 15px 0', color: '#1B2A24' }}>No Active Cycle</h3>
                     <p style={{ color: '#4A5A53', marginBottom: '20px' }}>Start a new merry-go-round cycle to begin collecting contributions.</p>
                     <button 
-                        onClick={() => setShowSetupModal(true)}
+                        onClick={() => {
+                            setNewCycleData(d => ({ ...d, memberOrder: members.map(m => String(m._id)) }));
+                            setShowSetupModal(true);
+                        }}
                         style={{
                             background: '#0F6B4F',
                             color: 'white',
@@ -494,7 +562,7 @@ const TableBankingAdmin = () => {
                             }}>
                                 {member.performance?.rating || 'New'}
                             </span>
-                            {member.performance?.percentage && (
+                            {member.performance?.total > 0 && (
                                 <div style={{ fontSize: '12px', color: '#4A5A53' }}>
                                     {member.performance.percentage.toFixed(0)}% on-time
                                 </div>
@@ -572,7 +640,7 @@ const TableBankingAdmin = () => {
                     
                     <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
                         {contributions.slice(0, 10).map((contribution, index) => {
-                            const member = members.find(m => m._id === contribution.member_id);
+                            const member = contribution.member_id?.full_name ? contribution.member_id : members.find(m => String(m._id) === String(contribution.member_id));
                             const getRatingColor = (rating) => {
                                 switch(rating) {
                                     case 'early': return '#1A7D5D';
@@ -839,6 +907,42 @@ const TableBankingAdmin = () => {
                             />
                         </div>
 
+                        <fieldset style={{ marginBottom: '25px', border: 'none', padding: 0 }}>
+                            <legend style={{ marginBottom: '8px', fontWeight: '500' }}>Who receives first?</legend>
+                            <label style={{ display: 'block', marginBottom: 6 }}>
+                                <input
+                                    type="radio"
+                                    name="orderMode"
+                                    checked={newCycleData.orderMode === 'random'}
+                                    onChange={() => setNewCycleData({ ...newCycleData, orderMode: 'random' })}
+                                />{' '}
+                                Let the app pick a random order
+                            </label>
+                            <label style={{ display: 'block' }}>
+                                <input
+                                    type="radio"
+                                    name="orderMode"
+                                    checked={newCycleData.orderMode === 'manual'}
+                                    onChange={() => setNewCycleData({ ...newCycleData, orderMode: 'manual' })}
+                                />{' '}
+                                I'll set the order
+                            </label>
+                            {newCycleData.orderMode === 'manual' && (
+                                <div style={{ marginTop: 10, background: '#F7F8F6', borderRadius: 8, padding: 10 }}>
+                                    {newCycleData.memberOrder.map((id, i) => (
+                                        <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
+                                            <span style={{ width: 24, color: '#4A5A53' }}>{i + 1}.</span>
+                                            <span style={{ flex: 1 }}>{nameOf(id)}</span>
+                                            <button type="button" style={arrowStyle} aria-label={`Move ${nameOf(id)} up`} disabled={i === 0}
+                                                onClick={() => setNewCycleData({ ...newCycleData, memberOrder: moveItem(newCycleData.memberOrder, i, -1) })}>↑</button>
+                                            <button type="button" style={arrowStyle} aria-label={`Move ${nameOf(id)} down`} disabled={i === newCycleData.memberOrder.length - 1}
+                                                onClick={() => setNewCycleData({ ...newCycleData, memberOrder: moveItem(newCycleData.memberOrder, i, 1) })}>↓</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </fieldset>
+
                         <div style={{ display: 'flex', gap: '12px' }}>
                             <button
                                 onClick={() => setShowSetupModal(false)}
@@ -847,6 +951,7 @@ const TableBankingAdmin = () => {
                                     padding: '12px',
                                     border: '1px solid #e1e5e9',
                                     background: 'white',
+                                    color: '#1B2A24',
                                     borderRadius: '8px',
                                     cursor: 'pointer'
                                 }}

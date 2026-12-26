@@ -409,3 +409,51 @@ test('statement: loans received, repayments and balance use the real loan fields
     assert.equal(st.summary.active_loans, 1);
     assert.equal(st.summary.overdue_loans, 1);
 });
+
+test('merry-go-round: admin can set or change the order; payments are marked on time or late automatically', async () => {
+    const Contribution = require('../models/Contribution');
+    const TableBankingCycle = require('../models/TableBankingCycle');
+    const group = await Group.create({ group_name: 'order chama', group_type: 'table_banking' });
+    const mk = (o) => Member.create({ password: 'x', status: 'approved', group_id: group._id, ...o });
+    const admin = await mk({ full_name: 'Ord Admin', phone: '254733000001', role: 'admin', is_admin: true });
+    const a = await mk({ full_name: 'Ord A', phone: '254733000002' });
+    const b = await mk({ full_name: 'Ord B', phone: '254733000003' });
+    const ids = [b, admin, a].map(m => String(m._id));
+    const past = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10); // turn 1 was due 10 days ago
+
+    // A manual order must list every approved member once
+    await request(app).post('/api/table-banking/start-cycle').set(auth(admin))
+        .send({ contributionAmount: 100, frequency: 'weekly', startDate: past, orderMode: 'manual', memberOrder: [ids[0], ids[0], ids[2]] }).expect(400);
+    const start = await request(app).post('/api/table-banking/start-cycle').set(auth(admin))
+        .send({ contributionAmount: 100, frequency: 'weekly', startDate: past, orderMode: 'manual', memberOrder: ids }).expect(200);
+    const cycleId = start.body.cycle._id;
+    assert.deepEqual(start.body.cycle.member_order.map(o => String(o.member_id)), ids);
+
+    // Paying after the due date is marked late; a late full payment can't be recorded again
+    const late = await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: a._id, amount: 100, cycleId }).expect(200);
+    assert.equal(late.body.contribution.status, 'late');
+    assert.equal(late.body.contribution.timing_rating, 'late');
+    assert.ok(late.body.contribution.days_late >= 9);
+    await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: a._id, amount: 100, cycleId }).expect(400);
+    const dash = await request(app).get('/api/table-banking/admin-dashboard').set(auth(admin)).expect(200);
+    assert.equal(dash.body.roundSummary.paid_count, 1, 'a late full payment still counts as paid');
+
+    // An admin's own rating is kept
+    const row = await Contribution.findOne({ cycle_id: cycleId, member_id: a._id, round: 1 });
+    await request(app).post(`/api/table-banking/contributions/${row._id}/rate-timing`).set(auth(admin)).send({ timing_rating: 'on_time', rating_notes: 'M-Pesa was down' }).expect(200);
+    row.notes = 'touched'; await row.save();
+    assert.equal((await Contribution.findById(row._id)).timing_rating, 'on_time');
+
+    // Pay out turn 1 (B), then swap the remaining turns
+    await request(app).post('/api/table-banking/progress-cycle').set(auth(admin)).send({ cycleId }).expect(200);
+    // Turn 1 is done, so B can't be moved
+    await request(app).post('/api/table-banking/reorder').set(auth(admin)).send({ cycleId, order: [ids[0], ids[2]] }).expect(400);
+    await request(app).post('/api/table-banking/reorder').set(auth(db.adminA)).send({ cycleId, order: [ids[2], ids[1]] }).expect(404);
+    await request(app).post('/api/table-banking/reorder').set(auth(a)).send({ cycleId, order: [ids[2], ids[1]] }).expect(403);
+    await request(app).post('/api/table-banking/reorder').set(auth(admin)).send({ cycleId, order: [ids[2], ids[1]] }).expect(200);
+
+    const c = await TableBankingCycle.findById(cycleId).lean();
+    const byPos = Object.fromEntries(c.member_order.map(o => [o.position, String(o.member_id)]));
+    assert.deepEqual([byPos[1], byPos[2], byPos[3]], [ids[0], ids[2], ids[1]]);
+    assert.equal(c.member_order.find(o => o.position === 1).has_received, true, 'paid-out turn untouched');
+});
