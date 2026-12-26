@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import {
   Compass, PiggyBank, RefreshCw, HandCoins, ShieldCheck, Bell, Lightbulb, UserPlus, LogIn, LayoutDashboard, LifeBuoy,
 } from "lucide-react";
-import { Page, PageHeader, Card } from "../components/ui";
+import { Page, Card } from "../components/ui";
+import rolesArt from "../media/guide-roles.svg";
 
 const sections = {
   'getting-started': {
@@ -171,10 +172,22 @@ function UserGuide() {
 
   return (
     <Page>
-      <PageHeader
-        title="User guide"
-        intro="How Jaza Nyumba works for members and admins: savings, the merry-go-round, loans and notifications."
-      />
+      <header className="ui-hero">
+        <div>
+          <h1>User guide</h1>
+          <p>
+            The admin records the money: savings, loans and merry-go-round payments. Members check their own
+            records on their phone. Pick a topic below.
+          </p>
+        </div>
+        <img
+          className="ui-art"
+          src={rolesArt}
+          width="600"
+          height="320"
+          alt="The admin writes a payment in the record book, and a member sees it ticked on their phone."
+        />
+      </header>
 
       <div className="ui-tabs" role="tablist" aria-label="Guide sections">
         {Object.entries(sections).map(([key, section]) => {

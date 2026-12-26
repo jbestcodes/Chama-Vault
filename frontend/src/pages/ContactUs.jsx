@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Send } from "lucide-react";
+import { Send, Inbox, Reply, Bug } from "lucide-react";
 import { Page, PageHeader, Card, Alert, Field } from "../components/ui";
+import contactArt from "../media/contact-help.svg";
 
 function ContactUs() {
   const [form, setForm] = useState({
@@ -74,7 +75,7 @@ function ContactUs() {
   ];
 
   return (
-    <Page narrow>
+    <Page>
       <PageHeader
         title="Contact us"
         intro="Found a bug, missing a feature, or stuck on something? Jaza Nyumba is in early access and your message goes straight to the people building it."
@@ -91,6 +92,7 @@ function ContactUs() {
         </Alert>
       )}
 
+      <div className="ui-split">
       <Card>
         <form onSubmit={handleSubmit}>
           <Field label="Your name" htmlFor="contact-name">
@@ -182,6 +184,34 @@ function ContactUs() {
           </button>
         </form>
       </Card>
+
+      <aside>
+        <img
+          className="ui-art"
+          src={contactArt}
+          width="360"
+          height="300"
+          loading="lazy"
+          alt="A member sends a message from their phone and gets a reply."
+          style={{ maxWidth: 360, margin: "0 auto 20px" }}
+        />
+        <h2 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "0 0 14px" }}>What happens next</h2>
+        <ul className="ui-points">
+          <li>
+            <span className="ui-icon-tile"><Inbox size={19} aria-hidden="true" /></span>
+            <div><strong>We read every message</strong><span>It comes straight to the people building the app.</span></div>
+          </li>
+          <li>
+            <span className="ui-icon-tile"><Reply size={19} aria-hidden="true" /></span>
+            <div><strong>We reply to you</strong><span>On the phone number or email you give.</span></div>
+          </li>
+          <li>
+            <span className="ui-icon-tile"><Bug size={19} aria-hidden="true" /></span>
+            <div><strong>Reporting a bug?</strong><span>Say which page you were on and what you pressed.</span></div>
+          </li>
+        </ul>
+      </aside>
+      </div>
     </Page>
   );
 }

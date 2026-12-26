@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { UserCheck, KeyRound, Info } from "lucide-react";
 import { Page, PageHeader, Card } from "../components/ui";
 
 const section = { marginBottom: 4 };
@@ -11,7 +12,23 @@ function TermsAndConditions() {
   return (
     <Page narrow>
       <PageHeader title="Terms and conditions" />
-      <Card>
+      <Card title="In short">
+        <ul className="ui-points">
+          <li>
+            <span className="ui-icon-tile"><UserCheck size={19} aria-hidden="true" /></span>
+            <div><strong>18 and over</strong><span>You must be at least 18 to create an account.</span></div>
+          </li>
+          <li>
+            <span className="ui-icon-tile"><KeyRound size={19} aria-hidden="true" /></span>
+            <div><strong>Keep your login safe</strong><span>Tell us straight away if someone else gets into your account.</span></div>
+          </li>
+          <li>
+            <span className="ui-icon-tile"><Info size={19} aria-hidden="true" /></span>
+            <div><strong>Provided as it is</strong><span>The app comes without warranties. The full terms below explain the limits.</span></div>
+          </li>
+        </ul>
+      </Card>
+      <Card title="The full terms">
         <ol style={{ paddingLeft: 20, margin: 0, display: "grid", gap: 16, lineHeight: 1.65, color: "var(--ink)" }}>
           <li>
             <strong style={section}>Introduction</strong><br />
