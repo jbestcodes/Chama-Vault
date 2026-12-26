@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { RefreshCw, CircleCheck, Clock, Gift } from 'lucide-react';
-import { Page, PageHeader, Card, Badge, Empty, Loading, money } from '../components/ui';
+import {
+  Page, PageHeader, Card, Badge, Empty, Loading,
+} from '../components/ui';
+import { money } from '../lib/format';
 const apiUrl = import.meta.env.VITE_API_URL;
 
 const TableBankingMember = () => {

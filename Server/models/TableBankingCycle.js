@@ -36,9 +36,8 @@ const tableBankingCycleSchema = new mongoose.Schema({
 });
 
 // Update the updated_at field before saving
-tableBankingCycleSchema.pre('save', function(next) {
-    this.updated_at = Date.now();
-    next();
+tableBankingCycleSchema.pre('save', function() {
+    this.updated_at = Date.now();
 });
 
 // Create indexes for performance

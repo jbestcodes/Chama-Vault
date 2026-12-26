@@ -21,7 +21,7 @@ const Register = () => {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [step, setStep] = useState(1); // 1: registration, 2: email verification
-    const [memberId, setMemberId] = useState('');
+    const [, setMemberId] = useState('');
     const [invite, setInvite] = useState(null); // { code, groupName, inviterName }
     const [inviteError, setInviteError] = useState('');
     const [searchParams] = useSearchParams();
@@ -101,14 +101,14 @@ const Register = () => {
                 verificationCode
             });
 
-            const { status, requiresApproval } = response.data;
+            const { requiresApproval } = response.data;
 
             if (requiresApproval) {
                 setSuccess('Your email is verified. Your group admin still needs to approve you; we will email you when they do.');
             } else {
                 setSuccess('Your email is verified. Taking you to log in...');
             }
-            
+
             // Redirect to login after successful verification
             setTimeout(() => {
                 navigate('/login');

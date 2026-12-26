@@ -624,3 +624,76 @@ test('admin can decline a loan request; repayments carry an id', async () => {
     assert.ok(withReps, 'a loan with repayments');
     assert.ok(withReps.repayments.every(r => r.id === String(r._id)));
 });
+
+test('interest is a group setting: once or per month; the admin records the payout once', async () => {
+    const group = await Group.create({ group_name: 'interest chama' });
+    const mk = (o) => Member.create({ password: 'x', status: 'approved', group_id: group._id, ...o });
+    const admin = await mk({ full_name: 'Int Admin', phone: '254711100001', role: 'admin', is_admin: true });
+    const borrower = await mk({ full_name: 'Int Borrower', phone: '254711100002' });
+
+    // setting: only 'once' or 'monthly'
+    await request(app).put('/api/groups/settings').set(auth(admin)).send({ interest_type: 'yearly' }).expect(400);
+    await request(app).put('/api/groups/settings').set(auth(admin)).send({ interest_type: 'monthly', interest_rate: 2 }).expect(200);
+    const s = await request(app).get('/api/groups/settings').set(auth(borrower)).expect(200);
+    assert.equal(s.body.interest_type, 'monthly');
+
+    // 10,000 at 2% per month over 3 months = 10,600
+    const loan = await Loan.create({ member_id: borrower._id, amount: 10000, status: 'requested' });
+    await request(app).post('/api/loans/offer').set(auth(admin))
+        .send({ loan_id: loan._id, amount: 10000, interest_rate: 2, due_date: '2027-02-01', installment_number: 3 }).expect(200);
+    let l = await Loan.findById(loan._id);
+    assert.equal(l.total_due, 10600);
+    assert.equal(l.interest_type, 'monthly');
+
+    // charged once: 10,000 at 2% over 3 months = 10,200; 0% is allowed
+    await Group.updateOne({ _id: group._id }, { interest_type: 'once' });
+    const loan2 = await Loan.create({ member_id: borrower._id, amount: 10000, status: 'requested' });
+    await request(app).post('/api/loans/offer').set(auth(admin))
+        .send({ loan_id: loan2._id, amount: 10000, interest_rate: 2, due_date: '2027-02-01', installment_number: 3 }).expect(200);
+    assert.equal((await Loan.findById(loan2._id)).total_due, 10200);
+    const loan3 = await Loan.create({ member_id: borrower._id, amount: 5000, status: 'requested' });
+    await request(app).post('/api/loans/offer').set(auth(admin))
+        .send({ loan_id: loan3._id, amount: 5000, interest_rate: 0, due_date: '2027-02-01', installment_number: 1 }).expect(200);
+    assert.equal((await Loan.findById(loan3._id)).total_due, 5000);
+
+    // payout: not before the member accepts, not by another chama, only once, not above the amount
+    await request(app).post(`/api/loans/${loan._id}/disburse`).set(auth(admin)).send({}).expect(400);
+    await request(app).post('/api/loans/offer-action').set(auth(borrower)).send({ loan_id: loan._id, action: 'accept' }).expect(200);
+    await request(app).post(`/api/loans/${loan._id}/disburse`).set(auth(db.adminA)).send({}).expect(404);
+    await request(app).post(`/api/loans/${loan._id}/disburse`).set(auth(admin)).send({ amount: 20000 }).expect(400);
+    await request(app).post(`/api/loans/${loan._id}/disburse`).set(auth(admin)).send({ date: '2026-12-20', note: 'M-Pesa QX12' }).expect(200);
+    await request(app).post(`/api/loans/${loan._id}/disburse`).set(auth(admin)).send({}).expect(409);
+    l = await Loan.findById(loan._id);
+    assert.equal(l.disbursed_amount, 10000);
+    assert.equal(l.disbursement_note, 'M-Pesa QX12');
+    const Notification = require('../models/Notification');
+    assert.ok(await Notification.findOne({ member_id: borrower._id, type: 'loan_disbursed' }));
+});
+
+test('statement price is KSh 4, and a request started at the old price is still accepted', async () => {
+    const StatementRequest = require('../models/StatementRequest');
+    const { processStatementPayment } = require('../routes/statements');
+    const sent = [];
+    brevoEmailService.sendAccountStatement = async (email) => { sent.push(email); };
+    const old = await StatementRequest.create({ member_id: db.memberA._id, amount: 10, payment_status: 'pending', payment_reference: 'STMT-old' });
+    await processStatementPayment({ reference: 'STMT-old', amount: 1000, currency: 'KES' });
+    assert.equal((await StatementRequest.findById(old._id)).payment_status, 'sent');
+    const cheap = await StatementRequest.create({ member_id: db.memberA._id, amount: 4, payment_status: 'pending', payment_reference: 'STMT-new' });
+    await processStatementPayment({ reference: 'STMT-new', amount: 100, currency: 'KES' }); // underpaid
+    assert.equal((await StatementRequest.findById(cheap._id)).payment_status, 'pending');
+    await processStatementPayment({ reference: 'STMT-new', amount: 400, currency: 'KES' });
+    assert.equal((await StatementRequest.findById(cheap._id)).payment_status, 'sent');
+});
+
+test('the server database connection works with the installed driver', async () => {
+    // db.js runs on Render at start-up; old driver options there would stop the server
+    process.env.MONGO_URI = mongo.getUri();
+    const realExit = process.exit;
+    process.exit = (code) => { throw new Error(`db.js tried to exit with ${code}`); };
+    try {
+        await require('../db')();
+    } finally {
+        process.exit = realExit;
+    }
+    assert.equal(mongoose.connection.readyState, 1);
+});

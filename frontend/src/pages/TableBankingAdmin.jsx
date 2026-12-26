@@ -3,7 +3,10 @@ import axios from 'axios';
 import {
     ArrowUp, ArrowDown, ArrowUpDown, Check, HandCoins, Pencil, Play, Plus, RefreshCw, ScrollText, Star, X,
 } from 'lucide-react';
-import { Page, PageHeader, Card, Button, Badge, Alert, Field, Empty, Loading, money } from '../components/ui';
+import {
+  Page, PageHeader, Card, Button, Badge, Alert, Field, Empty, Loading,
+} from '../components/ui';
+import { money } from '../lib/format';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 

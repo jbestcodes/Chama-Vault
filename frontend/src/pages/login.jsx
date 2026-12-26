@@ -49,14 +49,14 @@ const Login = () => {
         setError('');
         setSuccess('');
         setIsLoading(true);
-        
+
         try {
             // Try email/phone login first
             const response = await axios.post(`${apiUrl}/api/auth/login`, {
                 emailOrPhone,
                 password
             });
-            
+
             // Check if OTP is required
             if (response.data.requiresOTP) {
                 setMemberId(response.data.memberId);
@@ -65,17 +65,17 @@ const Login = () => {
                 setIsLoading(false);
                 return;
             }
-            
+
             // Direct login successful (shouldn't happen now, but keep for backwards compatibility)
             if (response.data.token) {
                 const memberData = response.data.member;
-                
+
                 localStorage.setItem('token', response.data.token);
                 localStorage.setItem('role', memberData.is_admin ? 'admin' : (memberData.role || 'member').toLowerCase());
                 localStorage.setItem('full_name', memberData.full_name);
                 localStorage.setItem('memberId', memberData._id || memberData.id);
                 localStorage.setItem('member', JSON.stringify(memberData));
-                
+
                 // Store group information
                 if (memberData.group_id) {
                     localStorage.setItem('group_id', memberData.group_id);
@@ -86,7 +86,7 @@ const Login = () => {
                 if (memberData.email) {
                     localStorage.setItem('email', memberData.email);
                 }
-                
+
                 setSuccess('Logged in. Opening your dashboard...');
                 setTimeout(() => {
                     navigate('/dashboard');
@@ -124,23 +124,23 @@ const Login = () => {
         e.preventDefault();
         setError('');
         setIsLoading(true);
-        
+
         try {
             // Try email OTP verification first (new system)
             const response = await axios.post(`${apiUrl}/api/auth/verify-login-otp`, {
                 memberId,
                 otp
             });
-            
+
             if (response.data.token) {
                 const memberData = response.data.member;
-                
+
                 localStorage.setItem('token', response.data.token);
                 localStorage.setItem('role', memberData.is_admin ? 'admin' : (memberData.role || 'member').toLowerCase());
                 localStorage.setItem('full_name', memberData.full_name);
                 localStorage.setItem('memberId', memberData._id || memberData.id);
                 localStorage.setItem('member', JSON.stringify(memberData));
-                
+
                 // Store group information
                 if (memberData.group_id) {
                     localStorage.setItem('group_id', memberData.group_id);
@@ -177,12 +177,12 @@ const Login = () => {
         setError('');
         setSuccess('');
         setIsLoading(true);
-        
+
         try {
             const response = await axios.post(`${apiUrl}/api/auth/resend-login-otp`, {
                 memberId
             });
-            
+
             setSuccess(response.data.message || 'We sent a new code to your email.');
         } catch (error) {
             setError(
@@ -197,7 +197,7 @@ const Login = () => {
     const resendEmailVerification = async () => {
         setError('');
         setIsLoading(true);
-        
+
         try {
             const response = await axios.post(`${apiUrl}/api/auth/resend-verification`, {
                 email: emailOrPhone
@@ -222,13 +222,13 @@ const Login = () => {
 
         setError('');
         setIsLoading(true);
-        
+
         try {
-            const response = await axios.post(`${apiUrl}/api/auth/verify-email`, {
+            await axios.post(`${apiUrl}/api/auth/verify-email`, {
                 email: emailOrPhone,
                 verificationCode: verificationCode
             });
-            
+
             setSuccess('Your email is verified. You can now log in.');
             setShowVerificationModal(false);
             setVerificationCode('');

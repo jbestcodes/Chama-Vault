@@ -11,7 +11,10 @@ import {
 } from "recharts";
 import { Link } from "react-router-dom";
 import { HandCoins, Check, Trash2, Plus, Pencil, Send, ShieldCheck, Link2, Copy, MessageCircle } from "lucide-react";
-import { Page, PageHeader, Card, Badge, Alert, Empty, shortDate } from "../components/ui";
+import {
+  Page, PageHeader, Card, Badge, Alert, Empty,
+} from '../components/ui';
+import { shortDate } from '../lib/format';
 import GroupSettings from '../components/GroupSettings';
 import WithdrawalQueue from '../components/WithdrawalQueue';
 
@@ -109,9 +112,6 @@ function SavingsAdmin() {
   const [nonMemberPhone, setNonMemberPhone] = useState("");
   const [editing, setEditing] = useState({});
   const [editValue, setEditValue] = useState("");
-  const [matching, setMatching] = useState("");
-  const [matchMsg, setMatchMsg] = useState("");
-  const [nonMembers, setNonMembers] = useState([]);
 
 
   // Fetch only the group-specific matrix (members, weeks, matrix, groupTotal)
@@ -143,46 +143,12 @@ function SavingsAdmin() {
       setPendingMembers([]);
     }
   };
-const fetchNonMember = async () => {
-   const token = localStorage.getItem("token");
-   try {
-    const res = await axios.get(`${apiUrl}/api/savings/non-members`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    setNonMembers(Array.isArray(res.data) ? res.data : (res.data?.non_members || []));
-   } catch (err) {
-    console.error("Error fetching non-members:", err);
-    setNonMembers([]);
-   }
-};
   useEffect(() => {
     fetchMatrix();
     fetchPendingMembers();
-    fetchNonMember();
     fetchInvites();
     // eslint-disable-next-line
   }, []);
-  // Match non-member to registered member
-  const handleMatch = async (nonMemberId, registeredMemberId) => {
-    setMatching({ ...matching, [nonMemberId]: true });
-    setMatchMsg("");
-    const token = localStorage.getItem("token");
-    try {
-      const res = await axios.post(`${apiUrl}/api/savings/non-members/match`, {
-        non_member_id: nonMemberId,
-        registered_member_id: registeredMemberId
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setMatchMsg(res.data.message || "Matched successfully");
-      fetchMatrix();
-      fetchNonMember();
-    } catch (err) {
-      setMatchMsg(err.response?.data?.error || "Error matching non-member");
-    } finally {
-      setMatching({ ...matching, [nonMemberId]: false });
-    }
-  };
   // Correct way to sum member totals
   const getMemberTotal = (memberId) => {
     return weeks.reduce((sum, week) => {
@@ -334,7 +300,6 @@ const fetchNonMember = async () => {
         await axios.post(`${apiUrl}/api/savings/non-members/remove`, { member_id: idToDelete }, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        fetchNonMember();
       } else {
         await axios.delete(`${apiUrl}/api/groups/member/${idToDelete}`, {
           headers: { Authorization: `Bearer ${token}` }

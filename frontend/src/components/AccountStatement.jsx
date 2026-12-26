@@ -33,7 +33,7 @@ const AccountStatement = () => {
     };
 
     const handleRequestStatement = async () => {
-        if (!window.confirm('A statement costs KSh 10. You will go to the payment page next. Continue?')) {
+        if (!window.confirm('A statement costs KSh 4. You will go to the payment page next. Continue?')) {
             return;
         }
 
@@ -139,7 +139,7 @@ const AccountStatement = () => {
             <div className="ui-row" style={{ justifyContent: 'space-between', gap: 16, marginBottom: 20 }}>
                 <div>
                     <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)' }}>
-                        Cost: KSh 10
+                        Cost: KSh 4
                     </p>
                     <p style={{ margin: '2px 0 0 0', fontSize: '0.875rem', color: 'var(--ink-2)' }}>
                         One payment by M-Pesa

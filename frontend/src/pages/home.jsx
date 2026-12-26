@@ -1,6 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Badge, money } from "../components/ui";
+import {
+  Badge,
+} from '../components/ui';
+import { money } from '../lib/format';
 import useSEO from "../hooks/useSEO";
 
 // Example rows for the preview table. Illustrative only, labelled "Example" on the page.

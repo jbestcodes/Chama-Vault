@@ -28,7 +28,7 @@ const LoanRepaymentSchema = new mongoose.Schema({
 });
 
 // Update the updated_at field before saving
-LoanRepaymentSchema.pre('save', function(next) {
+LoanRepaymentSchema.pre('save', function() {
   this.updated_at = Date.now();
   
   // Calculate days late if expected_due_date is set
@@ -36,8 +36,7 @@ LoanRepaymentSchema.pre('save', function(next) {
     const timeDiff = this.paid_date.getTime() - this.expected_due_date.getTime();
     this.days_late = Math.max(0, Math.ceil(timeDiff / (1000 * 3600 * 24)));
   }
-  
-  next();
+  
 });
 
 // Create indexes for performance

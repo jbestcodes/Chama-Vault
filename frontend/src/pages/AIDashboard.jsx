@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Send, Lightbulb, Activity, LogIn } from 'lucide-react';
 import TrialStatus from '../components/TrialStatus';
 import { Page, PageHeader, Card } from '../components/ui';
@@ -69,7 +69,7 @@ const AIDashboard = () => {
         if (!userInput.trim()) return;
         const token = localStorage.getItem('token');
         const userMessage = { text: userInput, isUser: true, timestamp: new Date() };
-        
+
         setMessages(prev => [...prev, userMessage]);
         setUserInput('');
         setIsLoading(true);

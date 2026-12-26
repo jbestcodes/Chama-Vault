@@ -3,7 +3,7 @@ const router = express.Router();
 const { authenticateToken, isAdmin, canManageMember, adminGroupIds } = require('../middleware/auth');
 
 const Group = require('../models/Group');
-const Member = require('../models/Member'); 
+const Member = require('../models/Member');
 const brevoEmailService = require('../services/brevoEmailService');
 
 // List all members in the admin's group (including admin)
@@ -44,40 +44,43 @@ router.delete('/member/:memberId', authenticateToken, isAdmin, async (req, res) 
 // Update group settings endpoint
 router.put('/settings', authenticateToken, async (req, res) => {
     try {
-        const { interest_rate, minimum_loan_savings, contribution_settings, account_type, account_number, loan_guarantors_required } = req.body;
-        
+        const { interest_rate, interest_type, minimum_loan_savings, contribution_settings, account_type, account_number, loan_guarantors_required } = req.body;
+
         // Find member's group
         const member = await Member.findById(req.user.id);
-        
+
         if (!member || !member.group_id) {
             return res.status(404).json({ error: 'Member not in any group' });
         }
-        
+
         const groupId = member.group_id;
-        
+
         // Verify user is admin of this group
         const group = await Group.findById(groupId);
         if (!group) {
             return res.status(404).json({ error: 'Group not found' });
         }
-        
+
         // Any admin of this group (the creator or a co-admin)
         if (!adminGroupIds(member).includes(String(groupId))) {
             return res.status(403).json({ error: 'Only group admins can update settings' });
         }
+        if (interest_type !== undefined && !['once', 'monthly'].includes(interest_type)) {
+            return res.status(400).json({ error: 'Interest must be charged once or monthly' });
+        }
         if (loan_guarantors_required !== undefined && ![0, 1, 2, 3].includes(Number(loan_guarantors_required))) {
             return res.status(400).json({ error: 'Guarantors per loan must be 0, 1, 2 or 3' });
         }
-        
+
         // Validate inputs
         if (interest_rate !== undefined && (interest_rate < 0 || interest_rate > 100)) {
             return res.status(400).json({ error: 'Interest rate must be between 0 and 100' });
         }
-        
+
         if (minimum_loan_savings !== undefined && minimum_loan_savings < 0) {
             return res.status(400).json({ error: 'Minimum savings cannot be negative' });
         }
-        
+
         // Validate contribution_settings
         if (contribution_settings) {
             if (contribution_settings.amount !== undefined && contribution_settings.amount < 0) {
@@ -95,10 +98,11 @@ router.put('/settings', authenticateToken, async (req, res) => {
                 }
             }
         }
-        
+
         // Update group settings
         const updateData = {};
         if (interest_rate !== undefined) updateData.interest_rate = interest_rate;
+        if (interest_type !== undefined) updateData.interest_type = interest_type;
         if (minimum_loan_savings !== undefined) updateData.minimum_loan_savings = minimum_loan_savings;
         if (contribution_settings) updateData.contribution_settings = contribution_settings;
         if (account_type !== undefined) updateData.account_type = account_type;
@@ -107,9 +111,10 @@ router.put('/settings', authenticateToken, async (req, res) => {
 
         await Group.findByIdAndUpdate(groupId, updateData);
 
-        res.json({ 
+        res.json({
             message: 'Group settings updated successfully',
             interest_rate: interest_rate,
+            interest_type: interest_type,
             minimum_loan_savings: minimum_loan_savings,
             contribution_settings: contribution_settings,
             account_type: account_type,
@@ -128,21 +133,22 @@ router.get('/settings', authenticateToken, async (req, res) => {
     try {
         // Find member's group
         const member = await Member.findById(req.user.id);
-        
+
         if (!member || !member.group_id) {
             return res.status(404).json({ error: 'Member not in any group' });
         }
-        
+
         const groupId = member.group_id;
-        
-        const group = await Group.findById(groupId).select('interest_rate minimum_loan_savings contribution_settings account_type account_number loan_guarantors_required');
-        
+
+        const group = await Group.findById(groupId).select('interest_rate interest_type minimum_loan_savings contribution_settings account_type account_number loan_guarantors_required');
+
         if (!group) {
             return res.status(404).json({ error: 'Group not found' });
         }
-        
+
         res.json({
-            interest_rate: group.interest_rate || 5.0,
+            interest_rate: group.interest_rate ?? 5.0,
+            interest_type: group.interest_type || 'once',
             minimum_loan_savings: group.minimum_loan_savings || 500.00,
             loan_guarantors_required: group.loan_guarantors_required || 0,
             contribution_settings: group.contribution_settings || {
@@ -157,7 +163,7 @@ router.get('/settings', authenticateToken, async (req, res) => {
             account_type: group.account_type || '',
             account_number: group.account_number || ''
         });
-        
+
     } catch (error) {
         console.error('Get group settings error:', error);
         res.status(500).json({ error: 'Failed to fetch group settings' });
@@ -172,9 +178,9 @@ router.get('/pending-members', authenticateToken, async (req, res) => {
             return res.status(403).json({ error: 'Admin access required' });
         }
 
-        const pendingMembers = await Member.find({ 
-            group_id: member.group_id, 
-            status: 'pending' 
+        const pendingMembers = await Member.find({
+            group_id: member.group_id,
+            status: 'pending'
         }).select('full_name phone created_at');
 
         res.json({ pending_members: pendingMembers });
@@ -218,7 +224,7 @@ router.put('/approve-member/:memberId', authenticateToken, async (req, res) => {
             }
         }
 
-        res.json({ 
+        res.json({
             message: 'Member approved successfully',
             member_name: targetMember.full_name
         });

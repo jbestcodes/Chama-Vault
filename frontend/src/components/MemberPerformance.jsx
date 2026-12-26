@@ -6,7 +6,7 @@ import { Page, PageHeader, Card, Badge, Alert, Field, Empty, Loading } from './u
 const apiUrl = import.meta.env.VITE_API_URL;
 
 const MemberPerformance = () => {
-    const [memberData, setMemberData] = useState(null);
+    const [, setMemberData] = useState(null);
     const [performanceData, setPerformanceData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');

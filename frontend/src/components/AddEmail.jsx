@@ -72,7 +72,7 @@ const AddEmail = ({ phone, addEmailToken, onEmailVerified, onCancel }) => {
         setIsLoading(true);
 
         try {
-            const response = await axios.post(`${apiUrl}/api/auth/add-email`, {
+            await axios.post(`${apiUrl}/api/auth/add-email`, {
                 phone,
                 email,
                 addEmailToken

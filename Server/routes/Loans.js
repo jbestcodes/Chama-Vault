@@ -11,6 +11,17 @@ const Savings = require('../models/Savings');
 const { availableSavings, splitShares } = require('../services/guarantees');
 const { notify } = require('../services/notify');
 
+// Total to repay. 'once': rate charged one time. 'monthly': rate charged for each month of the loan.
+const loanTotal = (amount, rate, fees, months, type) => {
+    const a = Number(amount) || 0, r = Number(rate) || 0, n = Math.max(1, Number(months) || 1);
+    const interest = a * r / 100 * (type === 'monthly' ? n : 1);
+    return Math.round((a + interest + (Number(fees) || 0)) * 100) / 100;
+};
+const groupOf = async (memberId) => {
+    const m = await Member.findById(memberId).select('group_id');
+    return m?.group_id ? Group.findById(m.group_id).select('interest_type') : null;
+};
+
 const allGuarantorsAccepted = (loan) => (loan.guarantors || []).every(g => g.status === 'accepted');
 const groupAdminIds = async (groupId) =>
     (await Member.find({ group_id: groupId, is_admin: true, status: 'approved' }).select('_id').lean()).map(m => m._id);
@@ -31,7 +42,7 @@ async function withRepayments(loans) {
 router.post('/', authenticateToken, isAdmin, async (req, res) => {
     try {
         const { member_id, amount, interest_rate, fees, due_date, installment_number } = req.body;
-        if (!member_id || !amount || !interest_rate || !due_date || !installment_number) {
+        if (!member_id || !amount || interest_rate === undefined || interest_rate === '' || !due_date || !installment_number) {
             return res.status(400).json({ message: 'Missing required fields' });
         }
 
@@ -40,14 +51,16 @@ router.post('/', authenticateToken, isAdmin, async (req, res) => {
             return res.status(403).json({ message: 'Can only create loans for members of your group' });
         }
 
-        // Calculate total due
-        const total_due = Number(amount) + (Number(amount) * Number(interest_rate) / 100) + (fees ? Number(fees) : 0);
+        const interest_type = (await groupOf(member_id))?.interest_type || 'once';
+        const total_due = loanTotal(amount, interest_rate, fees, installment_number, interest_type);
 
         // Create new loan
         const newLoan = new Loan({
             member_id,
             amount,
             interest_rate,
+            interest_type,
+            installment_amount: Math.round(total_due / Number(installment_number) * 100) / 100,
             fees: fees || 0,
             due_date,
             total_due,
@@ -56,7 +69,7 @@ router.post('/', authenticateToken, isAdmin, async (req, res) => {
         });
 
         await newLoan.save();
-        
+
         res.status(201).json({
             message: 'Loan created successfully',
             loan: {
@@ -197,7 +210,7 @@ router.get('/group', authenticateToken, isAdmin, async (req, res) => {
 router.post('/offer', authenticateToken, isAdmin, async (req, res) => {
     try {
         const { loan_id, amount, interest_rate, fees, due_date, installment_number } = req.body;
-        if (!loan_id || !amount || !interest_rate || !due_date || !installment_number) {
+        if (!loan_id || !amount || interest_rate === undefined || interest_rate === '' || !due_date || !installment_number) {
             return res.status(400).json({ message: 'Missing required fields' });
         }
 
@@ -209,7 +222,7 @@ router.post('/offer', authenticateToken, isAdmin, async (req, res) => {
         if (await blockSelfApproval(req.admin, loan.member_id)) {
             return res.status(403).json({ message: 'Another admin must set the terms for your own loan.' });
         }
-        
+
         if (["active", "rejected", "completed"].includes(loan.status)) {
             return res.status(400).json({ message: 'Cannot offer terms on an already accepted or rejected loan.' });
         }
@@ -223,14 +236,16 @@ router.post('/offer', authenticateToken, isAdmin, async (req, res) => {
             }
         }
 
-        const total_due = Number(amount) + (Number(amount) * Number(interest_rate) / 100) + (fees ? Number(fees) : 0);
+        const interest_type = (await groupOf(loan.member_id))?.interest_type || 'once';
+        const total_due = loanTotal(amount, interest_rate, fees, installment_number, interest_type);
         const firstDueDate = moment(due_date);
         const lastDueDate = firstDueDate.clone().add(installment_number - 1, 'months').format('YYYY-MM-DD');
         const installment_amount = (Number(total_due) / Number(installment_number)).toFixed(2);
-        
+
         await Loan.findByIdAndUpdate(loan_id, {
             amount,
             interest_rate,
+            interest_type,
             fees: fees || 0,
             due_date,
             last_due_date: lastDueDate,
@@ -239,10 +254,10 @@ router.post('/offer', authenticateToken, isAdmin, async (req, res) => {
             installment_amount,
             status: 'offered'
         });
-        
+
         await notify(loan.member_id, {
             type: 'loan_offer', title: 'Your loan terms are ready',
-            body: `KSh ${Number(amount).toLocaleString()} at ${interest_rate}% interest, total to repay KSh ${Number(total_due).toLocaleString()}. Accept or reject on the Loans page.`,
+            body: `KSh ${Number(amount).toLocaleString()} at ${interest_rate}% interest ${interest_type === 'monthly' ? 'per month' : 'charged once'}, total to repay KSh ${Number(total_due).toLocaleString()}. Accept or reject on the Loans page.`,
             link: '/loans', loan_id: loan._id, email: true
         });
         res.json({ message: 'Loan offer sent to member' });
@@ -276,7 +291,7 @@ router.post('/offer-action', authenticateToken, async (req, res) => {
         if (!updated) {
             return res.status(409).json({ message: 'This offer was already answered.' });
         }
-        
+
         res.json({ message: `Loan ${action}ed` });
     } catch (error) {
         console.error(error);
@@ -442,12 +457,59 @@ router.post('/:id/replace-guarantor', authenticateToken, async (req, res) => {
     }
 });
 
+// Admin records that the loan money was handed to the borrower
+router.post('/:id/disburse', authenticateToken, isAdmin, async (req, res) => {
+    try {
+        const loan = await Loan.findById(req.params.id).catch(() => null);
+        if (!loan || !(await canManageLoan(req.admin, loan))) {
+            return res.status(404).json({ message: 'Loan not found' });
+        }
+        if (await blockSelfApproval(req.admin, loan.member_id)) {
+            return res.status(403).json({ message: 'Another admin must record the payout of your own loan.' });
+        }
+        if (loan.status !== 'active') {
+            return res.status(400).json({ message: 'Record the payout after the member has accepted the loan terms.' });
+        }
+        const amount = req.body.amount === undefined || req.body.amount === '' ? loan.amount : Number(req.body.amount);
+        if (!(amount > 0) || amount > loan.amount) {
+            return res.status(400).json({ message: `Enter an amount between 1 and ${loan.amount.toLocaleString()}` });
+        }
+        const date = req.body.date ? new Date(req.body.date) : new Date();
+        if (Number.isNaN(date.getTime()) || date > new Date(Date.now() + 86400000)) {
+            return res.status(400).json({ message: 'Enter the date the money was handed over (not in the future)' });
+        }
+        // Only once, even with a double click
+        const updated = await Loan.findOneAndUpdate(
+            { _id: loan._id, status: 'active', disbursed_at: null },
+            { $set: {
+                disbursed_at: date,
+                disbursed_amount: amount,
+                disbursement_note: String(req.body.note || '').trim().slice(0, 200),
+                disbursed_by: req.admin._id
+            } },
+            { new: true }
+        );
+        if (!updated) {
+            return res.status(409).json({ message: 'The payout for this loan is already recorded.' });
+        }
+        await notify(loan.member_id, {
+            type: 'loan_disbursed', title: 'Your loan has been paid out',
+            body: `The admin recorded KSh ${amount.toLocaleString()} given to you on ${date.toLocaleDateString('en-KE')}. Record your repayments on the Loans page.`,
+            link: '/loans', loan_id: loan._id
+        });
+        res.json({ message: 'Payout recorded' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal server error' });
+    }
+});
+
 // Get loan details (admin or member who requested the loan)
 router.get('/:id', authenticateToken, async (req, res) => {
     try {
         const loanId = req.params.id;
         const memberId = req.user.id;
-        
+
         // The borrower can view their own loan; an admin can view loans in groups they run
         const loan = await Loan.findById(loanId);
         let allowed = !!loan && String(loan.member_id) === String(memberId);
@@ -493,7 +555,7 @@ router.put('/:id', authenticateToken, isAdmin, async (req, res) => {
         }
 
         const total_due = Number(amount) + (Number(amount) * Number(interest_rate) / 100) + (fees ? Number(fees) : 0);
-        
+
         await Loan.findByIdAndUpdate(loanId, {
             amount,
             interest_rate,
@@ -503,7 +565,7 @@ router.put('/:id', authenticateToken, isAdmin, async (req, res) => {
             installment_number,
             status
         });
-        
+
         res.json({ message: 'Loan updated successfully' });
     } catch (error) {
         console.error(error);
@@ -520,13 +582,13 @@ router.delete('/:id', authenticateToken, isAdmin, async (req, res) => {
         if (!loan || !(await canManageLoan(req.admin, loan))) {
             return res.status(404).json({ message: 'Loan not found' });
         }
-        
+
         // First, delete all repayments associated with the loan
         await LoanRepayment.deleteMany({ loan_id: loanId });
-        
+
         // Then, delete the loan itself
         await Loan.findByIdAndDelete(loanId);
-        
+
         res.json({ message: 'Loan deleted successfully' });
     } catch (error) {
         console.error(error);

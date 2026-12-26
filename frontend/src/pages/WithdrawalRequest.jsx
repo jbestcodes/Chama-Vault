@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Banknote, HandCoins, Clock, Send, FileText } from 'lucide-react';
-import { Page, PageHeader, Card, Button, Badge, Field, Empty, money } from '../components/ui';
+import {
+  Page, PageHeader, Card, Button, Badge, Field, Empty,
+} from '../components/ui';
+import { money } from '../lib/format';
 const apiUrl = import.meta.env.VITE_API_URL;
 
 function WithdrawalRequest() {

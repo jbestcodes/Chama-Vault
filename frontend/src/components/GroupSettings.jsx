@@ -7,6 +7,7 @@ const SAVED_MESSAGE = 'Settings saved.';
 const GroupSettings = () => {
     const [settings, setSettings] = useState({
         interest_rate: 5.0,
+        interest_type: 'once',
         minimum_loan_savings: 500.00,
         loan_guarantors_required: 0,
         contribution_settings: {
@@ -21,7 +22,7 @@ const GroupSettings = () => {
     });
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState('');
-    const [groupId, setGroupId] = useState(null);
+    const [, setGroupId] = useState(null);
     const [settingsSaved, setSettingsSaved] = useState(false);
 
     useEffect(() => {
@@ -49,7 +50,7 @@ const GroupSettings = () => {
         }
     }, []);
 
-    const fetchGroupSettings = async (id) => {
+    const fetchGroupSettings = async () => {
         try {
             const token = localStorage.getItem('token');
             // Backend doesn't need group ID in URL - it gets it from the JWT token
@@ -164,7 +165,25 @@ const GroupSettings = () => {
                     <HandCoins size={16} aria-hidden="true" />Loans
                 </h3>
                 <div style={grid}>
-                    <Field label="Loan interest (%, charged once)" htmlFor="gs-interest">
+                    <Field
+                        label="How interest is charged"
+                        htmlFor="gs-interest-type"
+                        hint={settings.interest_type === 'monthly'
+                            ? 'Example: KSh 10,000 at 2% over 3 months = KSh 10,600'
+                            : 'Example: KSh 10,000 at 2% = KSh 10,200, however long it takes'}
+                    >
+                        <select
+                            id="gs-interest-type"
+                            className="ui-input"
+                            value={settings.interest_type || 'once'}
+                            onChange={(e) => setSettings({ ...settings, interest_type: e.target.value })}
+                        >
+                            <option value="once">Once, on the amount borrowed</option>
+                            <option value="monthly">Every month of the loan</option>
+                        </select>
+                    </Field>
+
+                    <Field label={settings.interest_type === 'monthly' ? 'Loan interest (% per month)' : 'Loan interest (%)'} htmlFor="gs-interest">
                         <input
                             id="gs-interest"
                             type="number"
@@ -306,7 +325,7 @@ const GroupSettings = () => {
                 </div>
 
                 <p className="ui-muted" style={{ fontSize: '0.875rem', margin: '4px 0 16px' }}>
-                    Members need KSh {settings.minimum_loan_savings?.toLocaleString() || '0'} in savings to borrow, at {settings.interest_rate || 5}% interest charged once.
+                    Members need KSh {settings.minimum_loan_savings?.toLocaleString() || '0'} in savings to borrow, at {settings.interest_rate ?? 5}% interest {settings.interest_type === 'monthly' ? 'per month' : 'charged once'}.
                 </p>
 
                 {message && <Alert tone={isSaved ? 'ok' : 'danger'}>{message}</Alert>}

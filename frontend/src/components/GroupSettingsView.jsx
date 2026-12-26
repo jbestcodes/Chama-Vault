@@ -32,7 +32,7 @@ const GroupSettingsView = () => {
         }
     }, []);
 
-    const fetchGroupSettings = async (id) => {
+    const fetchGroupSettings = async () => {
         try {
             const token = localStorage.getItem('token');
             const response = await fetch(`${import.meta.env.VITE_API_URL}/api/groups/settings`, {
@@ -90,7 +90,7 @@ const GroupSettingsView = () => {
                         : 'Not set'}
                 </Item>
                 <Item label="Account number">{settings.account_number || 'Not set'}</Item>
-                <Item label="Loan interest">{settings.interest_rate || 5}%, charged once</Item>
+                <Item label="Loan interest">{settings.interest_rate ?? 5}%, {settings.interest_type === 'monthly' ? 'per month' : 'charged once'}</Item>
                 <Item label="Savings needed to borrow">KSh {settings.minimum_loan_savings?.toLocaleString() || '500'}</Item>
                 <Item label="Guarantors per loan">{guarantors === 0 ? 'None' : guarantors}</Item>
 
@@ -125,7 +125,7 @@ const GroupSettingsView = () => {
                 <Info size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2, color: 'var(--ink-3)' }} />
                 <span>
                     To borrow, you need at least KSh {settings.minimum_loan_savings?.toLocaleString() || '500'} in savings.
-                    Interest is {settings.interest_rate || 5}%, charged once on the loan.
+                    Interest is {settings.interest_rate ?? 5}%, {settings.interest_type === 'monthly' ? 'charged for every month of the loan' : 'charged once on the loan'}.
                     {guarantors > 0 && ` Each loan needs ${guarantors} guarantor${guarantors > 1 ? 's' : ''} to accept.`}
                 </span>
             </p>

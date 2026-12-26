@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Pencil, Trash2, Plus, Lightbulb } from "lucide-react";
-import { Card, Button, Alert, Field, Empty, money } from "../components/ui";
+import {
+  Card, Button, Alert, Field, Empty,
+} from '../components/ui';
+import { money } from '../lib/format';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 
@@ -65,13 +68,12 @@ function Milestones() {
   const [editId, setEditId] = useState(null);
   const [editMilestoneName, setEditMilestoneName] = useState("");
   const [editTargetAmount, setEditTargetAmount] = useState("");
-  const [editTargetDate, setEditTargetDate] = useState("");
 
   const fetchMilestones = async () => {
     try {
       const token = localStorage.getItem("token");
       const response = await axios.get(
-        `${apiUrl}/api/savings/milestone`, 
+        `${apiUrl}/api/savings/milestone`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -184,7 +186,7 @@ function Milestones() {
     try {
       const token = localStorage.getItem("token");
       await axios.delete(
-        `${apiUrl}/api/savings/milestone/${id}`, 
+        `${apiUrl}/api/savings/milestone/${id}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setMessage("Goal deleted.");

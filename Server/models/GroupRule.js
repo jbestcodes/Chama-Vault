@@ -69,7 +69,7 @@ const groupRuleSchema = new mongoose.Schema({
 });
 
 // Update the updated_at field before saving
-groupRuleSchema.pre('save', function(next) {
+groupRuleSchema.pre('save', function() {
     this.updated_at = Date.now();
     
     // Auto-generate AI keywords from title and description if not provided
@@ -102,8 +102,7 @@ groupRuleSchema.pre('save', function(next) {
         // Remove duplicates and store
         this.ai_keywords = [...new Set(keywords)];
     }
-    
-    next();
+    
 });
 
 // Create indexes for performance

@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import {
-  HandCoins, ShieldCheck, Users, Check, X, Send, Clock, CircleCheck, CircleX, RefreshCw,
+  HandCoins, ShieldCheck, Users, Check, X, Send, Clock, CircleCheck, CircleX, RefreshCw, Banknote,
 } from 'lucide-react';
 import {
-  Page, PageHeader, Card, Button, Badge, Alert, Field, Empty, Loading, money, shortDate, errorText,
+  Page, PageHeader, Card, Button, Badge, Alert, Field, Empty, Loading,
 } from '../components/ui';
+import { money, shortDate, errorText } from '../lib/format';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 const auth = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
 const sum = (list, key) => list.reduce((t, x) => t + Number(x[key] || 0), 0);
+// Same sum as the server: 'once' charges the rate one time, 'monthly' for every month of the loan
+const totalToRepay = (amount, rate, fees, months, type) =>
+  Number(amount || 0) * (1 + (Number(rate || 0) / 100) * (type === 'monthly' ? Math.max(1, Number(months) || 1) : 1)) + Number(fees || 0);
+const today = () => new Date().toISOString().slice(0, 10);
 
 // What a loan's status means to the person looking at it
 function loanState(loan, asAdmin) {
@@ -22,6 +27,7 @@ function loanState(loan, asAdmin) {
     case 'offered':
       return { tone: 'info', label: asAdmin ? 'Offer sent' : 'Offer to review' };
     case 'active':
+      if (!loan.disbursed_at) return { tone: 'warn', label: asAdmin ? 'Not paid out yet' : 'Waiting for payout' };
       return { tone: 'ok', label: 'Repaying' };
     case 'completed':
       return { tone: 'neutral', label: 'Paid off' };
@@ -87,11 +93,12 @@ function Guarantors({ loan, canReplace, members, onReplace }) {
 
 function Terms({ loan }) {
   if (!loan.interest_rate && loan.interest_rate !== 0) return null;
-  const totalOriginal = Number(loan.amount) + (Number(loan.amount) * Number(loan.interest_rate)) / 100 + Number(loan.fees || 0);
+  const perMonth = loan.interest_type === 'monthly';
+  const totalOriginal = totalToRepay(loan.amount, loan.interest_rate, loan.fees, loan.installment_number, loan.interest_type);
   return (
     <dl className="ui-stat-row" style={{ marginTop: 14, marginBottom: 0 }}>
       <div className="ui-stat"><dt>Amount</dt><dd>{money(loan.amount)}</dd></div>
-      <div className="ui-stat"><dt>Interest (charged once)</dt><dd>{loan.interest_rate}%</dd></div>
+      <div className="ui-stat"><dt>{perMonth ? 'Interest per month' : 'Interest (charged once)'}</dt><dd>{loan.interest_rate}%</dd></div>
       <div className="ui-stat"><dt>Total to repay</dt><dd>{money(totalOriginal)}</dd></div>
       <div className="ui-stat">
         <dt>{loan.installment_number > 1 ? `${loan.installment_number} instalments of` : 'Due'}</dt>
@@ -161,7 +168,7 @@ function RepaymentList({ loan, asAdmin, onApprove, onReject, onRate }) {
   );
 }
 
-function OfferForm({ loan, defaultRate, onSubmit, onCancel }) {
+function OfferForm({ loan, defaultRate, interestType, onSubmit, onCancel }) {
   const covered = sum(loan.guarantors || [], 'amount');
   const [form, setForm] = useState({
     amount: loan.amount || '',
@@ -171,7 +178,8 @@ function OfferForm({ loan, defaultRate, onSubmit, onCancel }) {
     installment_number: 1,
   });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const total = Number(form.amount || 0) * (1 + Number(form.interest_rate || 0) / 100) + Number(form.fees || 0);
+  const perMonth = interestType === 'monthly';
+  const total = totalToRepay(form.amount, form.interest_rate, form.fees, form.installment_number, interestType);
   const per = Number(form.installment_number) > 0 ? total / Number(form.installment_number) : total;
   const base = `offer-${loan.id}`;
   return (
@@ -183,7 +191,7 @@ function OfferForm({ loan, defaultRate, onSubmit, onCancel }) {
         <Field label="Amount (KSh)" htmlFor={`${base}-amount`} hint={covered ? `Guarantors cover up to ${money(covered)}` : undefined}>
           <input id={`${base}-amount`} className="ui-input" type="number" min="1" max={covered || undefined} required value={form.amount} onChange={set('amount')} />
         </Field>
-        <Field label="Interest (%)" htmlFor={`${base}-rate`} hint="Charged once on the amount">
+        <Field label={perMonth ? 'Interest (% per month)' : 'Interest (%)'} htmlFor={`${base}-rate`} hint={perMonth ? 'Charged for every month (group setting)' : 'Charged once on the amount (group setting)'}>
           <input id={`${base}-rate`} className="ui-input" type="number" min="0" step="0.1" required value={form.interest_rate} onChange={set('interest_rate')} />
         </Field>
         <Field label="Fees (KSh)" htmlFor={`${base}-fees`} hint="Optional">
@@ -204,6 +212,34 @@ function OfferForm({ loan, defaultRate, onSubmit, onCancel }) {
         <Button type="submit" icon={Send}>Send offer</Button>
         <Button variant="secondary" onClick={onCancel}>Cancel</Button>
       </div>
+    </form>
+  );
+}
+
+function PayoutForm({ loan, onSubmit }) {
+  const [form, setForm] = useState({ amount: loan.amount, date: today(), note: '' });
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const base = `payout-${loan.id}`;
+  return (
+    <form
+      onSubmit={(e) => { e.preventDefault(); onSubmit(loan, form); }}
+      style={{ marginTop: 14, padding: 14, background: 'var(--warn-bg)', border: '1px solid #F2DFA6', borderRadius: 8 }}
+    >
+      <p style={{ margin: '0 0 10px', color: 'var(--ink)' }}>
+        <strong>Record the payout.</strong> When you have given the money to {loan.member_id?.full_name || 'the member'}, note it here.
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0 14px' }}>
+        <Field label="Amount given (KSh)" htmlFor={`${base}-amount`}>
+          <input id={`${base}-amount`} className="ui-input" type="number" min="1" max={loan.amount} required value={form.amount} onChange={set('amount')} />
+        </Field>
+        <Field label="Date given" htmlFor={`${base}-date`}>
+          <input id={`${base}-date`} className="ui-input" type="date" max={today()} required value={form.date} onChange={set('date')} />
+        </Field>
+        <Field label="How it was paid" htmlFor={`${base}-note`} hint="Optional, e.g. M-Pesa code or cash">
+          <input id={`${base}-note`} className="ui-input" type="text" maxLength={200} value={form.note} onChange={set('note')} />
+        </Field>
+      </div>
+      <Button type="submit" icon={Banknote}>Record payout</Button>
     </form>
   );
 }
@@ -348,6 +384,24 @@ function LoanCard({ loan, asAdmin, members, actions }) {
 
       {['offered', 'active', 'completed'].includes(loan.status) && <Terms loan={loan} />}
 
+      {['active', 'completed'].includes(loan.status) && loan.disbursed_at && (
+        <p className="ui-row" style={{ margin: '14px 0 0' }}>
+          <Banknote size={17} aria-hidden="true" style={{ color: 'var(--brand)' }} />
+          <span>
+            Paid out {money(loan.disbursed_amount)} on {shortDate(loan.disbursed_at)}
+            {loan.disbursement_note && <span className="ui-muted"> · {loan.disbursement_note}</span>}
+          </span>
+        </p>
+      )}
+      {loan.status === 'active' && !loan.disbursed_at && !asAdmin && (
+        <p className="ui-muted" style={{ margin: '14px 0 0' }}>
+          Your admin has not yet recorded handing the money to you. You will get a notification when they do.
+        </p>
+      )}
+      {loan.status === 'active' && !loan.disbursed_at && asAdmin && (
+        <PayoutForm loan={loan} onSubmit={actions.disburse} />
+      )}
+
       {loan.status === 'active' && (
         <p style={{ margin: '14px 0 0' }}>
           Balance left: <strong>{money(loan.total_due)}</strong>
@@ -394,6 +448,7 @@ function LoanCard({ loan, asAdmin, members, actions }) {
         <OfferForm
           loan={loan}
           defaultRate={actions.defaultRate}
+          interestType={actions.interestType}
           onCancel={() => setOffering(false)}
           onSubmit={(l, f) => actions.offer(l, f).then((ok) => ok && setOffering(false))}
         />
@@ -458,6 +513,8 @@ export default function LoansAndRepayments() {
 
   const actions = {
     defaultRate: settings?.interest_rate,
+    interestType: settings?.interest_type || 'once',
+    disburse: (loan, f) => run(() => axios.post(`${apiUrl}/api/loans/${loan.id}/disburse`, f, auth()), 'Payout recorded. The member was notified.'),
     replace: (loan, oldId, newId) => run(() => axios.post(`${apiUrl}/api/loans/${loan.id}/replace-guarantor`, { old_member_id: oldId, new_member_id: newId }, auth())),
     answerOffer: (loan, action) => run(
       () => axios.post(`${apiUrl}/api/loans/offer-action`, { loan_id: loan.id, action }, auth()),

@@ -8,7 +8,10 @@ const brevoEmailService = require('../services/brevoEmailService');
 const axios = require('axios');
 
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
-const STATEMENT_AMOUNT = 1000; // KSh 10 in kobo (10 * 100)
+const STATEMENT_PRICE = 4; // KSh
+const STATEMENT_AMOUNT = STATEMENT_PRICE * 100; // Paystack counts in cents
+// A request keeps the price it was started at, so a price change never rejects a payment already made
+const expectedAmount = (statementRequest) => Math.round(Number(statementRequest?.amount || STATEMENT_PRICE) * 100);
 
 /**
  * Initialize payment for account statement
@@ -26,7 +29,7 @@ router.post('/request', authenticateToken, async (req, res) => {
         // Create statement request
         const statementRequest = new StatementRequest({
             member_id: memberId,
-            amount: 10.00,
+            amount: STATEMENT_PRICE,
             payment_status: 'pending'
         });
 
@@ -68,17 +71,17 @@ router.post('/request', authenticateToken, async (req, res) => {
                 message: 'Payment initialized',
                 payment_url: authorization_url,
                 reference: reference,
-                amount: 10.00,
+                amount: STATEMENT_PRICE,
                 statement_request_id: statementRequest._id
             });
 
         } catch (paystackError) {
             console.error('Paystack error:', paystackError.response?.data || paystackError.message);
-            
+
             // Delete the statement request if payment initialization failed
             await StatementRequest.findByIdAndDelete(statementRequest._id);
-            
-            return res.status(500).json({ 
+
+            return res.status(500).json({
                 error: 'Failed to initialize payment',
                 details: paystackError.response?.data?.message || paystackError.message
             });
@@ -140,7 +143,7 @@ router.get('/verify/:reference', authenticateToken, async (req, res) => {
                 }
                 return res.status(202).json({ error: 'Payment is still processing. Check again in a minute.', status });
             }
-            if (Number(amount) !== STATEMENT_AMOUNT) {
+            if (Number(amount) !== expectedAmount(statementRequest)) {
                 return res.status(400).json({ error: 'Payment amount does not match the statement price' });
             }
 
@@ -171,8 +174,8 @@ router.get('/verify/:reference', authenticateToken, async (req, res) => {
 
         } catch (paystackError) {
             console.error('Payment verification error:', paystackError.response?.data || paystackError.message);
-            
-            return res.status(500).json({ 
+
+            return res.status(500).json({
                 error: 'Payment verification failed',
                 details: paystackError.response?.data?.message || paystackError.message
             });
@@ -222,7 +225,7 @@ async function processStatementPayment(data) {
     const statementRequest = await StatementRequest.findOne({ payment_reference: data.reference })
         || (data?.metadata?.statement_request_id ? await StatementRequest.findById(data.metadata.statement_request_id) : null);
     if (!statementRequest || statementRequest.payment_status === 'sent') return;
-    if (Number(data.amount) !== STATEMENT_AMOUNT || (data.currency && data.currency !== 'KES')) {
+    if (Number(data.amount) !== expectedAmount(statementRequest) || (data.currency && data.currency !== 'KES')) {
         console.error('Statement payment amount mismatch for', data.reference);
         return;
     }
@@ -239,6 +242,8 @@ async function processStatementPayment(data) {
     await statementRequest.save();
     console.log('Statement sent via webhook for request', String(statementRequest._id));
 }
+
+router.get('/price', (req, res) => res.json({ price: STATEMENT_PRICE }));
 
 module.exports = router;
 module.exports.processStatementPayment = processStatementPayment;

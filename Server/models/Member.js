@@ -68,7 +68,7 @@ const MemberSchema = new mongoose.Schema({
 });
 
 // Auto-approve admins before saving
-MemberSchema.pre('save', function(next) {
+MemberSchema.pre('save', function() {
   // Handle backwards compatibility
   if (this.role === 'admin') {
     this.status = 'approved';
@@ -87,8 +87,7 @@ MemberSchema.pre('save', function(next) {
     // Update global is_admin flag if user is admin in any group
     this.is_admin = this.group_memberships.some(membership => membership.role === 'admin');
   }
-  
-  next();
+  
 });
 
 // Helper method to add group membership

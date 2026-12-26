@@ -9,7 +9,10 @@ import TrialStatus from '../components/TrialStatus';
 import GroupLeaderboard from '../components/GroupLeaderboard';
 import GroupSettingsView from '../components/GroupSettingsView';
 import useSEO from '../hooks/useSEO';
-import { Page, PageHeader, Card, Alert, Loading, money, shortDate } from '../components/ui';
+import {
+  Page, PageHeader, Card, Alert, Loading,
+} from '../components/ui';
+import { money, shortDate } from '../lib/format';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 

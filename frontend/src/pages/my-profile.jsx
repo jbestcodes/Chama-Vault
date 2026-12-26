@@ -6,7 +6,10 @@ import NotificationSchedule from '../components/NotificationSchedule';
 import AccountStatement from '../components/AccountStatement';
 import useSEO from '../hooks/useSEO';
 import { Banknote, HandCoins, TrendingUp, Sparkles, LayoutDashboard, Pencil, Bell } from 'lucide-react';
-import { Page, PageHeader, Card, Alert, Loading, money, shortDate } from '../components/ui';
+import {
+  Page, PageHeader, Card, Alert, Loading,
+} from '../components/ui';
+import { money, shortDate } from '../lib/format';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 
