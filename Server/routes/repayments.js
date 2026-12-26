@@ -1,7 +1,7 @@
 //routes/loan repayments
 const express = require('express');
 const router = express.Router();
-const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { authenticateToken, isAdmin, canManageLoan, managedMemberIds } = require('../middleware/auth');
 const Loan = require('../models/Loan');
 const LoanRepayment = require('../models/LoanRepayment');
 const Member = require('../models/Member');
@@ -12,6 +12,12 @@ router.post('/', authenticateToken, async (req, res) => {
         const { loan_id, amount, payment_date } = req.body;
         if (!loan_id || !amount || !payment_date) {
             return res.status(400).json({ message: 'Missing required fields' });
+        }
+
+        // Only the borrower can submit a repayment for their loan
+        const loan = await Loan.findOne({ _id: loan_id, member_id: req.user.id });
+        if (!loan) {
+            return res.status(404).json({ message: 'Loan not found' });
         }
 
         // Create repayment as pending
@@ -52,12 +58,9 @@ router.get('/my', authenticateToken, async (req, res) => {
 // Get all loans for the admin's group
 router.get('/group', authenticateToken, isAdmin, async (req, res) => {
     try {
-        const groupId = req.user.group_id;
-        
-        // Find all members in the group, then find their loans
-        const members = await Member.find({ group_id: groupId });
-        const memberIds = members.map(member => member._id);
-        
+        // Members of the groups this admin runs, then their loans
+        const memberIds = await managedMemberIds(req.admin);
+
         const loans = await Loan.find({ member_id: { $in: memberIds } });
         
         // Add repayments to each loan
@@ -76,7 +79,9 @@ router.get('/group', authenticateToken, isAdmin, async (req, res) => {
 // GET /repayments/pending
 router.get('/pending', authenticateToken, isAdmin, async (req, res) => {
     try {
-        const repayments = await LoanRepayment.find({ status: 'pending' })
+        const memberIds = await managedMemberIds(req.admin);
+        const loanIds = await Loan.find({ member_id: { $in: memberIds } }).distinct('_id');
+        const repayments = await LoanRepayment.find({ status: 'pending', loan_id: { $in: loanIds } })
             .populate({
                 path: 'loan_id',
                 select: 'member_id amount',
@@ -118,7 +123,7 @@ router.post('/approve', authenticateToken, isAdmin, async (req, res) => {
         
         // Get loan details
         const loan = await Loan.findById(repayment.loan_id);
-        if (!loan) {
+        if (!loan || !(await canManageLoan(req.admin, loan))) {
             return res.status(404).json({ message: 'Loan not found' });
         }
         
@@ -158,6 +163,12 @@ router.post('/approve', authenticateToken, isAdmin, async (req, res) => {
 router.post('/reject', authenticateToken, isAdmin, async (req, res) => {
     try {
         const { repayment_id } = req.body;
+
+        const repayment = await LoanRepayment.findById(repayment_id);
+        const loan = repayment && await Loan.findById(repayment.loan_id);
+        if (!loan || !(await canManageLoan(req.admin, loan))) {
+            return res.status(404).json({ message: 'Repayment not found' });
+        }
         
         await LoanRepayment.findByIdAndUpdate(repayment_id, {
             status: 'rejected'

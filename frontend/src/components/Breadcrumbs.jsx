@@ -108,7 +108,7 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
             "@type": "ListItem",
             "position": index + 1,
             "name": crumb.label,
-            "item": `https://jazanyumba.online${crumb.path}`
+            "item": `https://chama-vault-aiid.vercel.app${crumb.path}`
           }))
         })}
       </script>

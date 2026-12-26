@@ -24,4 +24,4 @@ Allow: /contact-us
 Allow: /user-guide
 
 # Sitemap location
-Sitemap: https://jazanyumba.online/sitemap.xml
+Sitemap: https://chama-vault-aiid.vercel.app/sitemap.xml

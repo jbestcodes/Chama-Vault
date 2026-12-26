@@ -16,7 +16,7 @@ const Home = () => {
         title: "Jaza Nyumba - Smart Group Savings & Chama Management Platform",
         description: "Manage your Chama savings, loans, and contributions with ease. AI-powered insights, SMS notifications, and secure payment integration. Join thousands of successful savings groups in Kenya.",
         keywords: "Chama, Savings Group, Kenya Chama, Group Savings, Table Banking, ROSCA, Merry Go Round, Savings Platform, Loan Management, Contribution Tracking, Group Finance, AI Financial Insights, Mpesa Payments, SMS Notifications",
-        url: "https://jazanyumba.online",
+        url: "https://chama-vault-aiid.vercel.app",
         type: "website"
     });
 
@@ -29,7 +29,7 @@ const Home = () => {
                 const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
                 const apiUrl = isLocalhost
                     ? 'http://localhost:5000/api/public/stats'
-                    : 'https://jazanyumba.online/api/public/stats';
+                    : `${import.meta.env.VITE_API_URL}/api/public/stats`;
 
                 console.log('📡 Fetching from:', apiUrl);
                 const response = await fetch(apiUrl, {

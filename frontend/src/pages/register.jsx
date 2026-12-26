@@ -27,7 +27,7 @@ const Register = () => {
         title: "Register - Jaza Nyumba | Create Your Chama Account",
         description: "Join Jaza Nyumba today and start managing your Chama savings, loans, and contributions. Create your account with secure registration and email verification.",
         keywords: "register, signup, create account, Chama registration, group savings registration, join Chama platform",
-        url: "https://jazanyumba.online/register",
+        url: "https://chama-vault-aiid.vercel.app/register",
         type: "website"
     });
 

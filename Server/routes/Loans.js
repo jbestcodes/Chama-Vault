@@ -5,14 +5,19 @@ const moment = require('moment');
 const Loan = require('../models/Loan');
 const LoanRepayment = require('../models/LoanRepayment');
 const Member = require('../models/Member');
-const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { authenticateToken, isAdmin, canManageMember, canManageLoan, managedMemberIds } = require('../middleware/auth');
 
 // Create a new loan (admin direct creation)
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, isAdmin, async (req, res) => {
     try {
         const { member_id, amount, interest_rate, fees, due_date, installment_number } = req.body;
         if (!member_id || !amount || !interest_rate || !due_date || !installment_number) {
             return res.status(400).json({ message: 'Missing required fields' });
+        }
+
+        const borrower = await Member.findById(member_id);
+        if (!canManageMember(req.admin, borrower)) {
+            return res.status(403).json({ message: 'Can only create loans for members of your group' });
         }
 
         // Calculate total due
@@ -97,12 +102,9 @@ router.get('/my', authenticateToken, async (req, res) => {
 // Get all loans for the admin's group (with populate)
 router.get('/group', authenticateToken, isAdmin, async (req, res) => {
     try {
-        const groupId = req.user.group_id;
-        
-        // Find all members in the group, then find their loans
-        const members = await Member.find({ group_id: groupId });
-        const memberIds = members.map(member => member._id);
-        
+        // Members of the groups this admin runs, then their loans
+        const memberIds = await managedMemberIds(req.admin);
+
         const loans = await Loan.find({ member_id: { $in: memberIds } }).populate('member_id');
         
         // Add repayments to each loan
@@ -128,7 +130,7 @@ router.post('/offer', authenticateToken, isAdmin, async (req, res) => {
 
         // Check loan status before offering
         const loan = await Loan.findById(loan_id);
-        if (!loan) {
+        if (!loan || !(await canManageLoan(req.admin, loan))) {
             return res.status(404).json({ message: 'Loan not found' });
         }
         
@@ -191,16 +193,15 @@ router.get('/:id', authenticateToken, async (req, res) => {
         const loanId = req.params.id;
         const memberId = req.user.id;
         
-        // Check if the loan exists and if the requester is authorized to view it
-        const loan = await Loan.findOne({
-            _id: loanId,
-            $or: [
-                { member_id: memberId },
-                ...(req.user.isAdmin ? [{}] : []) // If admin, allow access to any loan
-            ]
-        });
-        
-        if (!loan) {
+        // The borrower can view their own loan; an admin can view loans in groups they run
+        const loan = await Loan.findById(loanId);
+        let allowed = !!loan && String(loan.member_id) === String(memberId);
+        if (loan && !allowed) {
+            const requester = await Member.findById(memberId);
+            allowed = await canManageLoan(requester, loan);
+        }
+
+        if (!allowed) {
             return res.status(404).json({ message: 'Loan not found' });
         }
 
@@ -222,6 +223,11 @@ router.put('/:id', authenticateToken, isAdmin, async (req, res) => {
         const { amount, interest_rate, fees, due_date, installment_number, status } = req.body;
         if (!amount || !interest_rate || !due_date || !installment_number || !status) {
             return res.status(400).json({ message: 'Missing required fields' });
+        }
+
+        const existing = await Loan.findById(loanId);
+        if (!existing || !(await canManageLoan(req.admin, existing))) {
+            return res.status(404).json({ message: 'Loan not found' });
         }
 
         const total_due = Number(amount) + (Number(amount) * Number(interest_rate) / 100) + (fees ? Number(fees) : 0);
@@ -247,6 +253,11 @@ router.put('/:id', authenticateToken, isAdmin, async (req, res) => {
 router.delete('/:id', authenticateToken, isAdmin, async (req, res) => {
     try {
         const loanId = req.params.id;
+
+        const loan = await Loan.findById(loanId);
+        if (!loan || !(await canManageLoan(req.admin, loan))) {
+            return res.status(404).json({ message: 'Loan not found' });
+        }
         
         // First, delete all repayments associated with the loan
         await LoanRepayment.deleteMany({ loan_id: loanId });

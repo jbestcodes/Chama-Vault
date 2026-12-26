@@ -8,7 +8,7 @@ function WhyUs() {
     title: "Why Choose Jaza Nyumba - Smart Group Savings Platform",
     description: "Discover why thousands of Chamas trust Jaza Nyumba for their group savings. AI-powered insights, automated SMS notifications, secure loan management, and comprehensive financial tools.",
     keywords: "why choose us, Chama benefits, group savings advantages, AI financial insights, SMS notifications, loan management, secure savings platform",
-    url: "https://jazanyumba.online/why-us",
+    url: "https://chama-vault-aiid.vercel.app/why-us",
     type: "website"
   });
 

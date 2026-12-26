@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const Member = require('../models/Member');
 require('dotenv').config();
 
 
@@ -13,15 +14,76 @@ function authenticateToken(req, res, next) {
     });
 }
 
-// Check if user is admin
-function isAdmin(req, res, next) {
-    if (!req.user || !req.user.is_admin) {
-        return res.status(403).json({ error: 'Access denied. Admin required.' });
+// Check if user is admin.
+// Reads the member from the database instead of trusting the token, so removing
+// someone's admin role takes effect at once. The loaded member is put on req.admin.
+async function isAdmin(req, res, next) {
+    try {
+        if (!req.user || !req.user.id) {
+            return res.status(403).json({ error: 'Access denied. Admin required.' });
+        }
+        const admin = await Member.findById(req.user.id);
+        if (!admin || adminGroupIds(admin).length === 0) {
+            return res.status(403).json({ error: 'Access denied. Admin required.' });
+        }
+        req.admin = admin;
+        next();
+    } catch (error) {
+        console.error('Admin check failed:', error);
+        res.status(500).json({ error: 'Internal server error' });
     }
-    next();
 }
 
-module.exports = { 
-    authenticateToken, 
-    isAdmin
+// Groups this member is an admin of (legacy single-group fields plus group_memberships).
+function adminGroupIds(member) {
+    const ids = new Set();
+    if (member.is_admin && member.group_id) ids.add(String(member.group_id));
+    for (const m of member.group_memberships || []) {
+        if (m.role === 'admin' || m.is_admin) ids.add(String(m.group_id));
+    }
+    return [...ids];
+}
+
+// Groups this member belongs to.
+function memberGroupIds(member) {
+    const ids = new Set();
+    if (member.group_id) ids.add(String(member.group_id));
+    for (const m of member.group_memberships || []) ids.add(String(m.group_id));
+    return [...ids];
+}
+
+// True when admin is an admin of a group the target member belongs to.
+function canManageMember(admin, target) {
+    if (!admin || !target) return false;
+    const allowed = adminGroupIds(admin);
+    return memberGroupIds(target).some(id => allowed.includes(id));
+}
+
+module.exports = {
+    authenticateToken,
+    isAdmin,
+    adminGroupIds,
+    canManageMember
 };
+
+// Ids of every member in the groups this admin runs.
+async function managedMemberIds(admin) {
+    const groupIds = adminGroupIds(admin);
+    const members = await Member.find({
+        $or: [
+            { group_id: { $in: groupIds } },
+            { 'group_memberships.group_id': { $in: groupIds } }
+        ]
+    }).select('_id');
+    return members.map(m => m._id);
+}
+
+// True when admin runs a group the loan's borrower belongs to.
+async function canManageLoan(admin, loan) {
+    if (!loan) return false;
+    const borrower = await Member.findById(loan.member_id);
+    return canManageMember(admin, borrower);
+}
+
+module.exports.managedMemberIds = managedMemberIds;
+module.exports.canManageLoan = canManageLoan;

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { authenticateToken, isAdmin, canManageMember } = require('../middleware/auth');
 const { checkLeaderboardTrialStatus } = require('../middleware/subscription');
 const Member = require('../models/Member');
 const Savings = require('../models/Savings');
@@ -121,6 +121,9 @@ router.post('/edit', authenticateToken, isAdmin, async (req, res) => {
         const { member_id, full_name, phone } = req.body;
         if (!member_id || !full_name || !phone) return res.status(400).json({ error: 'All fields required.' });
 
+        const target = await Member.findById(member_id);
+        if (!canManageMember(req.admin, target)) return res.status(403).json({ error: 'Can only edit members of your group.' });
+
         await Member.findByIdAndUpdate(member_id, { full_name, phone });
         res.json({ message: 'Member updated.' });
     } catch (error) {
@@ -134,6 +137,10 @@ router.post('/remove', authenticateToken, isAdmin, async (req, res) => {
     try {
         const { member_id } = req.body;
         if (!member_id) return res.status(400).json({ error: 'Member ID required.' });
+
+        const target = await Member.findById(member_id);
+        if (!canManageMember(req.admin, target)) return res.status(403).json({ error: 'Can only remove members of your group.' });
+        if (String(target._id) === String(req.admin._id)) return res.status(400).json({ error: 'Admin cannot remove themselves.' });
 
         await Member.findByIdAndDelete(member_id);
         res.json({ message: 'Member removed.' });

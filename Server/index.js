@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/auth');
-const authWithSMSRoutes = require('./routes/authWithSMS');
+const rateLimit = require('express-rate-limit');
 const savingsRoutes = require('./routes/savings');
 const groupsRoutes = require('./routes/groups');
 const loansRoutes = require('./routes/Loans');
@@ -26,14 +26,27 @@ connectDB();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Render sits in front of the app as a proxy; trust it so rate limits see the real client IP
+app.set('trust proxy', 1);
+
+// Rate limits: stop password/OTP guessing, SMS and email spam, and runaway AI costs
+const limit = (windowMinutes, max, message) => rateLimit({
+    windowMs: windowMinutes * 60 * 1000,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: message }
+});
+const authLimiter = limit(15, 50, 'Too many attempts. Please wait 15 minutes and try again.');
+const aiChatLimiter = limit(15, 20, 'Too many messages. Please wait a few minutes and try again.');
+const contactLimiter = limit(60, 5, 'Too many messages sent. Please try again later.');
+
 
 app.use(cors({
     origin: function (origin, callback) {
         if (!origin) return callback(null, true);
         const allowedOrigins = [
             'https://chama-vault-aiid.vercel.app',
-            'https://jazanyumba.online',
-            'https://www.jazanyumba.online',
             'http://localhost:5173',
             'http://localhost:3000',
             'http://localhost:5000'
@@ -63,13 +76,13 @@ const path = require('path');
 app.use(express.static(path.join(__dirname, '../frontend/dist')));
 
 // API routes
-app.use('/api/auth', authRoutes);
-app.use('/api/sms-auth', authWithSMSRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/savings', savingsRoutes);
 app.use('/api/groups', groupsRoutes);
-app.use('/api/contact', require('./routes/contact'));
+app.use('/api/contact', contactLimiter, require('./routes/contact'));
 app.use('/api/loans', loansRoutes);
 app.use('/api/repayments', repaymentsRoutes);
+app.use('/api/ai/support/chat', aiChatLimiter);
 app.use('/api/ai', aiRoutes);
 app.use('/api/withdrawals', withdrawalRoutes);
 app.use('/api/notifications', notificationRoutes);

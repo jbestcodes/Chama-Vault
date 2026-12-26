@@ -7,7 +7,7 @@ const Member = require('../models/Member');
 const Group = require('../models/Group');
 const Milestone = require('../models/Milestone');
 const Invitation = require('../models/Invitation');
-const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { authenticateToken, isAdmin, canManageMember } = require('../middleware/auth');
 const brevoEmailService = require('../services/brevoEmailService');
 const crypto = require('crypto');
 
@@ -679,12 +679,12 @@ router.put('/milestone/:id', authenticateToken, async (req, res) => {
 });
 
 // Approve member
-router.post('/approve-member', authenticateToken, async (req, res) => {
+router.post('/approve-member', authenticateToken, isAdmin, async (req, res) => {
     const { member_id } = req.body;
     
-    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
-    
     try {
+        const target = await Member.findById(member_id);
+        if (!canManageMember(req.admin, target)) return res.status(403).json({ error: 'Can only approve members of your group.' });
         await Member.findByIdAndUpdate(member_id, { status: 'approved' });
         res.json({ message: 'Member approved.' });
     } catch (error) {
@@ -693,10 +693,13 @@ router.post('/approve-member', authenticateToken, async (req, res) => {
 });
 
 // Deny member
-router.post('/deny-member', authenticateToken, async (req, res) => {
+router.post('/deny-member', authenticateToken, isAdmin, async (req, res) => {
     const { member_id } = req.body;
     
     try {
+        const target = await Member.findById(member_id);
+        if (!canManageMember(req.admin, target)) return res.status(403).json({ error: 'Can only deny members of your group.' });
+        if (target.status === 'approved') return res.status(400).json({ error: 'Member is already approved. Remove them from the members list instead.' });
         await Member.findByIdAndDelete(member_id);
         res.json({ message: 'Member denied and removed.' });
     } catch (error) {
@@ -931,7 +934,7 @@ router.post('/verify-added-email', async (req, res) => {
 });
 
 // Delete member
-router.delete('/delete-member/:id', authenticateToken, async (req, res) => {
+router.delete('/delete-member/:id', authenticateToken, isAdmin, async (req, res) => {
     const memberId = req.params.id;
     
     if (req.user.id == memberId) {
@@ -939,6 +942,8 @@ router.delete('/delete-member/:id', authenticateToken, async (req, res) => {
     }
     
     try {
+        const target = await Member.findById(memberId);
+        if (!canManageMember(req.admin, target)) return res.status(403).json({ error: 'Can only delete members of your group.' });
         await Member.findByIdAndDelete(memberId);
         res.json({ message: 'Member deleted successfully.' });
     } catch (error) {

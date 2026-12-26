@@ -28,7 +28,7 @@ const Login = () => {
         title: "Login - Jaza Nyumba | Access Your Chama Account",
         description: "Secure login to your Jaza Nyumba account. Access your Chama savings, loans, and group management dashboard with two-factor authentication.",
         keywords: "login, Chama login, group savings login, secure login, two-factor authentication, account access",
-        url: "https://jazanyumba.online/login",
+        url: "https://chama-vault-aiid.vercel.app/login",
         type: "website"
     });
 
