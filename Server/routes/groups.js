@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken, isAdmin, canManageMember } = require('../middleware/auth');
+const { authenticateToken, isAdmin, canManageMember, adminGroupIds } = require('../middleware/auth');
 
 const Group = require('../models/Group');
 const Member = require('../models/Member'); 
@@ -44,7 +44,7 @@ router.delete('/member/:memberId', authenticateToken, isAdmin, async (req, res) 
 // Update group settings endpoint
 router.put('/settings', authenticateToken, async (req, res) => {
     try {
-        const { interest_rate, minimum_loan_savings, contribution_settings, account_type, account_number } = req.body;
+        const { interest_rate, minimum_loan_savings, contribution_settings, account_type, account_number, loan_guarantors_required } = req.body;
         
         // Find member's group
         const member = await Member.findById(req.user.id);
@@ -61,8 +61,12 @@ router.put('/settings', authenticateToken, async (req, res) => {
             return res.status(404).json({ error: 'Group not found' });
         }
         
-        if (group.admin_id.toString() !== req.user.id) {
+        // Any admin of this group (the creator or a co-admin)
+        if (!adminGroupIds(member).includes(String(groupId))) {
             return res.status(403).json({ error: 'Only group admins can update settings' });
+        }
+        if (loan_guarantors_required !== undefined && ![0, 1, 2, 3].includes(Number(loan_guarantors_required))) {
+            return res.status(400).json({ error: 'Guarantors per loan must be 0, 1, 2 or 3' });
         }
         
         // Validate inputs
@@ -99,6 +103,7 @@ router.put('/settings', authenticateToken, async (req, res) => {
         if (contribution_settings) updateData.contribution_settings = contribution_settings;
         if (account_type !== undefined) updateData.account_type = account_type;
         if (account_number !== undefined) updateData.account_number = account_number;
+        if (loan_guarantors_required !== undefined) updateData.loan_guarantors_required = Number(loan_guarantors_required);
 
         await Group.findByIdAndUpdate(groupId, updateData);
 
@@ -108,9 +113,10 @@ router.put('/settings', authenticateToken, async (req, res) => {
             minimum_loan_savings: minimum_loan_savings,
             contribution_settings: contribution_settings,
             account_type: account_type,
-            account_number: account_number
+            account_number: account_number,
+            loan_guarantors_required: loan_guarantors_required
         });
-        
+
     } catch (error) {
         console.error('Update group settings error:', error);
         res.status(500).json({ error: 'Failed to update group settings' });
@@ -129,7 +135,7 @@ router.get('/settings', authenticateToken, async (req, res) => {
         
         const groupId = member.group_id;
         
-        const group = await Group.findById(groupId).select('interest_rate minimum_loan_savings contribution_settings account_type account_number');
+        const group = await Group.findById(groupId).select('interest_rate minimum_loan_savings contribution_settings account_type account_number loan_guarantors_required');
         
         if (!group) {
             return res.status(404).json({ error: 'Group not found' });
@@ -138,6 +144,7 @@ router.get('/settings', authenticateToken, async (req, res) => {
         res.json({
             interest_rate: group.interest_rate || 5.0,
             minimum_loan_savings: group.minimum_loan_savings || 500.00,
+            loan_guarantors_required: group.loan_guarantors_required || 0,
             contribution_settings: group.contribution_settings || {
                 amount: 1000,
                 frequency: 'monthly',

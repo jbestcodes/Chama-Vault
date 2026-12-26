@@ -650,7 +650,7 @@ class BrevoEmailService {
 
     // Send loan approval email
     async sendLoanApprovalEmail(recipientEmail, memberName, loanAmount, interestRate, groupName) {
-        const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+        const sendSmtpEmail = new brevo.SendSmtpEmail();
         sendSmtpEmail.subject = '✅ Loan Approved - Jaza Nyumba';
         sendSmtpEmail.sender = { name: 'Jaza Nyumba', email: process.env.BREVO_INFO_EMAIL || 'info@jazanyumba.online' };
         sendSmtpEmail.to = [{ email: recipientEmail, name: memberName }];
@@ -712,7 +712,7 @@ class BrevoEmailService {
 
     // Send loan denial email
     async sendLoanDenialEmail(recipientEmail, memberName, reason, groupName) {
-        const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+        const sendSmtpEmail = new brevo.SendSmtpEmail();
         sendSmtpEmail.subject = 'Loan Request Update - Jaza Nyumba';
         sendSmtpEmail.sender = { name: 'Jaza Nyumba', email: process.env.BREVO_INFO_EMAIL || 'info@jazanyumba.online' };
         sendSmtpEmail.to = [{ email: recipientEmail, name: memberName }];
@@ -775,7 +775,7 @@ class BrevoEmailService {
             const email = recipientEmails[i];
             const name = recipientNames[i] || 'Member';
             
-            const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+            const sendSmtpEmail = new brevo.SendSmtpEmail();
             sendSmtpEmail.subject = `Message from ${groupName} - Jaza Nyumba`;
             sendSmtpEmail.sender = { name: 'Jaza Nyumba', email: process.env.BREVO_INFO_EMAIL || 'info@jazanyumba.online' };
             sendSmtpEmail.to = [{ email: email, name: name }];
@@ -851,6 +851,26 @@ class BrevoEmailService {
             console.error('❌ Error sending account statement:', error);
             throw new Error('Failed to send account statement');
         }
+    }
+
+    // Plain notification email (guarantor requests and answers, loans ready for terms)
+    async sendNotificationEmail(email, fullName, title, body, link) {
+        const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+        const base = process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app';
+        const sendSmtpEmail = new brevo.SendSmtpEmail();
+        sendSmtpEmail.subject = `${title} - Jaza Nyumba`;
+        sendSmtpEmail.sender = { name: 'Jaza Nyumba', email: process.env.BREVO_INFO_EMAIL || 'info@jazanyumba.online' };
+        sendSmtpEmail.to = [{ email, name: fullName }];
+        sendSmtpEmail.htmlContent = `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #1B2A24; line-height: 1.6;">
+                <h2 style="color: #0F6B4F;">${esc(title)}</h2>
+                <p>Hello ${esc(fullName)},</p>
+                <p>${esc(body)}</p>
+                ${link ? `<p><a href="${base}${link}" style="background: #0F6B4F; color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; display: inline-block;">Open Jaza Nyumba</a></p>` : ''}
+                <p style="font-size: 12px; color: #4A5A53;">You get this because you are a member of a chama on Jaza Nyumba.</p>
+            </div>`;
+        const response = await this.apiInstance.sendTransacEmail(sendSmtpEmail);
+        return { success: true, messageId: response?.messageId };
     }
 }
 

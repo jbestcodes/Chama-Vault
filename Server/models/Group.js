@@ -16,6 +16,7 @@ const groupSchema = new mongoose.Schema({
     },
     interest_rate: { type: Number, default: 5.0 },
     minimum_loan_savings: { type: Number, default: 500.00 },
+    loan_guarantors_required: { type: Number, default: 0, min: 0, max: 3 }, // guarantors each loan request needs
     group_code: { type: String, unique: true, sparse: true }, // sparse allows multiple null values
     
     // Contribution Schedule Settings

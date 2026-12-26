@@ -49,6 +49,7 @@ before(async () => {
     brevoEmailService.sendGroupInvitationEmail = async () => {};
     brevoEmailService.sendNewMemberNotification = async () => {};
     brevoEmailService.sendAdminNotification = async () => {};
+    brevoEmailService.sendNotificationEmail = async () => {};
 
     const subs = require('../routes/subscriptions');
     app = express();
@@ -60,6 +61,7 @@ before(async () => {
     app.use('/api/withdrawals', require('../routes/withdrawals'));
     app.use('/api/auth', require('../routes/auth'));
     app.use('/api/loans', require('../routes/Loans'));
+    app.use('/api/notifications', require('../routes/notifications'));
     app.use('/api/repayments', require('../routes/repayments'));
     app.use('/api/savings', require('../routes/savings'));
     app.use('/api/table-banking', require('../routes/tableBanking'));
@@ -531,4 +533,81 @@ test('admins can cancel invites for their chama; others cannot', async () => {
     await request(app).delete(`/api/invites/cancel-invite/${invite._id}`).set(auth(db.adminA)).expect(200);
     const list = await request(app).get('/api/invites/group').set(auth(db.adminA)).expect(200);
     assert.equal(list.body.invites.find(i => i.id === String(invite._id)).state, 'cancelled');
+});
+
+test('guarantors: group setting, notifications, accept/reject/replace, savings held until repaid', async () => {
+    const Notification = require('../models/Notification');
+    const group = await Group.create({ group_name: 'guarantee chama', minimum_loan_savings: 0 });
+    const mk = (o) => Member.create({ password: 'x', status: 'approved', group_id: group._id, ...o });
+    const admin = await mk({ full_name: 'G Admin', phone: '254744000001', role: 'admin', is_admin: true });
+    group.admin_id = admin._id; await group.save();
+    const borrower = await mk({ full_name: 'Borrower B', phone: '254744000002' });
+    const g1 = await mk({ full_name: 'Guarantor One', phone: '254744000003' });
+    const g2 = await mk({ full_name: 'Guarantor Two', phone: '254744000004' });
+    const g3 = await mk({ full_name: 'Guarantor Three', phone: '254744000005' });
+    for (const [m, amt] of [[g1, 3000], [g2, 3000], [g3, 200]]) await Savings.create({ member_id: m._id, week_number: 1, amount: amt });
+
+    // members cannot change the rule; admins can
+    await request(app).put('/api/groups/settings').set(auth(borrower)).send({ loan_guarantors_required: 2 }).expect(403);
+    await request(app).put('/api/groups/settings').set(auth(admin)).send({ loan_guarantors_required: 5 }).expect(400);
+    await request(app).put('/api/groups/settings').set(auth(admin)).send({ loan_guarantors_required: 2 }).expect(200);
+
+    const ask = (body) => request(app).post('/api/loans/request').set(auth(borrower)).send(body);
+    await ask({ amount: 4000 }).expect(400);
+    await ask({ amount: 4000, guarantor_ids: [borrower._id, g1._id] }).expect(400);
+    await ask({ amount: 4000, guarantor_ids: [g1._id, db.memberB._id] }).expect(400); // other chama
+    const req1 = await ask({ amount: 4000, guarantor_ids: [g1._id, g2._id] }).expect(201);
+    const loanId = req1.body.loan_id;
+
+    // both guarantors are notified; shares split the loan
+    assert.equal(await Notification.countDocuments({ member_id: g1._id, type: 'guarantor_request' }), 1);
+    const reqs = await request(app).get('/api/loans/guarantee-requests').set(auth(g1)).expect(200);
+    assert.equal(reqs.body[0].my_share, 2000);
+    assert.equal(reqs.body[0].borrower, 'Borrower B');
+
+    const offer = (amount) => request(app).post('/api/loans/offer').set(auth(admin))
+        .send({ loan_id: loanId, amount, interest_rate: 10, due_date: '2027-03-01', installment_number: 2 });
+    await offer(4000).expect(400); // not everyone accepted yet
+
+    await request(app).post(`/api/loans/${loanId}/guarantee`).set(auth(g3)).send({ action: 'accept' }).expect(404); // not asked
+    await request(app).post(`/api/loans/${loanId}/guarantee`).set(auth(g1)).send({ action: 'accept' }).expect(200);
+    await request(app).post(`/api/loans/${loanId}/guarantee`).set(auth(g1)).send({ action: 'accept' }).expect(400); // already answered
+    await request(app).post(`/api/loans/${loanId}/guarantee`).set(auth(g2)).send({ action: 'reject' }).expect(200);
+    assert.equal(await Notification.countDocuments({ member_id: borrower._id, type: 'guarantor_response' }), 2);
+
+    // the borrower replaces the one who declined
+    await request(app).post(`/api/loans/${loanId}/replace-guarantor`).set(auth(borrower)).send({ old_member_id: g1._id, new_member_id: g3._id }).expect(400); // g1 accepted
+    await request(app).post(`/api/loans/${loanId}/replace-guarantor`).set(auth(borrower)).send({ old_member_id: g2._id, new_member_id: g3._id }).expect(200);
+    // g3 has only KSh 200 free, so cannot cover KSh 2,000
+    await request(app).post(`/api/loans/${loanId}/guarantee`).set(auth(g3)).send({ action: 'accept' }).expect(400);
+    await Savings.create({ member_id: g3._id, week_number: 2, amount: 2500 });
+    await request(app).post(`/api/loans/${loanId}/guarantee`).set(auth(g3)).send({ action: 'accept' }).expect(200);
+    assert.equal(await Notification.countDocuments({ member_id: admin._id, type: 'loan_ready_for_terms' }), 1);
+
+    await offer(5000).expect(400); // more than the guarantors covered
+    await offer(4000).expect(200);
+
+    // g1 has 3000 saved with 2000 held: can take out 1000, not 1500
+    const wd = (amt) => request(app).post('/api/withdrawals/request').set(auth(g1)).send({ amount: amt, reason: 'school fees', request_type: 'emergency' });
+    const tooMuch = await wd(1500);
+    assert.equal(tooMuch.status, 400);
+    assert.match(tooMuch.body.message, /held for loans you guarantee/);
+    const ok = await wd(1000);
+    assert.ok(ok.status < 300, JSON.stringify(ok.body));
+
+    // repaid: the hold is released
+    await Loan.updateOne({ _id: loanId }, { status: 'completed' });
+    const { availableSavings } = require('../services/guarantees');
+    assert.equal((await availableSavings(g3._id)).locked, 0);
+
+    // the bell: list and mark read
+    const bell = await request(app).get('/api/notifications').set(auth(borrower)).expect(200);
+    assert.ok(bell.body.unread >= 2);
+    await request(app).post('/api/notifications/read').set(auth(borrower)).send({}).expect(200);
+    assert.equal((await request(app).get('/api/notifications').set(auth(borrower))).body.unread, 0);
+
+    // an admin cannot jump a loan straight to active
+    const other = await Loan.create({ member_id: borrower._id, amount: 100, status: 'requested' });
+    await request(app).put(`/api/loans/${other._id}`).set(auth(admin)).send({ amount: 100, interest_rate: 5, due_date: '2027-01-01', installment_number: 1, status: 'active' }).expect(400);
+    await request(app).put(`/api/loans/${other._id}`).set(auth(admin)).send({ amount: 100, interest_rate: 5, due_date: '2027-01-01', installment_number: 1, status: 'approved' }).expect(400);
 });

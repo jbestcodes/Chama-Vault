@@ -1,4 +1,5 @@
 const express = require('express');
+const { availableSavings } = require('../services/guarantees');
 const router = express.Router();
 const { authenticateToken, isAdmin, canManageMember, managedMemberIds, blockSelfApproval } = require('../middleware/auth');
 const Member = require('../models/Member');
@@ -32,17 +33,14 @@ router.post('/request', authenticateToken, async (req, res) => {
             return res.status(400).json({ success: false, message: 'Choose the loan to pay' });
         }
 
-        // Savings minus requests already waiting for approval
-        const memberSavings = await Savings.find({ member_id });
-        const totalSavings = memberSavings.reduce((sum, saving) => sum + Number(saving.amount || 0), 0);
-        const pending = await WithdrawalRequest.find({ member_id, status: 'pending' });
-        const pendingTotal = pending.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-        const available = totalSavings - pendingTotal;
+        // Savings minus requests already waiting and savings held for loans you guarantee
+        const { pending: pendingTotal, locked, available } = await availableSavings(member_id);
 
         if (Number(amount) > available) {
+            const notes = [pendingTotal ? 'pending requests' : null, locked ? `KSh ${locked.toLocaleString()} held for loans you guarantee` : null].filter(Boolean);
             return res.status(400).json({
                 success: false,
-                message: `Insufficient savings. You have KSh ${available.toLocaleString()} available${pendingTotal ? ' after pending requests' : ''}`
+                message: `Insufficient savings. You have KSh ${Math.max(0, available).toLocaleString()} available${notes.length ? ' after ' + notes.join(' and ') : ''}`
             });
         }
 
@@ -272,9 +270,10 @@ router.put('/admin/process/:requestId', authenticateToken, isAdmin, async (req, 
 
         if (status === 'approved') {
             // Re-check the balance now, not just when the request was made
-            const saved = (await Savings.find({ member_id: request.member_id })).reduce((sum, x) => sum + Number(x.amount || 0), 0);
-            if (Number(request.amount) > saved) {
-                return res.status(400).json({ success: false, message: `Member only has KSh ${saved.toLocaleString()} in savings` });
+            // this request is still pending, so leave pending requests out and count held guarantees
+            const { saved, locked } = await availableSavings(request.member_id, { includePending: false });
+            if (Number(request.amount) > saved - locked) {
+                return res.status(400).json({ success: false, message: `Member only has KSh ${Math.max(0, saved - locked).toLocaleString()} free in savings${locked ? ` (KSh ${locked.toLocaleString()} is held for loans they guarantee)` : ''}` });
             }
         }
 
