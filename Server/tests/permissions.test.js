@@ -611,3 +611,16 @@ test('guarantors: group setting, notifications, accept/reject/replace, savings h
     await request(app).put(`/api/loans/${other._id}`).set(auth(admin)).send({ amount: 100, interest_rate: 5, due_date: '2027-01-01', installment_number: 1, status: 'active' }).expect(400);
     await request(app).put(`/api/loans/${other._id}`).set(auth(admin)).send({ amount: 100, interest_rate: 5, due_date: '2027-01-01', installment_number: 1, status: 'approved' }).expect(400);
 });
+
+test('admin can decline a loan request; repayments carry an id', async () => {
+    const loan = await Loan.create({ member_id: db.memberB._id, amount: 700, status: 'requested' });
+    await request(app).post(`/api/loans/${loan._id}/decline`).set(auth(db.adminA)).send({ reason: 'x' }).expect(404); // other chama
+    await request(app).post(`/api/loans/${loan._id}/decline`).set(auth(db.adminB)).send({ reason: 'Savings too low' }).expect(200);
+    assert.equal((await Loan.findById(loan._id)).status, 'rejected');
+    await request(app).post(`/api/loans/${loan._id}/decline`).set(auth(db.adminB)).send({}).expect(400); // already declined
+
+    const list = await request(app).get('/api/loans/group').set(auth(db.adminA)).expect(200);
+    const withReps = list.body.find(l => l.repayments.length);
+    assert.ok(withReps, 'a loan with repayments');
+    assert.ok(withReps.repayments.every(r => r.id === String(r._id)));
+});

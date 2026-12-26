@@ -20,7 +20,11 @@ async function withRepayments(loans) {
     await Loan.populate(loans, { path: 'guarantors.member_id', select: 'full_name' });
     const plain = loans.map(l => (l.toObject ? l.toObject() : l));
     const reps = await LoanRepayment.find({ loan_id: { $in: plain.map(l => l._id) } }).lean();
-    return plain.map(l => ({ ...l, id: String(l._id), repayments: reps.filter(r => String(r.loan_id) === String(l._id)) }));
+    return plain.map(l => ({
+        ...l,
+        id: String(l._id),
+        repayments: reps.filter(r => String(r.loan_id) === String(l._id)).map(r => ({ ...r, id: String(r._id) }))
+    }));
 }
 
 // Create a new loan (admin direct creation)
@@ -274,6 +278,45 @@ router.post('/offer-action', authenticateToken, async (req, res) => {
         }
         
         res.json({ message: `Loan ${action}ed` });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal server error' });
+    }
+});
+
+// Admin declines a loan request (or withdraws an offer the member has not answered)
+router.post('/:id/decline', authenticateToken, isAdmin, async (req, res) => {
+    try {
+        const reason = String(req.body.reason || '').trim().slice(0, 300);
+        const loan = await Loan.findById(req.params.id).catch(() => null);
+        if (!loan || !(await canManageLoan(req.admin, loan))) {
+            return res.status(404).json({ message: 'Loan not found' });
+        }
+        if (await blockSelfApproval(req.admin, loan.member_id)) {
+            return res.status(403).json({ message: 'Another admin must decide on your own loan.' });
+        }
+        const updated = await Loan.findOneAndUpdate(
+            { _id: loan._id, status: { $in: ['requested', 'offered'] } },
+            { $set: { status: 'rejected', reason: loan.reason } },
+            { new: true }
+        );
+        if (!updated) {
+            return res.status(400).json({ message: 'Only a request or an unanswered offer can be declined.' });
+        }
+        await notify(loan.member_id, {
+            type: 'loan_declined', title: 'Your loan request was declined',
+            body: reason ? `Reason: ${reason}` : 'Talk to your group admin for details.',
+            link: '/loans', loan_id: loan._id, email: true
+        });
+        // guarantors are released automatically (holds only apply to open loans); tell them
+        const accepted = (loan.guarantors || []).filter(g => g.status !== 'rejected').map(g => g.member_id);
+        if (accepted.length) {
+            await notify(accepted, {
+                type: 'guarantee_released', title: 'A loan you were guaranteeing was declined',
+                body: 'Your savings are no longer held for it.', link: '/loans', loan_id: loan._id
+            });
+        }
+        res.json({ message: 'Loan request declined' });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Internal server error' });
