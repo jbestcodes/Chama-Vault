@@ -139,7 +139,17 @@ router.post('/register', async (req, res) => {
         // Use up the invite only once the account exists
         if (acceptedInvitation) {
             acceptedInvitation.status = 'accepted';
+            acceptedInvitation.accepted_member_id = newMember._id;
             await acceptedInvitation.save();
+
+            // Savings the admin recorded before this person joined now belong to them
+            if (acceptedInvitation.non_member_id) {
+                const Savings = require('../models/Savings');
+                await Savings.updateMany(
+                    { member_id: acceptedInvitation.non_member_id, is_non_member: true, group_id: group._id },
+                    { $set: { member_id: newMember._id, is_non_member: false, matched_member_id: newMember._id, matched_at: new Date() } }
+                );
+            }
         }
 
         // Update group admin if this is admin
@@ -156,7 +166,7 @@ router.post('/register', async (req, res) => {
                 matched_member_id: null,
                 $or: [
                     { non_member_phone: phone },
-                    { non_member_email: email }
+                    ...(email ? [{ non_member_email: email }] : [])
                 ]
             });
 
@@ -169,7 +179,7 @@ router.post('/register', async (req, res) => {
                         matched_member_id: null,
                         $or: [
                             { non_member_phone: phone },
-                            { non_member_email: email }
+                            ...(email ? [{ non_member_email: email }] : [])
                         ]
                     },
                     {

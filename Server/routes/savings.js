@@ -177,7 +177,7 @@ router.get('/matrix', authenticateToken, isAdmin, async (req, res) => {
                     { group_memberships: { $elemMatch: { group_id: groupId, status: 'approved' } } }
                 ]
             },
-            { full_name: 1, phone: 1 }
+            { full_name: 1, phone: 1, is_admin: 1 }
         ).sort({ full_name: 1 });
 
         // Get all distinct weeks for this group (including non-members)
@@ -209,8 +209,9 @@ router.get('/matrix', authenticateToken, isAdmin, async (req, res) => {
                 nonMemberMap.set(saving.member_id, {
                     _id: saving.member_id,
                     id: saving.member_id,
-                    full_name: saving.member_name + ' (Not Registered)',
-                    phone: 'N/A',
+                    full_name: saving.member_name + ' (not on app yet)',
+                    name: saving.member_name,
+                    phone: saving.non_member_phone || 'N/A',
                     is_non_member: true
                 });
             }
@@ -224,6 +225,7 @@ router.get('/matrix', authenticateToken, isAdmin, async (req, res) => {
             id: m._id,
             full_name: m.full_name,
             phone: m.phone,
+            is_admin: !!m.is_admin,
             is_non_member: false
         })), ...nonMembers];
 
@@ -598,6 +600,27 @@ router.post('/admin/add', authenticateToken, isAdmin, async (req, res) => {
         if (!(Number(amount) > 0)) {
             return res.status(400).json({ error: 'Amount must be a number above 0.' });
         }
+
+        // Someone not on the app yet, chosen from the list (id: non-member-<groupId>-<name>)
+        if (typeof member_id === 'string' && member_id.startsWith('non-member-')) {
+            const groupId = req.admin.group_id;
+            const existing = groupId && member_id.startsWith(`non-member-${groupId}-`)
+                ? await Savings.findOne({ member_id, is_non_member: true, group_id: groupId })
+                : null;
+            if (!existing) {
+                return res.status(404).json({ error: 'That person was not found in your group.' });
+            }
+            await new Savings({
+                member_id,
+                week_number: Number(week_number),
+                amount: Number(amount),
+                is_non_member: true,
+                member_name: existing.member_name,
+                non_member_phone: existing.non_member_phone,
+                group_id: groupId
+            }).save();
+            return res.status(201).json({ message: `Savings added for ${existing.member_name}.` });
+        }
         const target = await Member.findById(member_id).catch(() => null);
         if (!canManageMember(req.admin, target)) {
             return res.status(403).json({ error: 'Can only record savings for members of your group.' });
@@ -757,23 +780,32 @@ router.post('/non-members/add', authenticateToken, isAdmin, async (req, res) => 
             is_non_member: true 
         });
         
-        if (existingNonMember) {
-            return res.status(400).json({ error: 'This non-member already exists in your group.' });
+        // Same person again: record another week instead of refusing
+        if (existingNonMember && !(amount && week_number)) {
+            return res.status(400).json({ error: 'This person is already listed. Enter an amount and week to record savings.' });
         }
 
         // If amount and week_number provided, add the savings
         if (amount && week_number) {
+            if (!(Number(amount) > 0)) {
+                return res.status(400).json({ error: 'Amount must be a number above 0.' });
+            }
             const newSaving = new Savings({
                 member_id: virtualMemberId,
                 group_id: groupId,
                 amount: Number(amount),
                 week_number: Number(week_number),
                 is_non_member: true,
-                member_name: full_name,
-                non_member_phone: phone || null
+                member_name: existingNonMember ? existingNonMember.member_name : full_name,
+                non_member_phone: phone || existingNonMember?.non_member_phone || null
             });
-            
-            await newSaving.save();
+
+            try {
+                await newSaving.save();
+            } catch (e) {
+                if (e.code === 11000) return res.status(400).json({ error: `${full_name} already has savings for week ${week_number}. Edit that cell instead.` });
+                throw e;
+            }
             
             res.json({ 
                 message: `Savings of KSh ${amount} added successfully for non-member "${full_name}" in week ${week_number}.`,

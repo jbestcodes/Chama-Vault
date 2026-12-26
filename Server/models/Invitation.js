@@ -9,6 +9,8 @@ const invitationSchema = new mongoose.Schema({
     group_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', required: true },
     invited_by: { type: mongoose.Schema.Types.ObjectId, ref: 'Member', required: true },
     status: { type: String, enum: ['pending', 'accepted', 'cancelled', 'expired'], default: 'pending' },
+    non_member_id: { type: String }, // savings recorded before they joined (non-member-<group>-<name>)
+    accepted_member_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Member' }, // the account they created
     expires_at: { type: Date, required: true },
     created_at: { type: Date, default: Date.now }
 });

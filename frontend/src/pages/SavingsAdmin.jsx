@@ -29,6 +29,50 @@ function SavingsAdmin() {
   const [inviteError, setInviteError] = useState("");
   const [inviteResult, setInviteResult] = useState(null); // { link, name, groupName }
   const [adminMsg, setAdminMsg] = useState("");
+  const [invites, setInvites] = useState([]);
+  const myId = localStorage.getItem("memberId");
+
+  const fetchInvites = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.get(`${apiUrl}/api/invites/group`, { headers: { Authorization: `Bearer ${token}` } });
+      setInvites(res.data.invites || []);
+    } catch {
+      setInvites([]);
+    }
+  };
+
+  // Invite someone whose savings were recorded before they joined; their savings move to them on sign-up
+  const inviteUnregistered = async (m) => {
+    setInviteError("");
+    setInviteMessage("");
+    try {
+      const token = localStorage.getItem("token");
+      const name = m.name || m.full_name.replace(/ \(not on app yet\)$/, "");
+      const res = await axios.post(`${apiUrl}/api/invites/send-invite`, { recipientName: name, nonMemberId: m.id }, { headers: { Authorization: `Bearer ${token}` } });
+      setInviteMessage(res.data.message || "Invite link ready.");
+      setInviteResult({ link: res.data.inviteLink, name, groupName: res.data.groupName || "our chama" });
+      fetchInvites();
+      document.getElementById("invite-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (err) {
+      setAdminMsg(err.response?.data?.error || "Could not create the invite.");
+    }
+  };
+
+  const cancelInvite = async (inv) => {
+    if (!window.confirm(`Cancel the invite for ${inv.name}? The link will stop working.`)) return;
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`${apiUrl}/api/invites/cancel-invite/${inv.id}`, { headers: { Authorization: `Bearer ${token}` } });
+      fetchInvites();
+    } catch (err) {
+      setAdminMsg(err.response?.data?.error || "Could not cancel the invite.");
+    }
+  };
+
+  const copyText = async (text) => {
+    try { await navigator.clipboard.writeText(text); } catch { window.prompt("Copy this link:", text); }
+  };
 
   // Make a member a co-admin (then each admin's own loans and withdrawals are approved by the other)
   const handleMakeAdmin = async (member) => {
@@ -113,6 +157,7 @@ const fetchNonMember = async () => {
     fetchMatrix();
     fetchPendingMembers();
     fetchNonMember();
+    fetchInvites();
     // eslint-disable-next-line
   }, []);
   // Match non-member to registered member
@@ -314,15 +359,24 @@ const fetchNonMember = async () => {
       alert ("Cannot delete member: missing ID.");
       return;
     }
-    if (!window.confirm(`Are you sure you want to delete ${member.full_name}?`)) {
+    if (!window.confirm(member.is_non_member
+      ? `Remove ${member.name || member.full_name} and all the savings recorded for them?`
+      : `Are you sure you want to delete ${member.full_name}?`)) {
       return;
     }
     setApprovalMsg("");
     const token = localStorage.getItem("token");
     try {
-      await axios.delete(`${apiUrl}/api/groups/member/${idToDelete}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      if (member.is_non_member) {
+        await axios.post(`${apiUrl}/api/savings/non-members/remove`, { member_id: idToDelete }, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        fetchNonMember();
+      } else {
+        await axios.delete(`${apiUrl}/api/groups/member/${idToDelete}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
       setApprovalMsg("Member deleted successfully.");
       fetchPendingMembers();
       fetchMatrix();
@@ -379,6 +433,7 @@ const fetchNonMember = async () => {
               setInviteMessage(response.data.message || "Invite link ready.");
               setInviteResult({ link: response.data.inviteLink, name: recipientName, groupName: response.data.groupName || "our chama" });
               e.target.reset();
+              fetchInvites();
             } catch (err) {
               setInviteError(err.response?.data?.error || "Error sending invitation");
             }
@@ -394,7 +449,7 @@ const fetchNonMember = async () => {
           {inviteError && <span style={{ color: "#C0392B", marginLeft: 10 }}>{inviteError}</span>}
         </form>
         {inviteResult && (
-          <div style={{ marginTop: 12, padding: 12, background: "#fff", border: "1px solid #A9D9C5", borderRadius: 8 }}>
+          <div id="invite-box" style={{ marginTop: 12, padding: 12, background: "#fff", border: "1px solid #A9D9C5", borderRadius: 8 }}>
             <div style={{ fontSize: 13, color: "#4A5A53", marginBottom: 6 }}>Invite link for {inviteResult.name} (works once, expires in 7 days)</div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <code style={{ background: "#EDF6F2", padding: "6px 10px", borderRadius: 4, wordBreak: "break-all" }}>{inviteResult.link}</code>
@@ -426,16 +481,28 @@ const fetchNonMember = async () => {
             <tr>
               <th style={{ border: "1px solid #ccc", padding: 8 }}>Name</th>
               <th style={{ border: "1px solid #ccc", padding: 8 }}>Phone</th>
+              <th style={{ border: "1px solid #ccc", padding: 8 }}>Status</th>
               <th style={{ border: "1px solid #ccc", padding: 8 }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {members.filter(m => m.id != null).map((member) => (
               <tr key={member.id}>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.full_name}</td>
+                <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.is_non_member ? (member.name || member.full_name) : member.full_name}</td>
                 <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.phone}</td>
                 <td style={{ border: "1px solid #ccc", padding: 8 }}>
-                  {/^[0-9a-f]{24}$/i.test(String(member.id)) && String(member.id) !== localStorage.getItem("memberId") && (
+                  <StatusBadge state={member.is_non_member ? "offline" : member.is_admin ? "admin" : "joined"} />
+                </td>
+                <td style={{ border: "1px solid #ccc", padding: 8 }}>
+                  {member.is_non_member && (
+                    <button
+                      onClick={() => inviteUnregistered(member)}
+                      style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px", marginRight: 6 }}
+                    >
+                      Invite to app
+                    </button>
+                  )}
+                  {!member.is_non_member && !member.is_admin && String(member.id) !== myId && (
                     <button
                       onClick={() => handleMakeAdmin(member)}
                       style={{ background: "#fff", color: "#0F6B4F", border: "1px solid #0F6B4F", borderRadius: 4, padding: "4px 10px", marginRight: 6 }}
@@ -443,17 +510,67 @@ const fetchNonMember = async () => {
                       Make co-admin
                     </button>
                   )}
-                  <button
-                    onClick={() => handleDelete(member)}
-                    style={{ background: "#C0392B", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}
-                  >
-                    Delete
-                  </button>
+                  {String(member.id) !== myId && (
+                    <button
+                      onClick={() => handleDelete(member)}
+                      style={{ background: "#C0392B", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}
+                    >
+                      {member.is_non_member ? "Remove" : "Delete"}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        <p style={{ fontSize: 12, color: "#4A5A53", marginTop: 8 }}>
+          "Not on the app yet" means you record their savings for them. Invite them and, when they sign up with that link, the savings you recorded move to their account.
+        </p>
+
+        <h3 style={{ marginTop: 24 }}>Invites</h3>
+        {invites.length === 0 ? (
+          <p style={{ color: "#4A5A53" }}>No invites sent yet.</p>
+        ) : (
+          <table style={{ borderCollapse: "collapse", minWidth: 400 }}>
+            <thead>
+              <tr>
+                <th style={{ border: "1px solid #ccc", padding: 8 }}>Name</th>
+                <th style={{ border: "1px solid #ccc", padding: 8 }}>Sent</th>
+                <th style={{ border: "1px solid #ccc", padding: 8 }}>Status</th>
+                <th style={{ border: "1px solid #ccc", padding: 8 }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {invites.map((inv) => (
+                <tr key={inv.id}>
+                  <td style={{ border: "1px solid #ccc", padding: 8 }}>
+                    {inv.name}
+                    {inv.email && <div style={{ fontSize: 12, color: "#4A5A53" }}>{inv.email}</div>}
+                  </td>
+                  <td style={{ border: "1px solid #ccc", padding: 8 }}>{new Date(inv.sent_at).toLocaleDateString()}</td>
+                  <td style={{ border: "1px solid #ccc", padding: 8 }}>
+                    <StatusBadge state={inv.state} />
+                    {inv.state === "joined" && inv.joined_as && inv.joined_as !== inv.name && (
+                      <div style={{ fontSize: 12, color: "#4A5A53" }}>Signed up as {inv.joined_as}</div>
+                    )}
+                    {inv.state === "waiting" && (
+                      <div style={{ fontSize: 12, color: "#4A5A53" }}>Link works until {new Date(inv.expires_at).toLocaleDateString()}</div>
+                    )}
+                  </td>
+                  <td style={{ border: "1px solid #ccc", padding: 8 }}>
+                    {inv.state === "waiting" && (
+                      <>
+                        <button type="button" onClick={() => copyText(inv.invite_link)} style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px", marginRight: 6 }}>Copy link</button>
+                        <button type="button" onClick={() => cancelInvite(inv)} style={{ background: "#fff", color: "#C0392B", border: "1px solid #C0392B", borderRadius: 4, padding: "4px 10px" }}>Cancel</button>
+                      </>
+                    )}
+                    {inv.state === "expired" && <span style={{ fontSize: 12, color: "#4A5A53" }}>Create a new invite above</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
       {/* Savings Matrix Table */}
       <form onSubmit={handleAdd} style={{ marginBottom: 24, background: "#f5f5f5", padding: 16, borderRadius: 8 }}>
@@ -473,7 +590,7 @@ const fetchNonMember = async () => {
             style={{ marginRight: 8 }}
           />
           <label htmlFor="isNonMember" style={{ fontSize: 14, fontWeight: 500 }}>
-            Add savings for non-registered member
+            Record for someone new who is not on the app yet
           </label>
         </div>
 
@@ -482,7 +599,8 @@ const fetchNonMember = async () => {
             <>
               <input
                 type="text"
-                placeholder="Member Full Name"
+                placeholder="Their full name"
+                aria-label="Their full name"
                 value={nonMemberName}
                 onChange={(e) => setNonMemberName(e.target.value)}
                 required={isNonMember}
@@ -506,7 +624,7 @@ const fetchNonMember = async () => {
               style={{ minWidth: 140 }}
             >
               <option value="">Select Member</option>
-              {[...members, ...nonMembers].map((m) => (
+              {members.filter(m => m.id != null).map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.full_name}
                 </option>
@@ -673,3 +791,20 @@ const fetchNonMember = async () => {
 
 
 export default SavingsAdmin;
+// Small coloured label for member and invite status (text always shown, not colour alone)
+function StatusBadge({ state }) {
+  const styles = {
+    admin: { bg: "#EDF6F2", fg: "#0B5A42", text: "Admin" },
+    joined: { bg: "#EDF6F2", fg: "#0B5A42", text: "Joined" },
+    offline: { bg: "#FFF4DB", fg: "#7A5300", text: "Not on the app yet" },
+    waiting: { bg: "#FFF4DB", fg: "#7A5300", text: "Invited, not joined yet" },
+    expired: { bg: "#F3F4F3", fg: "#4A5A53", text: "Invite expired" },
+    cancelled: { bg: "#F3F4F3", fg: "#4A5A53", text: "Invite cancelled" },
+  };
+  const st = styles[state] || styles.joined;
+  return (
+    <span style={{ background: st.bg, color: st.fg, borderRadius: 12, padding: "2px 10px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}>
+      {st.text}
+    </span>
+  );
+}

@@ -476,3 +476,59 @@ test('loan lists carry an id and the borrower name, so the loans page can act on
     const mine = await request(app).get('/api/loans/my').set(auth(db.memberA)).expect(200);
     assert.ok(mine.body.every(l => l.id === String(l._id)));
 });
+
+test('someone not on the app: admin records any number of weeks, invites them, and their savings move to them on sign-up', async () => {
+    const plain = await Member.create({ full_name: 'Plain Member', phone: '254799000333', password: 'x', status: 'approved', group_id: db.groupA._id });
+    const add = (body, who = db.adminA) => request(app).post('/api/savings/non-members/add').set(auth(who)).send(body);
+    await add({ full_name: 'Grace Akinyi', phone: '254799000111', week_number: 1, amount: 300 }).expect(200);
+    // a second week for the same person used to be refused
+    await add({ full_name: 'Grace Akinyi', week_number: 2, amount: 400 }).expect(200);
+    await add({ full_name: 'Grace Akinyi', week_number: 2, amount: 400 }).expect(400); // same week twice
+
+    const nmId = `non-member-${db.groupA._id}-grace-akinyi`;
+    // picking her from the member list also records
+    await request(app).post('/api/savings/admin/add').set(auth(db.adminA)).send({ member_id: nmId, week_number: 3, amount: 500 }).expect(201);
+    // another chama's admin cannot
+    await request(app).post('/api/savings/admin/add').set(auth(db.adminB)).send({ member_id: nmId, week_number: 4, amount: 500 }).expect(404);
+    assert.equal(await Savings.countDocuments({ member_id: nmId, is_non_member: true }), 3);
+
+    // invite linked to her savings; only her group's admin can make it
+    await request(app).post('/api/invites/send-invite').set(auth(db.adminB)).send({ recipientName: 'Grace', nonMemberId: nmId }).expect(400);
+    await request(app).post('/api/invites/send-invite').set(auth(plain)).send({ recipientName: 'Grace', nonMemberId: nmId }).expect(400);
+    const inv = await request(app).post('/api/invites/send-invite').set(auth(db.adminA)).send({ recipientName: 'Grace Akinyi', nonMemberId: nmId }).expect(200);
+    const again = await request(app).post('/api/invites/send-invite').set(auth(db.adminA)).send({ recipientName: 'Grace Akinyi', nonMemberId: nmId }).expect(200);
+    assert.equal(again.body.inviteCode, inv.body.inviteCode, 'same link reused');
+
+    // the admin sees her as invited, not joined yet; other chamas do not see it
+    let list = await request(app).get('/api/invites/group').set(auth(db.adminA)).expect(200);
+    let row = list.body.invites.find(i => i.name === 'Grace Akinyi');
+    assert.equal(row.state, 'waiting');
+    assert.ok(row.invite_link);
+    const listB = await request(app).get('/api/invites/group').set(auth(db.adminB)).expect(200);
+    assert.ok(!listB.body.invites.some(i => i.name === 'Grace Akinyi'));
+    await request(app).get('/api/invites/group').set(auth(plain)).expect(403);
+
+    // she signs up with the link (different phone, so only the invite can link her)
+    await request(app).post('/api/auth/register').send({
+        full_name: 'Grace A.', phone: '254799000222', email: 'grace@test.local', password: 'Passw0rd!x',
+        group_name: 'chama a', invite_code: inv.body.inviteCode
+    }).expect(r => assert.ok(r.status < 300, `register ${r.status} ${JSON.stringify(r.body)}`));
+    const grace = await Member.findOne({ email: 'grace@test.local' });
+    assert.equal(await Savings.countDocuments({ member_id: grace._id }), 3, 'her recorded savings are now hers');
+    assert.equal(await Savings.countDocuments({ member_id: nmId }), 0);
+
+    list = await request(app).get('/api/invites/group').set(auth(db.adminA)).expect(200);
+    row = list.body.invites.find(i => i.name === 'Grace Akinyi');
+    assert.equal(row.state, 'joined');
+    assert.equal(row.joined_as, 'Grace A.');
+    assert.equal(row.invite_link, null);
+});
+
+test('admins can cancel invites for their chama; others cannot', async () => {
+    const inv = await request(app).post('/api/invites/send-invite').set(auth(db.memberA)).send({ recipientName: 'Cousin Tom' }).expect(200);
+    const invite = await Invitation.findOne({ invite_code: inv.body.inviteCode });
+    await request(app).delete(`/api/invites/cancel-invite/${invite._id}`).set(auth(db.adminB)).expect(404);
+    await request(app).delete(`/api/invites/cancel-invite/${invite._id}`).set(auth(db.adminA)).expect(200);
+    const list = await request(app).get('/api/invites/group').set(auth(db.adminA)).expect(200);
+    assert.equal(list.body.invites.find(i => i.id === String(invite._id)).state, 'cancelled');
+});
