@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
+const apiUrl = import.meta.env.VITE_API_URL;
+
 function WithdrawalRequest() {
     const [formData, setFormData] = useState({
         amount: '',
@@ -24,7 +26,7 @@ function WithdrawalRequest() {
             const token = localStorage.getItem('token');
             const headers = { Authorization: `Bearer ${token}` };
 
-            const response = await axios.get('http://localhost:5000/api/savings/dashboard', { headers });
+            const response = await axios.get(`${apiUrl}/api/savings/dashboard`, { headers });
             setTotalSavings(response.data.totalSavings || 0);
         } catch (error) {
             console.error('Error fetching member data:', error);
@@ -34,7 +36,7 @@ function WithdrawalRequest() {
     const fetchLoans = async () => {
         try {
             const token = localStorage.getItem('token');
-            const response = await axios.get('http://localhost:5000/api/withdrawals/my-loans', {
+            const response = await axios.get(`${apiUrl}/api/withdrawals/my-loans`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setLoans(response.data.loans || []);
@@ -46,7 +48,7 @@ function WithdrawalRequest() {
     const fetchRequests = async () => {
         try {
             const token = localStorage.getItem('token');
-            const response = await axios.get('http://localhost:5000/api/withdrawals/my-requests', {
+            const response = await axios.get(`${apiUrl}/api/withdrawals/my-requests`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setRequests(response.data.requests || []);
@@ -61,7 +63,7 @@ function WithdrawalRequest() {
 
         try {
             const token = localStorage.getItem('token');
-            await axios.post('http://localhost:5000/api/withdrawals/request', formData, {
+            await axios.post(`${apiUrl}/api/withdrawals/request`, formData, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 

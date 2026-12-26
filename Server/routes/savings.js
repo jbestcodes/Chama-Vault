@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken, isAdmin } = require('../middleware/auth');
+const { authenticateToken, isAdmin, canManageMember } = require('../middleware/auth');
 const { checkLeaderboardTrialStatus } = require('../middleware/subscription');
 const Member = require('../models/Member');
 const Savings = require('../models/Savings');
@@ -121,6 +121,9 @@ router.post('/edit', authenticateToken, isAdmin, async (req, res) => {
         const { member_id, full_name, phone } = req.body;
         if (!member_id || !full_name || !phone) return res.status(400).json({ error: 'All fields required.' });
 
+        const target = await Member.findById(member_id);
+        if (!canManageMember(req.admin, target)) return res.status(403).json({ error: 'Can only edit members of your group.' });
+
         await Member.findByIdAndUpdate(member_id, { full_name, phone });
         res.json({ message: 'Member updated.' });
     } catch (error) {
@@ -134,6 +137,10 @@ router.post('/remove', authenticateToken, isAdmin, async (req, res) => {
     try {
         const { member_id } = req.body;
         if (!member_id) return res.status(400).json({ error: 'Member ID required.' });
+
+        const target = await Member.findById(member_id);
+        if (!canManageMember(req.admin, target)) return res.status(403).json({ error: 'Can only remove members of your group.' });
+        if (String(target._id) === String(req.admin._id)) return res.status(400).json({ error: 'Admin cannot remove themselves.' });
 
         await Member.findByIdAndDelete(member_id);
         res.json({ message: 'Member removed.' });
@@ -162,9 +169,15 @@ router.get('/matrix', authenticateToken, isAdmin, async (req, res) => {
         if (!groupId) return res.status(400).json({ error: 'No admin group assigned.' });
 
         // Get all registered members in group
+        // Approved members, whether stored the old way (group_id) or the new way (group_memberships)
         const members = await Member.find(
-            { 'group_memberships.group_id': groupId, 'group_memberships.status': 'approved' },
-            { id: '$_id', full_name: 1, phone: 1 }
+            {
+                $or: [
+                    { group_id: groupId, status: 'approved' },
+                    { group_memberships: { $elemMatch: { group_id: groupId, status: 'approved' } } }
+                ]
+            },
+            { full_name: 1, phone: 1 }
         ).sort({ full_name: 1 });
 
         // Get all distinct weeks for this group (including non-members)
@@ -295,7 +308,7 @@ router.get('/dashboard', authenticateToken, async (req, res) => {
 
         // Get total group savings (for admin only)
         let group_total_savings = null;
-        if (req.user.role === 'admin') {
+        if (req.user.is_admin) {
             group_total_savings = totalSavingsAll;
         }
 
@@ -503,7 +516,7 @@ router.get('/my-profile', authenticateToken, async (req, res) => {
 
         // Calculate group_total_savings for admin only
         let group_total_savings = null;
-        if (req.user.role === 'admin') {
+        if (req.user.is_admin) {
             group_total_savings = Object.values(memberSavings).reduce((sum, amount) => sum + amount, 0);
         }
 
@@ -582,11 +595,18 @@ router.post('/admin/add', authenticateToken, isAdmin, async (req, res) => {
         if (!member_id || !week_number || !amount) {
             return res.status(400).json({ error: 'Member, week, and amount are required.' });
         }
+        if (!(Number(amount) > 0)) {
+            return res.status(400).json({ error: 'Amount must be a number above 0.' });
+        }
+        const target = await Member.findById(member_id).catch(() => null);
+        if (!canManageMember(req.admin, target)) {
+            return res.status(403).json({ error: 'Can only record savings for members of your group.' });
+        }
 
         const newSavings = new Savings({
-            member_id,
-            week_number,
-            amount
+            member_id: target._id,
+            week_number: Number(week_number),
+            amount: Number(amount)
         });
         await newSavings.save();
         res.status(201).json({ message: 'Savings added successfully.' });
@@ -606,10 +626,17 @@ router.post('/admin/update', authenticateToken, isAdmin, async (req, res) => {
         if (!member_id || !week_number || !amount) {
             return res.status(400).json({ error: 'Member, week, and amount are required.' });
         }
+        if (!(Number(amount) > 0)) {
+            return res.status(400).json({ error: 'Amount must be a number above 0.' });
+        }
+        const target = await Member.findById(member_id).catch(() => null);
+        if (!canManageMember(req.admin, target)) {
+            return res.status(403).json({ error: 'Can only change savings for members of your group.' });
+        }
 
         await Savings.findOneAndUpdate(
-            { member_id, week_number },
-            { amount }
+            { member_id: target._id, week_number: Number(week_number) },
+            { amount: Number(amount) }
         );
         res.status(200).json({ message: 'Savings updated successfully.' });
     } catch (error) {
@@ -625,8 +652,12 @@ router.post('/admin/delete', authenticateToken, isAdmin, async (req, res) => {
         if (!member_id || !week_number) {
             return res.status(400).json({ error: 'Member and week are required.' });
         }
+        const target = await Member.findById(member_id).catch(() => null);
+        if (!canManageMember(req.admin, target)) {
+            return res.status(403).json({ error: 'Can only change savings for members of your group.' });
+        }
 
-        await Savings.findOneAndDelete({ member_id, week_number });
+        await Savings.findOneAndDelete({ member_id: target._id, week_number: Number(week_number) });
         res.status(200).json({ message: 'Savings deleted successfully.' });
     } catch (error) {
         console.error(error);
@@ -637,6 +668,7 @@ router.post('/admin/delete', authenticateToken, isAdmin, async (req, res) => {
 // Get all non-members in group
 router.get('/non-members', authenticateToken, isAdmin, async (req, res) => {
     try {
+        const admin = req.admin;
         // Find admin's group from group_memberships or fallback to old structure
         let groupId = null;
         const adminMembership = admin?.group_memberships?.find(m => m.is_admin);

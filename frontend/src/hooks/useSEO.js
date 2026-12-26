@@ -4,8 +4,8 @@ const useSEO = ({
   title,
   description,
   keywords,
-  image = 'https://jazanyumba.online/og-image.jpg',
-  url = 'https://jazanyumba.online',
+  image = 'https://chama-vault-aiid.vercel.app/og-image.jpg',
+  url = 'https://chama-vault-aiid.vercel.app',
   type = 'website'
 }) => {
   useEffect(() => {
@@ -63,7 +63,7 @@ const useSEO = ({
       "publisher": {
         "@type": "Organization",
         "name": "Jaza Nyumba",
-        "url": "https://jazanyumba.online"
+        "url": "https://chama-vault-aiid.vercel.app"
       }
     };
 

@@ -5,6 +5,8 @@ const Member = require('../models/Member');
 const Subscription = require('../models/Subscription');
 const paystackService = require('../services/paystackService');
 const { authenticateToken, isAdmin } = require('../middleware/auth');
+const crypto = require('crypto');
+const { processStatementPayment } = require('./statements');
 
 // Get available subscription plans
 router.get('/plans', (req, res) => {
@@ -151,20 +153,89 @@ router.post('/subscribe', authenticateToken, async (req, res) => {
 });
 
 
-// Exported webhook handler
+// Plan that matches what was actually paid. Prices live on the server, never in the request.
+function planForPayment(amountKobo, currency) {
+    if (currency && currency !== 'KES') return null;
+    const plans = paystackService.plans;
+    return Object.keys(plans).find(k => plans[k].amount === Number(amountKobo)) || null;
+}
+
+// Which member a Paystack payment is for: the member_id we put in metadata, else the customer's email
+async function memberForPayment(data) {
+    const id = data?.metadata?.member_id;
+    if (id) {
+        const byId = await Member.findById(id).catch(() => null);
+        if (byId) return byId;
+    }
+    const email = data?.customer?.email;
+    return email ? Member.findOne({ email: String(email).toLowerCase() }) : null;
+}
+
+// Applies one successful payment to a member's subscription.
+// Calling it again with the same reference changes nothing, so a payment can only be used once.
+async function applySubscriptionPayment(memberId, tx) {
+    const planType = planForPayment(tx.amount, tx.currency);
+    if (!planType) {
+        return { ok: false, status: 400, error: 'This payment does not match a subscription plan.' };
+    }
+
+    const used = await Subscription.findOne({ 'payments.reference': tx.reference });
+    if (used) {
+        if (String(used.member_id) !== String(memberId)) {
+            return { ok: false, status: 403, error: 'This payment belongs to another account.' };
+        }
+        return { ok: true, subscription: used, duplicate: true };
+    }
+
+    const now = new Date();
+    let subscription = await Subscription.findOne({ member_id: memberId });
+    const days = planType === 'weekly' ? 7 : 30;
+    // Paying early adds time on top of what is left
+    const base = subscription && subscription.status === 'active' && subscription.expires_at > now
+        ? subscription.expires_at : now;
+    const expiryDate = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
+
+    if (!subscription) {
+        subscription = new Subscription({ member_id: memberId, amount: tx.amount / 100, payments: [] });
+    }
+    Object.assign(subscription, {
+        plan_type: planType,
+        interval: planType,
+        status: 'active',
+        amount: tx.amount / 100,
+        currency: 'KES',
+        start_date: subscription.start_date || now,
+        expires_at: expiryDate,
+        next_payment_date: expiryDate,
+        features: getPlanFeatures(planType)
+    });
+    if (tx.subscription_code) subscription.subscription_code = tx.subscription_code;
+    if (tx.customer_code) subscription.customer_code = tx.customer_code;
+    subscription.payments.push({ reference: tx.reference, amount: tx.amount / 100, status: 'success', paid_at: now });
+    await subscription.save();
+
+    await Member.findByIdAndUpdate(memberId, {
+        has_active_subscription: true,
+        subscription_plan: planType,
+        subscription_expires: expiryDate
+    });
+
+    return { ok: true, subscription };
+}
+
+// Paystack webhook. Mounted in index.js with express.raw, so req.body is the exact bytes Paystack signed.
+// Paystack allows one webhook URL per account, so statement payments are handled here too.
 const webhookHandler = async (req, res) => {
     try {
-        // Verify webhook signature
-        const hash = require('crypto')
-            .createHmac('sha512', process.env.PAYSTACK_SECRET_KEY)
-            .update(JSON.stringify(req.body))
-            .digest('hex');
+        const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === 'string' ? req.body : '');
+        const hash = crypto.createHmac('sha512', process.env.PAYSTACK_SECRET_KEY || '').update(raw).digest('hex');
+        const signature = req.headers['x-paystack-signature'];
 
-        if (hash !== req.headers['x-paystack-signature']) {
+        if (!signature || hash !== signature) {
             return res.status(400).json({ error: 'Invalid signature' });
         }
 
-        const event = req.body;
+        const event = JSON.parse(raw.toString('utf8'));
         
         switch (event.event) {
             case 'subscription.create':
@@ -189,88 +260,43 @@ const webhookHandler = async (req, res) => {
     }
 };
 
-// Use the handler in the router for local testing (optional)
-router.post('/webhook', express.raw({ type: 'application/json' }), webhookHandler);
-
-// Verify payment and activate subscription
-// Verify payment and activate subscription (Handles both existing and new subscriptions)
+// Confirm a payment after the Paystack popup closes, and activate the plan it paid for
 router.post('/verify/:reference', authenticateToken, async (req, res) => {
     try {
         const { reference } = req.params;
-        const { plan } = req.body; // Get plan from frontend body
-        
-        console.log('Verifying subscription:', reference, 'for user:', req.user.id);
-        
-        // 1. Verify directly with Paystack
+
+        if (String(reference).startsWith('STMT-')) {
+            return res.status(400).json({ error: 'That reference is for an account statement, not a subscription.' });
+        }
+
         const verification = await paystackService.verifySubscription(reference);
-        
         if (!verification.success) {
             return res.status(400).json({ error: 'Payment verification failed' });
         }
 
-        // 2. Security Check: Ensure the transaction belongs to the logged-in user
-        const memberIdRaw = verification.metadata?.member_id;
-        const memberId = String(memberIdRaw || req.user.id);
-        
-        if (memberId !== String(req.user.id)) {
-            return res.status(403).json({ error: 'Unauthorized - transaction does not belong to you' });
+        // The payment must be this member's: our member_id in metadata, or their own email
+        const member = await Member.findById(req.user.id);
+        const metaId = verification.metadata?.member_id;
+        const ownEmail = member?.email && verification.customer?.email &&
+            verification.customer.email.toLowerCase() === member.email.toLowerCase();
+        if (!member || (metaId ? String(metaId) !== String(req.user.id) : !ownEmail)) {
+            return res.status(403).json({ error: 'This payment does not belong to your account' });
         }
 
-        // 3. Find OR Create the Subscription Record
-        // Since frontend initialized directly, the record might not exist yet.
-        let subscription = await Subscription.findOne({ member_id: memberId });
-        
-        // Determine Plan Type (use body from frontend, or metadata, or fallback to monthly)
-        const planType = plan || verification.metadata?.plan_type || 'monthly';
-        
-        const now = new Date();
-        const expiryDate = planType === 'weekly' 
-            ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) 
-            : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-        const subscriptionData = {
-            member_id: memberId,
-            plan_type: planType,
-            status: 'active',
-            amount: verification.amount / 100, // Convert to main currency unit
-            currency: 'KES',
-            start_date: now,
-            expires_at: expiryDate,
-            next_payment_date: expiryDate,
-            features: getPlanFeatures(planType),
-            // Store the initial payment in history
-            payments: [{
-                reference: verification.reference,
-                amount: verification.amount / 100,
-                status: 'success',
-                paid_at: now
-            }]
-        };
-
-        if (subscription) {
-            // Update existing record
-            Object.assign(subscription, subscriptionData);
-            // Ensure payment isn't duplicated in history if verify is called twice
-            const paymentExists = subscription.payments.some(p => p.reference === reference);
-            if (!paymentExists) {
-                subscription.payments.push(subscriptionData.payments[0]);
-            }
-        } else {
-            // Create new record
-            subscription = new Subscription(subscriptionData);
-        }
-        
-        await subscription.save();
-
-        // 4. Update Member Profile
-        await Member.findByIdAndUpdate(memberId, {
-            has_active_subscription: true,
-            subscription_plan: planType,
-            subscription_expires: expiryDate
+        const result = await applySubscriptionPayment(member._id, {
+            reference: verification.reference,
+            amount: verification.amount,
+            currency: verification.currency,
+            subscription_code: verification.subscription?.subscription_code,
+            customer_code: verification.customer?.customer_code
         });
+        if (!result.ok) {
+            return res.status(result.status).json({ error: result.error });
+        }
 
+        const subscription = result.subscription;
         res.json({
-            message: 'Subscription activated successfully',
+            message: result.duplicate ? 'This payment was already applied' : 'Subscription activated successfully',
             subscription: {
                 planType: subscription.plan_type,
                 status: subscription.status,
@@ -297,7 +323,7 @@ router.post('/cancel', authenticateToken, async (req, res) => {
         // Cancel with Paystack
         const cancelResult = await paystackService.cancelSubscription(
             subscription.subscription_code,
-            subscription.token
+            subscription.email_token
         );
 
         if (cancelResult.success) {
@@ -352,85 +378,25 @@ function getPlanFeatures(planType) {
 }
 
 async function handleSubscriptionCreated(data) {
+    // Keep the codes Paystack needs later to cancel the recurring plan
     try {
-        console.log('Processing subscription created webhook:', data);
-
-        const { subscription_code, customer, plan, metadata } = data;
-        const memberId = metadata.member_id;
-        const planType = metadata.plan_type;
-
-        if (!memberId) {
-            console.error('No member_id in subscription metadata');
+        const member = await memberForPayment(data);
+        if (!member) {
+            console.error('subscription.create: no matching member');
             return;
         }
-
-
-        // Get plan details to determine features
-        const planFeatures = getPlanFeatures(planType);
-
-        // Create or update subscription
-        const subscriptionData = {
-            member_id: memberId,
-            plan_type: planType,
-            status: 'active',
-            subscription_code: subscription_code,
-            customer_code: customer.customer_code,
-            amount: plan.amount / 100, // Convert from kobo to KES
-            currency: plan.currency,
-            interval: plan.interval,
-            start_date: new Date(),
-            next_payment_date: new Date(Date.now() + (planType === 'monthly' ? 30 : 7) * 24 * 60 * 60 * 1000),
-            features: planFeatures,
-            updated_at: new Date()
-        };
-
-        // Use upsert to create or update
-        let subscription = 
-        await Subscription.findOneAndUpdate(
-            { member_id: memberId },
-            { member_id: memberId, 
-                amount: verification.amount / 100,
-                plan_type: req.body.plan || 'monthly', },
-                { new: true, upsert: true, setDefaultsOnInsert: true 
-
-                }
+        await Subscription.updateOne(
+            { member_id: member._id },
+            {
+                subscription_code: data.subscription_code,
+                email_token: data.email_token,
+                customer_code: data.customer?.customer_code
+            }
         );
-
-        // Activate member subscription status
-        const now = new Date();
-const expiryDate = subscription.plan_type === 'weekly' 
-    ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) 
-    : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-// Activate subscription
-subscription.status = 'active';
-subscription.start_date = now;
-subscription.expires_at = expiryDate;
-subscription.next_payment_date = expiryDate;
-
-// Define features based on your schema's structure
-subscription.features = {
-    sms_notifications: true,
-    ai_access: true,
-    loan_notifications: true,
-    contribution_reminders: true,
-    group_invites: true
-};
-
-// Add payment to history
-subscription.payments.push({
-    reference: verification.reference,
-    amount: verification.amount / 100,
-    status: 'success',
-    paid_at: new Date()
-});
-
-await subscription.save();
     } catch (error) {
         console.error('Error handling subscription created:', error);
     }
-    }
-    
+}
 
 async function handlePaymentFailed(data) {
     try {
@@ -497,61 +463,29 @@ async function handleSubscriptionDisabled(data) {
 
 async function handleChargeSuccess(data) {
     try {
-        console.log('Processing charge success webhook:', data);
-
-        const { reference, subscription_code, amount } = data;
-
-        if (!subscription_code) {
-            console.error('No subscription_code in charge success data');
+        // Account statement payments
+        if (data?.metadata?.purpose === 'Account Statement' || String(data?.reference || '').startsWith('STMT-')) {
+            await processStatementPayment(data);
             return;
         }
 
-        // Find subscription by subscription code
-        const subscription = await Subscription.findOne({ subscription_code });
-
-        if (!subscription) {
-            console.error('Subscription not found for code:', subscription_code);
+        // Subscription payments, first ones and renewals
+        const member = await memberForPayment(data);
+        if (!member) {
+            console.error('charge.success: no matching member for', data?.reference);
             return;
         }
-
-        // Calculate expiry based on plan
-        const now = new Date();
-        const expiryDate = subscription.plan_type === 'weekly'
-            ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)  // 7 days
-            : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
-
-        // Activate subscription
-        subscription.status = 'active';
-        subscription.start_date = now;
-        subscription.expires_at = expiryDate;
-        subscription.next_payment_date = expiryDate;
-        subscription.features = getPlanFeatures(subscription.plan_type);
-
-        // Add payment to history if not already there
-        const existingPayment = subscription.payments.find(p => p.reference === reference);
-        if (!existingPayment) {
-            subscription.payments.push({
-                reference: reference,
-                amount: amount,
-                status: 'success',
-                paid_at: new Date()
-            });
-        }
-
-        await subscription.save();
-
-        // Update member's subscription status
-        await Member.findByIdAndUpdate(subscription.member_id, {
-            has_active_subscription: true,
-            subscription_plan: subscription.plan_type,
-            subscription_expires: expiryDate
+        const result = await applySubscriptionPayment(member._id, {
+            reference: data.reference,
+            amount: data.amount,
+            currency: data.currency,
+            subscription_code: data.subscription?.subscription_code || data.subscription_code,
+            customer_code: data.customer?.customer_code
         });
-
-        console.log('Subscription activated via webhook:', subscription._id);
-
+        if (!result.ok) console.error('charge.success not applied:', data.reference, result.error);
     } catch (error) {
         console.error('Error handling charge success:', error);
     }
 }
 
-module.exports = { router, webhookHandler };
+module.exports = { router, webhookHandler, applySubscriptionPayment };

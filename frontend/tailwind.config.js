@@ -1,4 +1,11 @@
 /** @type {import('tailwindcss').Config} */
+// One brand colour: deep green. Blue, purple, indigo and green classes all map to it,
+// so existing class names keep working. Red and yellow stay for errors and warnings.
+const brand = {
+  50: '#EDF6F2', 100: '#D4ECE2', 200: '#A9D9C5', 300: '#74BFA2', 400: '#3E9C7B',
+  500: '#1A7D5D', 600: '#0F6B4F', 700: '#0B5A42', 800: '#094834', 900: '#073627', 950: '#04241A',
+};
+
 module.exports = {
   content: [
     "./index.html",
@@ -6,6 +13,12 @@ module.exports = {
   ],
   theme: {
     extend: {
+      colors: {
+        brand, blue: brand, indigo: brand, purple: brand, violet: brand, green: brand, emerald: brand, teal: brand,
+        accent: '#E0A526',
+        ink: '#1B2A24',
+        surface: '#F7F8F6',
+      },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',
         'slide-up': 'slideUp 0.3s ease-out',

@@ -14,6 +14,7 @@ const Login = () => {
     const [showVerificationModal, setShowVerificationModal] = useState(false);
     const [showAddEmailModal, setShowAddEmailModal] = useState(false);
     const [userPhone, setUserPhone] = useState('');
+    const [addEmailToken, setAddEmailToken] = useState('');
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -28,7 +29,7 @@ const Login = () => {
         title: "Login - Jaza Nyumba | Access Your Chama Account",
         description: "Secure login to your Jaza Nyumba account. Access your Chama savings, loans, and group management dashboard with two-factor authentication.",
         keywords: "login, Chama login, group savings login, secure login, two-factor authentication, account access",
-        url: "https://jazanyumba.online/login",
+        url: "https://chama-vault-aiid.vercel.app/login",
         type: "website"
     });
 
@@ -68,7 +69,7 @@ const Login = () => {
                 const memberData = response.data.member;
                 
                 localStorage.setItem('token', response.data.token);
-                localStorage.setItem('role', memberData.role.toLowerCase());
+                localStorage.setItem('role', memberData.is_admin ? 'admin' : (memberData.role || 'member').toLowerCase());
                 localStorage.setItem('full_name', memberData.full_name);
                 localStorage.setItem('memberId', memberData._id || memberData.id);
                 localStorage.setItem('member', JSON.stringify(memberData));
@@ -93,6 +94,7 @@ const Login = () => {
             if (error.response?.data?.needsEmail) {
                 // User needs to add email
                 setUserPhone(error.response.data.phone);
+                setAddEmailToken(error.response.data.addEmailToken || '');
                 setShowAddEmailModal(true);
                 setError('');
             } else if (error.response?.data?.emailVerified === false) {
@@ -132,7 +134,7 @@ const Login = () => {
                 const memberData = response.data.member;
                 
                 localStorage.setItem('token', response.data.token);
-                localStorage.setItem('role', memberData.role.toLowerCase());
+                localStorage.setItem('role', memberData.is_admin ? 'admin' : (memberData.role || 'member').toLowerCase());
                 localStorage.setItem('full_name', memberData.full_name);
                 localStorage.setItem('memberId', memberData._id || memberData.id);
                 localStorage.setItem('member', JSON.stringify(memberData));
@@ -258,7 +260,7 @@ const Login = () => {
             <div className="flex-1 flex items-center justify-center p-4">
                 <div style={{
                     minHeight: '100vh',
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -282,13 +284,13 @@ const Login = () => {
                             }}></div>
                             <h2 style={{
                                 margin: '0 0 8px 0',
-                                color: '#333',
+                                color: '#1B2A24',
                                 fontSize: '28px',
                                 fontWeight: 'bold'
                             }}>{step === 1 ? 'Welcome Back!' : 'Enter Verification Code'}</h2>
                             <p style={{
                                 margin: 0,
-                                color: '#666',
+                                color: '#4A5A53',
                                 fontSize: '16px'
                             }}>{step === 1 ? 'Sign in to your Jaza Nyumba account' : 'Enter the 6-digit code sent to your phone'}</p>
                         </div>
@@ -319,7 +321,7 @@ const Login = () => {
                                             onClick={resendEmailVerification}
                                             disabled={isLoading}
                                             style={{
-                                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                                 color: 'white',
                                                 border: 'none',
                                                 borderRadius: '8px',
@@ -343,7 +345,7 @@ const Login = () => {
                                                 }
                                             }}
                                         >
-                                            � Resend Email Verification
+                                            Resend Email Verification
                                         </button>
                                     </div>
                                 )}
@@ -372,7 +374,7 @@ const Login = () => {
                                     <label htmlFor="emailOrPhone" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -388,31 +390,31 @@ const Login = () => {
                                         style={{
                                             width: '100%',
                                             padding: '12px 16px',
-                                            border: '2px solid #333',
+                                            border: '2px solid #1B2A24',
                                             borderRadius: '10px',
                                             fontSize: '16px',
-                                            color: '#333',
+                                            color: '#1B2A24',
                                             backgroundColor: '#fff',
                                             transition: 'all 0.3s ease',
                                             outline: 'none',
                                             boxSizing: 'border-box'
                                         }}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
+                                            e.target.style.borderColor = '#0F6B4F';
                                             e.target.style.background = 'white';
                                             e.target.style.transform = 'translateY(-2px)';
                                             e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                         }}
                                         onBlur={(e) => {
                                             e.target.style.borderColor = '#e1e5e9';
-                                            e.target.style.background = '#fafafa';
+                                            e.target.style.background = '#F7F8F6';
                                             e.target.style.transform = 'translateY(0)';
                                             e.target.style.boxShadow = 'none';
                                         }}
                                     />
                                     <p style={{ 
                                         fontSize: '12px', 
-                                        color: '#666', 
+                                        color: '#4A5A53', 
                                         marginTop: '5px',
                                         marginBottom: 0
                                     }}>
@@ -425,7 +427,7 @@ const Login = () => {
                                     <label htmlFor="password" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -445,21 +447,21 @@ const Login = () => {
                                                 border: '2px solid #e1e5e9',
                                                 borderRadius: '10px',
                                                 fontSize: '16px',
-                                                color: '#333',
+                                                color: '#1B2A24',
                                                 transition: 'all 0.3s ease',
                                                 outline: 'none',
-                                                background: '#fafafa',
+                                                background: '#F7F8F6',
                                                 boxSizing: 'border-box'
                                             }}
                                             onFocus={(e) => {
-                                                e.target.style.borderColor = '#667eea';
+                                                e.target.style.borderColor = '#0F6B4F';
                                                 e.target.style.background = 'white';
                                                 e.target.style.transform = 'translateY(-2px)';
                                                 e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                             }}
                                             onBlur={(e) => {
                                                 e.target.style.borderColor = '#e1e5e9';
-                                                e.target.style.background = '#fafafa';
+                                                e.target.style.background = '#F7F8F6';
                                                 e.target.style.transform = 'translateY(0)';
                                                 e.target.style.boxShadow = 'none';
                                             }}
@@ -476,17 +478,17 @@ const Login = () => {
                                                 border: 'none',
                                                 cursor: 'pointer',
                                                 fontSize: '18px',
-                                                color: '#666',
+                                                color: '#4A5A53',
                                                 padding: '4px',
                                                 borderRadius: '4px',
                                                 transition: 'all 0.2s ease'
                                             }}
                                             onMouseEnter={(e) => {
-                                                e.target.style.color = '#333';
+                                                e.target.style.color = '#1B2A24';
                                                 e.target.style.background = '#f0f0f0';
                                             }}
                                             onMouseLeave={(e) => {
-                                                e.target.style.color = '#666';
+                                                e.target.style.color = '#4A5A53';
                                                 e.target.style.background = 'none';
                                             }}
                                         >
@@ -501,7 +503,7 @@ const Login = () => {
                                     disabled={isLoading}
                                     style={{
                                         width: '100%',
-                                        background: isLoading ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                        background: isLoading ? '#ccc' : 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '12px',
@@ -549,18 +551,18 @@ const Login = () => {
                                     <Link 
                                         to="/request-password-reset" 
                                         style={{ 
-                                            color: '#667eea',
+                                            color: '#0F6B4F',
                                             textDecoration: 'none',
                                             fontSize: '14px',
                                             fontWeight: '500',
                                             transition: 'all 0.2s ease'
                                         }}
                                         onMouseEnter={(e) => {
-                                            e.target.style.color = '#764ba2';
+                                            e.target.style.color = '#0B5A42';
                                             e.target.style.textDecoration = 'underline';
                                         }}
                                         onMouseLeave={(e) => {
-                                            e.target.style.color = '#667eea';
+                                            e.target.style.color = '#0F6B4F';
                                             e.target.style.textDecoration = 'none';
                                         }}
                                     >
@@ -575,7 +577,7 @@ const Login = () => {
                                     <label htmlFor="otp" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -592,27 +594,27 @@ const Login = () => {
                                         style={{
                                             width: '100%',
                                             padding: '12px 16px',
-                                            border: '2px solid #333',
+                                            border: '2px solid #1B2A24',
                                             borderRadius: '10px',
                                             fontSize: '20px',
                                             textAlign: 'center',
                                             letterSpacing: '5px',
                                             fontWeight: 'bold',
-                                            color: '#333',
+                                            color: '#1B2A24',
                                             backgroundColor: '#fff',
                                             transition: 'all 0.3s ease',
                                             outline: 'none',
                                             boxSizing: 'border-box'
                                         }}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
+                                            e.target.style.borderColor = '#0F6B4F';
                                             e.target.style.background = 'white';
                                             e.target.style.transform = 'translateY(-2px)';
                                             e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                         }}
                                         onBlur={(e) => {
                                             e.target.style.borderColor = '#e1e5e9';
-                                            e.target.style.background = '#fafafa';
+                                            e.target.style.background = '#F7F8F6';
                                             e.target.style.transform = 'translateY(0)';
                                             e.target.style.boxShadow = 'none';
                                         }}
@@ -625,7 +627,7 @@ const Login = () => {
                                     disabled={isLoading}
                                     style={{
                                         width: '100%',
-                                        background: isLoading ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                        background: isLoading ? '#ccc' : 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '12px',
@@ -674,7 +676,7 @@ const Login = () => {
                                         type="button"
                                         onClick={() => setStep(1)}
                                         style={{ 
-                                            color: '#667eea',
+                                            color: '#0F6B4F',
                                             background: 'none',
                                             border: 'none',
                                             fontSize: '14px',
@@ -683,11 +685,11 @@ const Login = () => {
                                             transition: 'all 0.2s ease'
                                         }}
                                         onMouseEnter={(e) => {
-                                            e.target.style.color = '#764ba2';
+                                            e.target.style.color = '#0B5A42';
                                             e.target.style.textDecoration = 'underline';
                                         }}
                                         onMouseLeave={(e) => {
-                                            e.target.style.color = '#667eea';
+                                            e.target.style.color = '#0F6B4F';
                                             e.target.style.textDecoration = 'none';
                                         }}
                                     >
@@ -698,7 +700,7 @@ const Login = () => {
                                         onClick={resendOTP}
                                         disabled={isLoading}
                                         style={{ 
-                                            color: '#667eea',
+                                            color: '#0F6B4F',
                                             background: 'none',
                                             border: 'none',
                                             fontSize: '14px',
@@ -708,13 +710,13 @@ const Login = () => {
                                         }}
                                         onMouseEnter={(e) => {
                                             if (!isLoading) {
-                                                e.target.style.color = '#764ba2';
+                                                e.target.style.color = '#0B5A42';
                                                 e.target.style.textDecoration = 'underline';
                                             }
                                         }}
                                         onMouseLeave={(e) => {
                                             if (!isLoading) {
-                                                e.target.style.color = '#667eea';
+                                                e.target.style.color = '#0F6B4F';
                                                 e.target.style.textDecoration = 'none';
                                             }
                                         }}
@@ -732,12 +734,12 @@ const Login = () => {
                             padding: '16px',
                             border: '1px solid #e1e5e9',
                             borderRadius: '10px',
-                            background: '#fafafa'
+                            background: '#F7F8F6'
                         }}>
                             <p style={{
                                 margin: '0 0 12px 0',
                                 fontSize: '14px',
-                                color: '#666',
+                                color: '#4A5A53',
                                 fontWeight: '500'
                             }}>
                                  Having trouble logging in?
@@ -747,7 +749,7 @@ const Login = () => {
                                 onClick={resendEmailVerification}
                                 disabled={isLoading || !emailOrPhone}
                                 style={{
-                                    background: emailOrPhone ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' : '#ccc',
+                                    background: emailOrPhone ? 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)' : '#ccc',
                                     color: 'white',
                                     border: 'none',
                                     borderRadius: '8px',
@@ -776,7 +778,7 @@ const Login = () => {
                             <p style={{
                                 margin: '8px 0 0 0',
                                 fontSize: '12px',
-                                color: '#888'
+                                color: '#5F6F68'
                             }}>
                                 Enter your email address above first!
                             </p>
@@ -787,17 +789,17 @@ const Login = () => {
                             marginTop: '24px',
                             textAlign: 'center',
                             fontSize: '14px',
-                            color: '#666'
+                            color: '#4A5A53'
                         }}>
                             Don't have an account? <Link to="/register" style={{
-                                color: '#667eea',
+                                color: '#0F6B4F',
                                 textDecoration: 'none',
                                 fontWeight: '500'
                             }} onMouseEnter={(e) => {
-                                e.target.style.color = '#764ba2';
+                                e.target.style.color = '#0B5A42';
                                 e.target.style.textDecoration = 'underline';
                             }} onMouseLeave={(e) => {
-                                e.target.style.color = '#667eea';
+                                e.target.style.color = '#0F6B4F';
                                 e.target.style.textDecoration = 'none';
                             }}>Register Now</Link>
                         </p>
@@ -833,13 +835,13 @@ const Login = () => {
                             <div style={{ fontSize: '48px', marginBottom: '10px' }}>📱</div>
                             <h2 style={{
                                 margin: '0 0 8px 0',
-                                color: '#333',
+                                color: '#1B2A24',
                                 fontSize: '24px',
                                 fontWeight: 'bold'
                             }}>Enter Verification Code</h2>
                             <p style={{
                                 margin: 0,
-                                color: '#666',
+                                color: '#4A5A53',
                                 fontSize: '14px'
                             }}>Enter the 6-digit code sent to your email</p>
                         </div>
@@ -882,13 +884,13 @@ const Login = () => {
                                 style={{
                                     width: '100%',
                                     padding: '12px 16px',
-                                    border: '2px solid #333',
+                                    border: '2px solid #1B2A24',
                                     borderRadius: '10px',
                                     fontSize: '20px',
                                     textAlign: 'center',
                                     letterSpacing: '5px',
                                     fontWeight: 'bold',
-                                    color: '#333',
+                                    color: '#1B2A24',
                                     backgroundColor: '#fff',
                                     outline: 'none',
                                     boxSizing: 'border-box'
@@ -906,7 +908,7 @@ const Login = () => {
                                 style={{
                                     flex: 1,
                                     background: '#f5f5f5',
-                                    color: '#666',
+                                    color: '#4A5A53',
                                     border: 'none',
                                     borderRadius: '10px',
                                     padding: '12px',
@@ -921,7 +923,7 @@ const Login = () => {
                                 disabled={isLoading || verificationCode.length !== 6}
                                 style={{
                                     flex: 2,
-                                    background: (isLoading || verificationCode.length !== 6) ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                    background: (isLoading || verificationCode.length !== 6) ? '#ccc' : 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                     color: 'white',
                                     border: 'none',
                                     borderRadius: '10px',
@@ -942,6 +944,7 @@ const Login = () => {
             {showAddEmailModal && (
                 <AddEmail
                     phone={userPhone}
+                    addEmailToken={addEmailToken}
                     onEmailVerified={handleEmailVerified}
                     onCancel={handleCancelAddEmail}
                 />

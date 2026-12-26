@@ -15,7 +15,7 @@ router.post('/create', authenticateToken, async (req, res) => {
             priority, ai_keywords, include_in_ai_responses 
         } = req.body;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -66,7 +66,7 @@ router.get('/group/:groupId', authenticateToken, async (req, res) => {
         const { groupId } = req.params;
         const { category, active_only = 'true' } = req.query;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -103,7 +103,7 @@ router.get('/:ruleId', authenticateToken, async (req, res) => {
     try {
         const { ruleId } = req.params;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -139,7 +139,7 @@ router.put('/:ruleId', authenticateToken, async (req, res) => {
         const { ruleId } = req.params;
         const updates = req.body;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -181,7 +181,7 @@ router.delete('/:ruleId', authenticateToken, async (req, res) => {
     try {
         const { ruleId } = req.params;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -219,7 +219,7 @@ router.get('/ai-context/:groupId', authenticateToken, async (req, res) => {
         const { groupId } = req.params;
         const { keywords, category } = req.query;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }
@@ -261,7 +261,7 @@ router.get('/stats/:groupId', authenticateToken, async (req, res) => {
     try {
         const { groupId } = req.params;
         
-        const member = await Member.findById(req.user.memberId);
+        const member = await Member.findById(req.user.id);
         if (!member) {
             return res.status(404).json({ error: 'Member not found' });
         }

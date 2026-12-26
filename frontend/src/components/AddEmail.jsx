@@ -3,7 +3,7 @@ import axios from 'axios';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 
-const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
+const AddEmail = ({ phone, addEmailToken, onEmailVerified, onCancel }) => {
     const [step, setStep] = useState(1); // 1: Add email, 2: Verify code
     const [email, setEmail] = useState('');
     const [verificationCode, setVerificationCode] = useState('');
@@ -20,7 +20,8 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
         try {
             const response = await axios.post(`${apiUrl}/api/auth/add-email`, {
                 phone,
-                email
+                email,
+                addEmailToken
             });
 
             setSuccess(response.data.message);
@@ -45,7 +46,8 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
             const response = await axios.post(`${apiUrl}/api/auth/verify-added-email`, {
                 phone,
                 email,
-                verificationCode
+                verificationCode,
+                addEmailToken
             });
 
             setSuccess(response.data.message);
@@ -70,7 +72,8 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
         try {
             const response = await axios.post(`${apiUrl}/api/auth/add-email`, {
                 phone,
-                email
+                email,
+                addEmailToken
             });
 
             setSuccess('Verification code resent to your email');
@@ -114,7 +117,7 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                     </div>
                     <h2 style={{
                         margin: '0 0 8px 0',
-                        color: '#333',
+                        color: '#1B2A24',
                         fontSize: '24px',
                         fontWeight: 'bold'
                     }}>
@@ -122,7 +125,7 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                     </h2>
                     <p style={{
                         margin: 0,
-                        color: '#666',
+                        color: '#4A5A53',
                         fontSize: '14px'
                     }}>
                         {step === 1 
@@ -168,7 +171,7 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                             <label htmlFor="email" style={{
                                 display: 'block',
                                 marginBottom: '8px',
-                                color: '#333',
+                                color: '#1B2A24',
                                 fontWeight: '500',
                                 fontSize: '14px'
                             }}>
@@ -187,19 +190,19 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                                     border: '2px solid #e1e5e9',
                                     borderRadius: '10px',
                                     fontSize: '16px',
-                                    color: '#333',
-                                    backgroundColor: '#fafafa',
+                                    color: '#1B2A24',
+                                    backgroundColor: '#F7F8F6',
                                     transition: 'all 0.3s ease',
                                     outline: 'none',
                                     boxSizing: 'border-box'
                                 }}
                                 onFocus={(e) => {
-                                    e.target.style.borderColor = '#667eea';
+                                    e.target.style.borderColor = '#0F6B4F';
                                     e.target.style.background = 'white';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.borderColor = '#e1e5e9';
-                                    e.target.style.background = '#fafafa';
+                                    e.target.style.background = '#F7F8F6';
                                 }}
                             />
                         </div>
@@ -211,7 +214,7 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                                 style={{
                                     flex: 1,
                                     background: '#f5f5f5',
-                                    color: '#666',
+                                    color: '#4A5A53',
                                     border: 'none',
                                     borderRadius: '10px',
                                     padding: '14px',
@@ -234,7 +237,7 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                                 disabled={isLoading || !email}
                                 style={{
                                     flex: 2,
-                                    background: (isLoading || !email) ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                    background: (isLoading || !email) ? '#ccc' : 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                     color: 'white',
                                     border: 'none',
                                     borderRadius: '10px',
@@ -269,18 +272,18 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                                     textAlign: 'center',
                                     letterSpacing: '8px',
                                     fontWeight: 'bold',
-                                    color: '#333',
-                                    backgroundColor: '#fafafa',
+                                    color: '#1B2A24',
+                                    backgroundColor: '#F7F8F6',
                                     outline: 'none',
                                     boxSizing: 'border-box'
                                 }}
                                 onFocus={(e) => {
-                                    e.target.style.borderColor = '#667eea';
+                                    e.target.style.borderColor = '#0F6B4F';
                                     e.target.style.background = 'white';
                                 }}
                                 onBlur={(e) => {
                                     e.target.style.borderColor = '#e1e5e9';
-                                    e.target.style.background = '#fafafa';
+                                    e.target.style.background = '#F7F8F6';
                                 }}
                             />
                         </div>
@@ -292,7 +295,7 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                                 style={{
                                     flex: 1,
                                     background: '#f5f5f5',
-                                    color: '#666',
+                                    color: '#4A5A53',
                                     border: 'none',
                                     borderRadius: '10px',
                                     padding: '14px',
@@ -308,7 +311,7 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                                 disabled={isLoading || verificationCode.length !== 6}
                                 style={{
                                     flex: 2,
-                                    background: (isLoading || verificationCode.length !== 6) ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                    background: (isLoading || verificationCode.length !== 6) ? '#ccc' : 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                     color: 'white',
                                     border: 'none',
                                     borderRadius: '10px',
@@ -330,7 +333,7 @@ const AddEmail = ({ phone, onEmailVerified, onCancel }) => {
                                 style={{
                                     background: 'none',
                                     border: 'none',
-                                    color: '#667eea',
+                                    color: '#0F6B4F',
                                     fontSize: '13px',
                                     cursor: isLoading ? 'not-allowed' : 'pointer',
                                     textDecoration: 'underline',

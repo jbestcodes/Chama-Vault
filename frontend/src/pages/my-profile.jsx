@@ -87,7 +87,7 @@ function MyProfile() {
 
       {/* Quick Actions Section */}
       <div style={{ 
-        background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", 
+        background: "linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)", 
         borderRadius: 12, 
         padding: 20, 
         marginBottom: 32,
@@ -252,8 +252,8 @@ function MyProfile() {
         }}
       >
         {/* Left: Name, Phone, Edit */}
-        <div style={{ background: "#f0f4ff", borderRadius: 10, padding: 16 }}>
-          <h4 style={{ margin: "0 0 16px 0", color: "#1976d2" }}>👤 Personal Info</h4>
+        <div style={{ background: "#EDF6F2", borderRadius: 10, padding: 16 }}>
+          <h4 style={{ margin: "0 0 16px 0", color: "#0F6B4F" }}>👤 Personal Info</h4>
           {editMode ? (
             <form onSubmit={handleUpdateProfile} style={{ marginBottom: 16 }}>
               <div style={{ marginBottom: 12 }}>
@@ -292,7 +292,7 @@ function MyProfile() {
                 <button 
                   type="submit"
                   style={{
-                    background: "#4caf50",
+                    background: "#1A7D5D",
                     color: "white",
                     border: "none",
                     padding: "8px 16px",
@@ -327,7 +327,7 @@ function MyProfile() {
               <button 
                 onClick={() => setEditMode(true)}
                 style={{
-                  background: "#2196f3",
+                  background: "#0F6B4F",
                   color: "white",
                   border: "none",
                   padding: "8px 16px",
@@ -346,16 +346,16 @@ function MyProfile() {
 
         {/* Middle: Group, Savings, Rank */}
         <div style={{ background: "#e8f5e9", borderRadius: 10, padding: 16 }}>
-          <h4 style={{ margin: "0 0 16px 0", color: "#388e3c" }}>💎 Savings Summary</h4>
+          <h4 style={{ margin: "0 0 16px 0", color: "#0F6B4F" }}>💎 Savings Summary</h4>
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <p style={{ margin: 0 }}><strong>Group:</strong> {profile.group_name || "N/A"}</p>
-            <p style={{ margin: 0, fontSize: "18px", color: "#2e7d32" }}>
+            <p style={{ margin: 0, fontSize: "18px", color: "#0F6B4F" }}>
               <strong>💰 Total Savings:</strong> Ksh {profile.total_savings}
             </p>
             <p style={{ margin: 0 }}>
               <strong>🏆 Your Rank:</strong> 
               <span style={{ 
-                background: "#4caf50", 
+                background: "#1A7D5D", 
                 color: "white", 
                 padding: "2px 8px", 
                 borderRadius: "12px", 
@@ -367,9 +367,9 @@ function MyProfile() {
             </p>
             <div style={{ marginTop: "8px", padding: "8px", background: "rgba(255,255,255,0.7)", borderRadius: "6px" }}>
               <strong>🏢 Group Total:</strong> {profile.group_total_savings !== "Hidden" ? (
-                <span style={{ color: "#2e7d32", fontWeight: "bold" }}> Ksh {profile.group_total_savings}</span>
+                <span style={{ color: "#0F6B4F", fontWeight: "bold" }}> Ksh {profile.group_total_savings}</span>
               ) : (
-                <span style={{ color: "#888" }}> Hidden</span>
+                <span style={{ color: "#5F6F68" }}> Hidden</span>
               )}
             </div>
           </div>
@@ -380,7 +380,7 @@ function MyProfile() {
           <h4 style={{ margin: "0 0 16px 0", color: "#f57c00" }}>🏆 Group Leaderboard</h4>
           <div style={{ maxHeight: "200px", overflowY: "auto" }}>
             {(!profile.leaderboard || profile.leaderboard.length === 0) ? (
-              <p style={{ color: "#666", fontStyle: "italic" }}>No leaderboard data available</p>
+              <p style={{ color: "#4A5A53", fontStyle: "italic" }}>No leaderboard data available</p>
             ) : (
               <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
                 {profile.leaderboard.map((member, index) => (
@@ -432,7 +432,7 @@ function MyProfile() {
       {/* Bar Chart below the grid */}
       {profile.leaderboard && profile.leaderboard.length > 0 && (
         <div style={{ background: "#f3f7fa", borderRadius: 10, padding: 16, marginBottom: 32 }}>
-          <h3 style={{ color: "#1976d2" }}>📊 Group Savings Chart</h3>
+          <h3 style={{ color: "#0F6B4F" }}>📊 Group Savings Chart</h3>
           <div style={{ width: "100%", maxWidth: 700, height: 300, margin: "0 auto" }}>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={profile.leaderboard}>
@@ -446,7 +446,7 @@ function MyProfile() {
                       fill={
                         entry.name?.toLowerCase() === myName
                           ? "#ff9800" // Highlight color for logged-in member
-                          : "#1976d2"
+                          : "#0F6B4F"
                       }
                     />
                   ))}
@@ -462,7 +462,7 @@ function MyProfile() {
         <h3 style={{ color: "#689f38" }}>📈 Your Savings History</h3>
         <div style={{ maxHeight: "300px", overflowY: "auto" }}>
           {(!profile.savingsHistory || profile.savingsHistory.length === 0) ? (
-            <p style={{ color: "#666", fontStyle: "italic" }}>No savings history available yet</p>
+            <p style={{ color: "#4A5A53", fontStyle: "italic" }}>No savings history available yet</p>
           ) : (
             <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
               {profile.savingsHistory.map(saving => (
@@ -482,7 +482,7 @@ function MyProfile() {
                   <span style={{ fontWeight: "bold", color: "#689f38" }}>
                     Ksh {saving.amount}
                   </span>
-                  <span style={{ color: "#666", fontSize: "14px" }}>
+                  <span style={{ color: "#4A5A53", fontSize: "14px" }}>
                     {new Date(saving.created_at).toLocaleDateString()}
                   </span>
                 </li>
@@ -503,7 +503,7 @@ function MyProfile() {
         <summary style={{ 
           fontWeight: "bold", 
           fontSize: "16px", 
-          color: "#333",
+          color: "#1B2A24",
           cursor: "pointer",
           userSelect: "none"
         }}>

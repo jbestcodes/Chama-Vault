@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import useSEO from '../hooks/useSEO';
 
 const apiUrl = import.meta.env.VITE_API_URL;
@@ -20,14 +20,32 @@ const Register = () => {
     const [success, setSuccess] = useState('');
     const [step, setStep] = useState(1); // 1: registration, 2: email verification
     const [memberId, setMemberId] = useState('');
+    const [invite, setInvite] = useState(null); // { code, groupName, inviterName }
+    const [inviteError, setInviteError] = useState('');
+    const [searchParams] = useSearchParams();
     const navigate = useNavigate();
+
+    // Invite links (/join/CODE) land here with ?inviteCode=CODE: look it up and fill in the group
+    useEffect(() => {
+        const code = searchParams.get('inviteCode');
+        if (!code) return;
+        axios.post(`${apiUrl}/api/invites/verify-invite`, { inviteCode: code })
+            .then(({ data }) => {
+                setInvite({ code: code.toUpperCase(), groupName: data.groupName, inviterName: data.inviterName });
+                setGroupName(data.groupName);
+                setRole('member');
+                if (data.recipientName) setFullName(data.recipientName);
+                if (data.email) setEmail(data.email);
+            })
+            .catch(() => setInviteError('This invite link is invalid or has expired. Ask your group for a new one.'));
+    }, [searchParams]);
 
     // SEO optimization for registration page
     useSEO({
         title: "Register - Jaza Nyumba | Create Your Chama Account",
         description: "Join Jaza Nyumba today and start managing your Chama savings, loans, and contributions. Create your account with secure registration and email verification.",
         keywords: "register, signup, create account, Chama registration, group savings registration, join Chama platform",
-        url: "https://jazanyumba.online/register",
+        url: "https://chama-vault-aiid.vercel.app/register",
         type: "website"
     });
 
@@ -54,7 +72,8 @@ const Register = () => {
                 password,
                 group_name,
                 group_type,
-                role
+                role: invite ? 'member' : role,
+                ...(invite ? { invite_code: invite.code } : {})
             });
 
             setMemberId(response.data.memberId);
@@ -114,7 +133,7 @@ const Register = () => {
             <div className="flex-1 flex items-center justify-center p-4">
                 <div style={{
                     minHeight: '100vh',
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -138,13 +157,13 @@ const Register = () => {
                             }}>🏦</div>
                             <h2 style={{
                                 margin: '0 0 8px 0',
-                                color: '#333',
+                                color: '#1B2A24',
                                 fontSize: '28px',
                                 fontWeight: 'bold'
                             }}>{step === 1 ? 'Create Your Account' : 'Verify Your Email'}</h2>
                             <p style={{
                                 margin: 0,
-                                color: '#666',
+                                color: '#4A5A53',
                                 fontSize: '16px'
                             }}>{step === 1 ? 'Join Jaza Nyumba and start your financial journey' : 'Enter the 6-digit code sent to your email'}</p>
                         </div>
@@ -187,7 +206,7 @@ const Register = () => {
                                     <label htmlFor="full_name" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -208,19 +227,19 @@ const Register = () => {
                                             fontSize: '16px',
                                             transition: 'all 0.3s ease',
                                             outline: 'none',
-                                            background: '#fafafa',
+                                            background: '#F7F8F6',
                                             boxSizing: 'border-box',
-                                            color: '#333'
+                                            color: '#1B2A24'
                                         }}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
+                                            e.target.style.borderColor = '#0F6B4F';
                                             e.target.style.background = 'white';
                                             e.target.style.transform = 'translateY(-2px)';
                                             e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                         }}
                                         onBlur={(e) => {
                                             e.target.style.borderColor = '#e1e5e9';
-                                            e.target.style.background = '#fafafa';
+                                            e.target.style.background = '#F7F8F6';
                                             e.target.style.transform = 'translateY(0)';
                                             e.target.style.boxShadow = 'none';
                                         }}
@@ -232,7 +251,7 @@ const Register = () => {
                                     <label htmlFor="phone" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -253,19 +272,19 @@ const Register = () => {
                                             fontSize: '16px',
                                             transition: 'all 0.3s ease',
                                             outline: 'none',
-                                            background: '#fafafa',
+                                            background: '#F7F8F6',
                                             boxSizing: 'border-box',
-                                            color: '#333'
+                                            color: '#1B2A24'
                                         }}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
+                                            e.target.style.borderColor = '#0F6B4F';
                                             e.target.style.background = 'white';
                                             e.target.style.transform = 'translateY(-2px)';
                                             e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                         }}
                                         onBlur={(e) => {
                                             e.target.style.borderColor = '#e1e5e9';
-                                            e.target.style.background = '#fafafa';
+                                            e.target.style.background = '#F7F8F6';
                                             e.target.style.transform = 'translateY(0)';
                                             e.target.style.boxShadow = 'none';
                                         }}
@@ -277,7 +296,7 @@ const Register = () => {
                                     <label htmlFor="email" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -298,19 +317,19 @@ const Register = () => {
                                             fontSize: '16px',
                                             transition: 'all 0.3s ease',
                                             outline: 'none',
-                                            background: '#fafafa',
+                                            background: '#F7F8F6',
                                             boxSizing: 'border-box',
-                                            color: '#333'
+                                            color: '#1B2A24'
                                         }}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
+                                            e.target.style.borderColor = '#0F6B4F';
                                             e.target.style.background = 'white';
                                             e.target.style.transform = 'translateY(-2px)';
                                             e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                         }}
                                         onBlur={(e) => {
                                             e.target.style.borderColor = '#e1e5e9';
-                                            e.target.style.background = '#fafafa';
+                                            e.target.style.background = '#F7F8F6';
                                             e.target.style.transform = 'translateY(0)';
                                             e.target.style.boxShadow = 'none';
                                         }}
@@ -322,7 +341,7 @@ const Register = () => {
                                     <label htmlFor="password" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     
@@ -345,19 +364,19 @@ const Register = () => {
                                             fontSize: '16px',
                                             transition: 'all 0.3s ease',
                                             outline: 'none',
-                                            background: '#fafafa',
+                                            background: '#F7F8F6',
                                             boxSizing: 'border-box',
-                                            color: '#333'
+                                            color: '#1B2A24'
                                         }}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
+                                            e.target.style.borderColor = '#0F6B4F';
                                             e.target.style.background = 'white';
                                             e.target.style.transform = 'translateY(-2px)';
                                             e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                         }}
                                         onBlur={(e) => {
                                             e.target.style.borderColor = '#e1e5e9';
-                                            e.target.style.background = '#fafafa';
+                                            e.target.style.background = '#F7F8F6';
                                             e.target.style.transform = 'translateY(0)';
                                             e.target.style.boxShadow = 'none';
                                         }}
@@ -369,7 +388,7 @@ const Register = () => {
                                     <label htmlFor="confirmPassword" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -391,31 +410,42 @@ const Register = () => {
                                             fontSize: '16px',
                                             transition: 'all 0.3s ease',
                                             outline: 'none',
-                                            background: '#fafafa',
+                                            background: '#F7F8F6',
                                             boxSizing: 'border-box',
-                                            color: '#333'
+                                            color: '#1B2A24'
                                         }}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
+                                            e.target.style.borderColor = '#0F6B4F';
                                             e.target.style.background = 'white';
                                             e.target.style.transform = 'translateY(-2px)';
                                             e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                         }}
                                         onBlur={(e) => {
                                             e.target.style.borderColor = '#e1e5e9';
-                                            e.target.style.background = '#fafafa';
+                                            e.target.style.background = '#F7F8F6';
                                             e.target.style.transform = 'translateY(0)';
                                             e.target.style.boxShadow = 'none';
                                         }}
                                     />
                                 </div>
                                 
+                                {invite && (
+                                    <div style={{ marginBottom: '20px', padding: '12px 16px', borderRadius: '10px', background: '#EDF6F2', border: '1px solid #A9D9C5', color: '#0B5A42', fontSize: '14px' }}>
+                                        You've been invited to join <strong style={{ textTransform: 'capitalize' }}>{invite.groupName}</strong>{invite.inviterName ? <> by {invite.inviterName}</> : null}.
+                                    </div>
+                                )}
+                                {inviteError && (
+                                    <div style={{ marginBottom: '20px', padding: '12px 16px', borderRadius: '10px', background: '#fdecea', color: '#C0392B', fontSize: '14px' }}>
+                                        {inviteError}
+                                    </div>
+                                )}
+
                                 {/* Group Name */}
                                 <div style={{ marginBottom: '20px' }}>
                                     <label htmlFor="group_name" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -425,6 +455,7 @@ const Register = () => {
                                         type="text"
                                         id="group_name"
                                         value={group_name}
+                                        readOnly={!!invite}
                                         onChange={(e) => setGroupName(e.target.value)}
                                         placeholder="e.g., Smart Savers Chama"
                                         required
@@ -436,30 +467,30 @@ const Register = () => {
                                             fontSize: '16px',
                                             transition: 'all 0.3s ease',
                                             outline: 'none',
-                                            background: '#fafafa',
+                                            background: '#F7F8F6',
                                             boxSizing: 'border-box'
                                         }}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
+                                            e.target.style.borderColor = '#0F6B4F';
                                             e.target.style.background = 'white';
                                             e.target.style.transform = 'translateY(-2px)';
                                             e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                         }}
                                         onBlur={(e) => {
                                             e.target.style.borderColor = '#e1e5e9';
-                                            e.target.style.background = '#fafafa';
+                                            e.target.style.background = '#F7F8F6';
                                             e.target.style.transform = 'translateY(0)';
                                             e.target.style.boxShadow = 'none';
                                         }}
                                     />
                                 </div>
                                 
-                                {/* Role Selection */}
-                                <div style={{ marginBottom: '20px' }}>
+                                {/* Role Selection (hidden when joining by invite: invitees are members) */}
+                                <div style={{ marginBottom: '20px', display: invite ? 'none' : 'block' }}>
                                     <label style={{
                                         display: 'block',
                                         marginBottom: '12px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -470,11 +501,11 @@ const Register = () => {
                                             display: 'flex',
                                             alignItems: 'center',
                                             padding: '12px 16px',
-                                            border: role === 'admin' ? '2px solid #667eea' : '2px solid #e1e5e9',
+                                            border: role === 'admin' ? '2px solid #0F6B4F' : '2px solid #e1e5e9',
                                             borderRadius: '10px',
                                             cursor: 'pointer',
                                             transition: 'all 0.3s ease',
-                                            background: role === 'admin' ? '#f0f4ff' : '#fafafa',
+                                            background: role === 'admin' ? '#EDF6F2' : '#F7F8F6',
                                             flex: 1
                                         }}>
                                             <input
@@ -487,7 +518,7 @@ const Register = () => {
                                                 style={{ marginRight: '8px' }}
                                             />
                                             <span style={{
-                                                color: role === 'admin' ? '#667eea' : '#666',
+                                                color: role === 'admin' ? '#0F6B4F' : '#4A5A53',
                                                 fontWeight: role === 'admin' ? '600' : '400'
                                             }}>🔑 Admin</span>
                                         </label>
@@ -495,11 +526,11 @@ const Register = () => {
                                             display: 'flex',
                                             alignItems: 'center',
                                             padding: '12px 16px',
-                                            border: role === 'member' ? '2px solid #667eea' : '2px solid #e1e5e9',
+                                            border: role === 'member' ? '2px solid #0F6B4F' : '2px solid #e1e5e9',
                                             borderRadius: '10px',
                                             cursor: 'pointer',
                                             transition: 'all 0.3s ease',
-                                            background: role === 'member' ? '#f0f4ff' : '#fafafa',
+                                            background: role === 'member' ? '#EDF6F2' : '#F7F8F6',
                                             flex: 1
                                         }}>
                                             <input
@@ -512,7 +543,7 @@ const Register = () => {
                                                 style={{ marginRight: '8px' }}
                                             />
                                             <span style={{
-                                                color: role === 'member' ? '#667eea' : '#666',
+                                                color: role === 'member' ? '#0F6B4F' : '#4A5A53',
                                                 fontWeight: role === 'member' ? '600' : '400'
                                             }}>👥 Member</span>
                                         </label>
@@ -525,7 +556,7 @@ const Register = () => {
                                         <label style={{
                                             display: 'block',
                                             marginBottom: '12px',
-                                            color: '#333',
+                                            color: '#1B2A24',
                                             fontWeight: '500',
                                             fontSize: '14px'
                                         }}>
@@ -536,11 +567,11 @@ const Register = () => {
                                                 display: 'flex',
                                                 alignItems: 'flex-start',
                                                 padding: '16px',
-                                                border: group_type === 'savings_and_loans' ? '2px solid #667eea' : '2px solid #e1e5e9',
+                                                border: group_type === 'savings_and_loans' ? '2px solid #0F6B4F' : '2px solid #e1e5e9',
                                                 borderRadius: '10px',
                                                 cursor: 'pointer',
                                                 transition: 'all 0.3s ease',
-                                                background: group_type === 'savings_and_loans' ? '#f0f4ff' : '#fafafa'
+                                                background: group_type === 'savings_and_loans' ? '#EDF6F2' : '#F7F8F6'
                                             }}>
                                                 <input
                                                     type="radio"
@@ -552,14 +583,14 @@ const Register = () => {
                                                 />
                                                 <div>
                                                     <div style={{
-                                                        color: group_type === 'savings_and_loans' ? '#667eea' : '#333',
+                                                        color: group_type === 'savings_and_loans' ? '#0F6B4F' : '#1B2A24',
                                                         fontWeight: group_type === 'savings_and_loans' ? '600' : '500',
                                                         marginBottom: '4px'
                                                     }}>
                                                         💰 Savings & Loans
                                                     </div>
                                                     <div style={{
-                                                        color: '#666',
+                                                        color: '#4A5A53',
                                                         fontSize: '12px',
                                                         lineHeight: '1.4'
                                                     }}>
@@ -571,11 +602,11 @@ const Register = () => {
                                                 display: 'flex',
                                                 alignItems: 'flex-start',
                                                 padding: '16px',
-                                                border: group_type === 'table_banking' ? '2px solid #667eea' : '2px solid #e1e5e9',
+                                                border: group_type === 'table_banking' ? '2px solid #0F6B4F' : '2px solid #e1e5e9',
                                                 borderRadius: '10px',
                                                 cursor: 'pointer',
                                                 transition: 'all 0.3s ease',
-                                                background: group_type === 'table_banking' ? '#f0f4ff' : '#fafafa'
+                                                background: group_type === 'table_banking' ? '#EDF6F2' : '#F7F8F6'
                                             }}>
                                                 <input
                                                     type="radio"
@@ -587,14 +618,14 @@ const Register = () => {
                                                 />
                                                 <div>
                                                     <div style={{
-                                                        color: group_type === 'table_banking' ? '#667eea' : '#333',
+                                                        color: group_type === 'table_banking' ? '#0F6B4F' : '#1B2A24',
                                                         fontWeight: group_type === 'table_banking' ? '600' : '500',
                                                         marginBottom: '4px'
                                                     }}>
-                                                        🔄 Table Banking (Merry-go-round)
+                                                        🔄 Merry-go-round
                                                     </div>
                                                     <div style={{
-                                                        color: '#666',
+                                                        color: '#4A5A53',
                                                         fontSize: '12px',
                                                         lineHeight: '1.4'
                                                     }}>
@@ -614,7 +645,7 @@ const Register = () => {
                                         padding: '12px',
                                         border: '2px solid #e1e5e9',
                                         borderRadius: '10px',
-                                        background: '#fafafa',
+                                        background: '#F7F8F6',
                                         cursor: 'pointer',
                                         transition: 'all 0.3s ease'
                                     }}>
@@ -632,15 +663,15 @@ const Register = () => {
                                         />
                                         <span style={{
                                             fontSize: '14px',
-                                            color: '#666',
+                                            color: '#4A5A53',
                                             lineHeight: '1.4'
                                         }}>
                                             I agree to the <Link to="/terms" target="_blank" style={{
-                                                color: '#667eea',
+                                                color: '#0F6B4F',
                                                 textDecoration: 'none',
                                                 fontWeight: '500'
                                             }}>Terms & Conditions</Link> and <Link to="/privacy" target="_blank" style={{
-                                                color: '#667eea',
+                                                color: '#0F6B4F',
                                                 textDecoration: 'none',
                                                 fontWeight: '500'
                                             }}>Privacy Policy</Link>
@@ -654,7 +685,7 @@ const Register = () => {
                                     disabled={!agreed}
                                     style={{
                                         width: '100%',
-                                        background: !agreed ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                        background: !agreed ? '#ccc' : 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '12px',
@@ -686,20 +717,20 @@ const Register = () => {
                                         e.target.style.background = !agreed ? '#ccc' : 'linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%)';
                                     }}
                                     onMouseUp={(e) => {
-                                        e.target.style.background = !agreed ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                                        e.target.style.background = !agreed ? '#ccc' : 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)';
                                     }}
                                     onActive={(e) => {
-                                        e.target.style.background = !agreed ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                                        e.target.style.background = !agreed ? '#ccc' : 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)';
                                     }}
                                 >
-                                    � Register & Send Verification Email
+                                    Register & Send Verification Email
                                 </button>
                             </form>
                         ) : (
                             <form onSubmit={handleEmailVerification}>
                                 <div style={{ textAlign: 'center', marginBottom: '25px' }}>
                                     <p style={{
-                                        color: '#666',
+                                        color: '#4A5A53',
                                         fontSize: '14px',
                                         marginBottom: '8px'
                                     }}>
@@ -708,7 +739,7 @@ const Register = () => {
                                     <p style={{
                                         fontWeight: '600',
                                         fontSize: '16px',
-                                        color: '#667eea'
+                                        color: '#0F6B4F'
                                     }}>{email}</p>
                                 </div>
                                 
@@ -717,7 +748,7 @@ const Register = () => {
                                     <label htmlFor="verificationCode" style={{
                                         display: 'block',
                                         marginBottom: '8px',
-                                        color: '#333',
+                                        color: '#1B2A24',
                                         fontWeight: '500',
                                         fontSize: '14px'
                                     }}>
@@ -742,18 +773,18 @@ const Register = () => {
                                             fontWeight: 'bold',
                                             transition: 'all 0.3s ease',
                                             outline: 'none',
-                                            background: '#fafafa',
+                                            background: '#F7F8F6',
                                             boxSizing: 'border-box'
                                         }}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
+                                            e.target.style.borderColor = '#0F6B4F';
                                             e.target.style.background = 'white';
                                             e.target.style.transform = 'translateY(-2px)';
                                             e.target.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)';
                                         }}
                                         onBlur={(e) => {
                                             e.target.style.borderColor = '#e1e5e9';
-                                            e.target.style.background = '#fafafa';
+                                            e.target.style.background = '#F7F8F6';
                                             e.target.style.transform = 'translateY(0)';
                                             e.target.style.boxShadow = 'none';
                                         }}
@@ -765,7 +796,7 @@ const Register = () => {
                                     type="submit"
                                     style={{
                                         width: '100%',
-                                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                        background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '12px',
@@ -799,7 +830,7 @@ const Register = () => {
                                         type="button"
                                         onClick={() => setStep(1)}
                                         style={{ 
-                                            color: '#667eea',
+                                            color: '#0F6B4F',
                                             background: 'none',
                                             border: 'none',
                                             fontSize: '14px',
@@ -808,11 +839,11 @@ const Register = () => {
                                             transition: 'all 0.2s ease'
                                         }}
                                         onMouseEnter={(e) => {
-                                            e.target.style.color = '#764ba2';
+                                            e.target.style.color = '#0B5A42';
                                             e.target.style.textDecoration = 'underline';
                                         }}
                                         onMouseLeave={(e) => {
-                                            e.target.style.color = '#667eea';
+                                            e.target.style.color = '#0F6B4F';
                                             e.target.style.textDecoration = 'none';
                                         }}
                                         onFocus={(e) => {
@@ -825,7 +856,7 @@ const Register = () => {
                                         type="button"
                                         onClick={resendVerification}
                                         style={{ 
-                                            color: '#667eea',
+                                            color: '#0F6B4F',
                                             background: 'none',
                                             border: 'none',
                                             fontSize: '14px',
@@ -834,11 +865,11 @@ const Register = () => {
                                             transition: 'all 0.2s ease'
                                         }}
                                         onMouseEnter={(e) => {
-                                            e.target.style.color = '#764ba2';
+                                            e.target.style.color = '#0B5A42';
                                             e.target.style.textDecoration = 'underline';
                                         }}
                                         onMouseLeave={(e) => {
-                                            e.target.style.color = '#667eea';
+                                            e.target.style.color = '#0F6B4F';
                                             e.target.style.textDecoration = 'none';
                                         }}
                                         onFocus={(e) => {
@@ -855,17 +886,17 @@ const Register = () => {
                             marginTop: '24px',
                             textAlign: 'center',
                             fontSize: '14px',
-                            color: '#666'
+                            color: '#4A5A53'
                         }}>
                             Already have an account? <Link to="/login" style={{
-                                color: '#667eea',
+                                color: '#0F6B4F',
                                 textDecoration: 'none',
                                 fontWeight: '500'
                             }} onMouseEnter={(e) => {
-                                e.target.style.color = '#764ba2';
+                                e.target.style.color = '#0B5A42';
                                 e.target.style.textDecoration = 'underline';
                             }} onMouseLeave={(e) => {
-                                e.target.style.color = '#667eea';
+                                e.target.style.color = '#0F6B4F';
                                 e.target.style.textDecoration = 'none';
                             }}>Log In</Link>
                         </p>

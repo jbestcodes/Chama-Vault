@@ -170,7 +170,7 @@ function SupportChat({ isOpen, onClose }) {
         }}>
             {/* Header */}
             <div style={{
-                background: 'linear-gradient(135deg, #1976d2 0%, #1565c0 100%)',
+                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                 color: 'white',
                 padding: '16px 20px',
                 display: 'flex',
@@ -227,8 +227,8 @@ function SupportChat({ isOpen, onClose }) {
                             maxWidth: '75%',
                             padding: '10px 14px',
                             borderRadius: '12px',
-                            backgroundColor: msg.role === 'user' ? '#1976d2' : 'white',
-                            color: msg.role === 'user' ? 'white' : '#333',
+                            backgroundColor: msg.role === 'user' ? '#0F6B4F' : 'white',
+                            color: msg.role === 'user' ? 'white' : '#1B2A24',
                             boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
                             wordWrap: 'break-word',
                             whiteSpace: 'pre-wrap'
@@ -273,7 +273,7 @@ function SupportChat({ isOpen, onClose }) {
                     <div style={{ marginTop: '12px' }}>
                         <p style={{
                             fontSize: '12px',
-                            color: '#666',
+                            color: '#4A5A53',
                             marginBottom: '8px',
                             fontWeight: '500'
                         }}>
@@ -293,13 +293,13 @@ function SupportChat({ isOpen, onClose }) {
                                     border: '1px solid #e0e0e0',
                                     borderRadius: '8px',
                                     fontSize: '13px',
-                                    color: '#1976d2',
+                                    color: '#0F6B4F',
                                     cursor: 'pointer',
                                     transition: 'all 0.2s'
                                 }}
                                 onMouseEnter={(e) => {
                                     e.target.style.backgroundColor = '#f0f7ff';
-                                    e.target.style.borderColor = '#1976d2';
+                                    e.target.style.borderColor = '#0F6B4F';
                                 }}
                                 onMouseLeave={(e) => {
                                     e.target.style.backgroundColor = 'white';
@@ -342,7 +342,7 @@ function SupportChat({ isOpen, onClose }) {
                                 }}
                                 style={{
                                     padding: '10px',
-                                    backgroundColor: '#28a745',
+                                    backgroundColor: '#1A7D5D',
                                     color: 'white',
                                     border: 'none',
                                     borderRadius: '6px',
@@ -351,7 +351,7 @@ function SupportChat({ isOpen, onClose }) {
                                     cursor: 'pointer'
                                 }}
                                 onMouseEnter={(e) => e.target.style.backgroundColor = '#218838'}
-                                onMouseLeave={(e) => e.target.style.backgroundColor = '#28a745'}
+                                onMouseLeave={(e) => e.target.style.backgroundColor = '#1A7D5D'}
                             >
                                 ✓ Yes, I'm satisfied
                             </button>
@@ -359,7 +359,7 @@ function SupportChat({ isOpen, onClose }) {
                                 onClick={handleSendTranscript}
                                 style={{
                                     padding: '10px',
-                                    backgroundColor: '#1976d2',
+                                    backgroundColor: '#0F6B4F',
                                     color: 'white',
                                     border: 'none',
                                     borderRadius: '6px',
@@ -367,8 +367,8 @@ function SupportChat({ isOpen, onClose }) {
                                     fontWeight: '600',
                                     cursor: 'pointer'
                                 }}
-                                onMouseEnter={(e) => e.target.style.backgroundColor = '#1565c0'}
-                                onMouseLeave={(e) => e.target.style.backgroundColor = '#1976d2'}
+                                onMouseEnter={(e) => e.target.style.backgroundColor = '#0B5A42'}
+                                onMouseLeave={(e) => e.target.style.backgroundColor = '#0F6B4F'}
                             >
                                 📧 Send transcript to support team
                             </button>
@@ -379,8 +379,8 @@ function SupportChat({ isOpen, onClose }) {
                                 style={{
                                     padding: '10px',
                                     backgroundColor: 'white',
-                                    color: '#1976d2',
-                                    border: '1px solid #1976d2',
+                                    color: '#0F6B4F',
+                                    border: '1px solid #0F6B4F',
                                     borderRadius: '6px',
                                     fontSize: '13px',
                                     fontWeight: '600',
@@ -422,7 +422,7 @@ function SupportChat({ isOpen, onClose }) {
                             fontSize: '14px',
                             outline: 'none'
                         }}
-                        onFocus={(e) => e.target.style.borderColor = '#1976d2'}
+                        onFocus={(e) => e.target.style.borderColor = '#0F6B4F'}
                         onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
                     />
                     <button
@@ -430,7 +430,7 @@ function SupportChat({ isOpen, onClose }) {
                         disabled={!inputMessage.trim() || isLoading}
                         style={{
                             padding: '10px 20px',
-                            backgroundColor: inputMessage.trim() && !isLoading ? '#1976d2' : '#ccc',
+                            backgroundColor: inputMessage.trim() && !isLoading ? '#0F6B4F' : '#ccc',
                             color: 'white',
                             border: 'none',
                             borderRadius: '8px',
@@ -441,12 +441,12 @@ function SupportChat({ isOpen, onClose }) {
                         }}
                         onMouseEnter={(e) => {
                             if (inputMessage.trim() && !isLoading) {
-                                e.target.style.backgroundColor = '#1565c0';
+                                e.target.style.backgroundColor = '#0B5A42';
                             }
                         }}
                         onMouseLeave={(e) => {
                             if (inputMessage.trim() && !isLoading) {
-                                e.target.style.backgroundColor = '#1976d2';
+                                e.target.style.backgroundColor = '#0F6B4F';
                             }
                         }}
                     >

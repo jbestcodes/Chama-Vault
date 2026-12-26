@@ -72,13 +72,13 @@ function Navbar() {
         <nav
             style={{
                 width: "100%",
-                background: "#800000",
+                background: "#0F6B4F",
                 boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
                 padding: "12px 0",
                 position: "sticky",
                 top: 0,
                 zIndex: 100,
-                borderBottom: "2px solid #600000",
+                borderBottom: "2px solid #0B5A42",
             }}
         >
             <div
@@ -341,7 +341,7 @@ function Navbar() {
                                 to="/login"
                                 onClick={() => setIsMenuOpen(false)}
                                 style={{
-                                    background: "#4CAF50",
+                                    background: "#1A7D5D",
                                     color: "#fff",
                                     textDecoration: "none",
                                     borderRadius: "6px",
@@ -354,12 +354,12 @@ function Navbar() {
                                     textAlign: "center"
                                 }}
                                 onMouseEnter={(e) => {
-                                    e.target.style.backgroundColor = "#388e3c";
+                                    e.target.style.backgroundColor = "#0F6B4F";
                                     e.target.style.transform = "translateY(-1px)";
                                     e.target.style.boxShadow = "0 4px 8px rgba(0,0,0,0.3)";
                                 }}
                                 onMouseLeave={(e) => {
-                                    e.target.style.backgroundColor = "#4CAF50";
+                                    e.target.style.backgroundColor = "#1A7D5D";
                                     e.target.style.transform = "translateY(0)";
                                     e.target.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
                                 }}
@@ -371,7 +371,7 @@ function Navbar() {
                                     to="/register"
                                     onClick={() => setIsMenuOpen(false)}
                                     style={{
-                                        background: "#1976d2",
+                                        background: "#0F6B4F",
                                         color: "#fff",
                                         textDecoration: "none",
                                         borderRadius: "6px",
@@ -384,12 +384,12 @@ function Navbar() {
                                         textAlign: "center"
                                     }}
                                     onMouseEnter={(e) => {
-                                        e.target.style.backgroundColor = "#1565c0";
+                                        e.target.style.backgroundColor = "#0B5A42";
                                         e.target.style.transform = "translateY(-1px)";
                                         e.target.style.boxShadow = "0 4px 8px rgba(0,0,0,0.3)";
                                     }}
                                     onMouseLeave={(e) => {
-                                        e.target.style.backgroundColor = "#1976d2";
+                                        e.target.style.backgroundColor = "#0F6B4F";
                                         e.target.style.transform = "translateY(0)";
                                         e.target.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
                                     }}

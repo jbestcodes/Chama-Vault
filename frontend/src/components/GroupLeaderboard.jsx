@@ -29,8 +29,8 @@ const GroupLeaderboard = () => {
 
     const getRatingColor = (rating) => {
         switch (rating) {
-            case 'excellent': return '#4caf50';
-            case 'good': return '#2196f3';
+            case 'excellent': return '#1A7D5D';
+            case 'good': return '#0F6B4F';
             case 'fair': return '#ff9800';
             case 'poor': return '#f44336';
             default: return '#9e9e9e';
@@ -59,7 +59,7 @@ const GroupLeaderboard = () => {
             margin: '20px 0',
             boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
         }}>
-            <h3 style={{ marginTop: 0, marginBottom: '20px', color: '#333' }}>
+            <h3 style={{ marginTop: 0, marginBottom: '20px', color: '#1B2A24' }}>
                 🏆 Group Leaderboard
             </h3>
             
@@ -67,10 +67,10 @@ const GroupLeaderboard = () => {
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                         <tr style={{ borderBottom: '2px solid #e0e0e0' }}>
-                            <th style={{ padding: '12px 8px', textAlign: 'left', color: '#666' }}>Rank</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'left', color: '#666' }}>Member</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'right', color: '#666' }}>Savings</th>
-                            <th style={{ padding: '12px 8px', textAlign: 'center', color: '#666' }}>Performance</th>
+                            <th style={{ padding: '12px 8px', textAlign: 'left', color: '#4A5A53' }}>Rank</th>
+                            <th style={{ padding: '12px 8px', textAlign: 'left', color: '#4A5A53' }}>Member</th>
+                            <th style={{ padding: '12px 8px', textAlign: 'right', color: '#4A5A53' }}>Savings</th>
+                            <th style={{ padding: '12px 8px', textAlign: 'center', color: '#4A5A53' }}>Performance</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -79,7 +79,7 @@ const GroupLeaderboard = () => {
                                 key={member.id}
                                 style={{
                                     borderBottom: '1px solid #f0f0f0',
-                                    background: member.isCurrentUser ? '#e3f2fd' : 'transparent',
+                                    background: member.isCurrentUser ? '#EDF6F2' : 'transparent',
                                     fontWeight: member.isCurrentUser ? 'bold' : 'normal'
                                 }}
                             >
@@ -117,7 +117,7 @@ const GroupLeaderboard = () => {
                 </table>
             </div>
             
-            <div style={{ marginTop: '16px', fontSize: '12px', color: '#666', textAlign: 'center' }}>
+            <div style={{ marginTop: '16px', fontSize: '12px', color: '#4A5A53', textAlign: 'center' }}>
                 💡 Names are masked for privacy. Your name is shown in full.
             </div>
         </div>

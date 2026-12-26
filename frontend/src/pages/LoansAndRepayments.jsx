@@ -7,7 +7,9 @@ function LoansAndRepayments() {
   const [loans, setLoans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [role, setRole] = useState("");
+  const [role, setRole] = useState(""); // the view being shown: "admin" (group) or "member" (own)
+  const [isAdminUser, setIsAdminUser] = useState(false);
+  const [view, setView] = useState("group"); // admins only: "group" or "mine"
   const [requestAmount, setRequestAmount] = useState("");
   const [requestReason, setRequestReason] = useState("");
   const [requestMsg, setRequestMsg] = useState("");
@@ -41,7 +43,11 @@ function LoansAndRepayments() {
       setError("");
       try {
         const token = localStorage.getItem("token");
-        const userRole = (localStorage.getItem("role") || "").toLowerCase();
+        const actualRole = (localStorage.getItem("role") || "").toLowerCase();
+        const adminUser = actualRole === "admin";
+        setIsAdminUser(adminUser);
+        // Admins are members too: "My loans" shows the normal member view
+        const userRole = adminUser && view === "group" ? "admin" : "member";
         setRole(userRole);
 
         let endpoint = "/api/loans/my";
@@ -68,18 +74,11 @@ function LoansAndRepayments() {
       }
     };
     fetchLoans();
-  }, [requestMsg, refreshFlag]);
+  }, [requestMsg, refreshFlag, view]);
 
   // Filter loans for admin to show only pending/requested if you want
-  const visibleLoans =
-    role === "admin"
-      ? loans.filter(
-          (loan) =>
-            loan.status === "requested" ||
-            loan.status === "pending" ||
-            loan.status === "offered"
-        )
-      : loans;
+  // Admins see every loan in the group (requests, offers, active and finished)
+  const visibleLoans = loans;
 
   // Member submits a loan request
   const handleLoanRequest = async (e) => {
@@ -274,14 +273,37 @@ function LoansAndRepayments() {
 
   return (
     <div style={{ maxWidth: 900, margin: "40px auto", padding: 24 }}>
-      <h2 style={{ marginBottom: 24 }}>Loans & Repayments</h2>
+      <h2 style={{ marginBottom: 16 }}>Loans & Repayments</h2>
+      {isAdminUser && (
+        <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 24 }}>
+          {[["group", "Group loans"], ["mine", "My loans"]].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              onClick={() => setView(key)}
+              style={{
+                padding: "8px 16px",
+                borderRadius: 6,
+                border: "1px solid #0F6B4F",
+                background: view === key ? "#0F6B4F" : "#fff",
+                color: view === key ? "#fff" : "#0F6B4F",
+                fontWeight: 600
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {/* Show request loan form for members only */}
       {role !== "admin" && (
         <form
           onSubmit={handleLoanRequest}
           style={{
             marginBottom: 24,
-            background: "#f0f4ff",
+            background: "#EDF6F2",
             padding: 16,
             borderRadius: 8,
           }}
@@ -304,7 +326,7 @@ function LoansAndRepayments() {
           />
           <button type="submit">Send Request</button>
           {requestMsg && (
-            <div style={{ marginTop: 8, color: "#1976d2" }}>{requestMsg}</div>
+            <div style={{ marginTop: 8, color: "#0F6B4F" }}>{requestMsg}</div>
           )}
         </form>
       )}
@@ -327,7 +349,7 @@ function LoansAndRepayments() {
             }}
           >
             <thead>
-              <tr style={{ background: "#f0f4ff" }}>
+              <tr style={{ background: "#EDF6F2" }}>
                 <th style={{ padding: 8, border: "1px solid #ddd" }}>Loan ID</th>
                 {role === "admin" && (
                   <th style={{ padding: 8, border: "1px solid #ddd" }}>
@@ -450,7 +472,7 @@ function LoansAndRepayments() {
                                   <button
                                     style={{
                                       marginLeft: 8,
-                                      background: "#388e3c",
+                                      background: "#0F6B4F",
                                       color: "#fff",
                                       border: "none",
                                       borderRadius: 4,
@@ -484,7 +506,7 @@ function LoansAndRepayments() {
                         </ul>
                       </details>
                     ) : (
-                      <span style={{ color: "#888" }}>None</span>
+                      <span style={{ color: "#5F6F68" }}>None</span>
                     )}
                   </td>
                   {role !== "admin" && (
@@ -495,7 +517,7 @@ function LoansAndRepayments() {
                             onClick={() => handleOfferAction(loan.id, "accept")}
                             style={{
                               marginRight: 8,
-                              background: "#388e3c",
+                              background: "#0F6B4F",
                               color: "#fff",
                               border: "none",
                               borderRadius: 4,
@@ -524,7 +546,7 @@ function LoansAndRepayments() {
                           <button
                             style={{
                               marginTop: 8,
-                              background: "#1976d2",
+                              background: "#0F6B4F",
                               color: "#fff",
                               border: "none",
                               borderRadius: 4,
@@ -545,7 +567,7 @@ function LoansAndRepayments() {
                               onSubmit={(e) => handleRepaySubmit(e, loan.id)}
                               style={{
                                 marginTop: 8,
-                                background: "#f9f9f9",
+                                background: "#F7F8F6",
                                 padding: 10,
                                 borderRadius: 6,
                               }}
@@ -566,7 +588,7 @@ function LoansAndRepayments() {
                                 style={{
                                   marginLeft: 8,
                                   background: "#ccc",
-                                  color: "#333",
+                                  color: "#1B2A24",
                                   border: "none",
                                   borderRadius: 4,
                                   padding: "4px 10px",
@@ -576,7 +598,7 @@ function LoansAndRepayments() {
                                 Cancel
                               </button>
                               {repayMsg && (
-                                <div style={{ marginTop: 8, color: "#1976d2" }}>
+                                <div style={{ marginTop: 8, color: "#0F6B4F" }}>
                                   {repayMsg}
                                 </div>
                               )}
@@ -661,7 +683,7 @@ function LoansAndRepayments() {
                           <button
                             type="submit"
                             style={{
-                              background: "#1976d2",
+                              background: "#0F6B4F",
                               color: "#fff",
                               border: "none",
                               borderRadius: 4,
@@ -675,7 +697,7 @@ function LoansAndRepayments() {
                             style={{
                               marginTop: 8,
                               background: "#ccc",
-                              color: "#333",
+                              color: "#1B2A24",
                               border: "none",
                               borderRadius: 4,
                               padding: "8px 16px",
@@ -688,7 +710,7 @@ function LoansAndRepayments() {
                         <button
                           onClick={() => handleShowOfferForm(loan)}
                           style={{
-                            background: "#1976d2",
+                            background: "#0F6B4F",
                             color: "#fff",
                             border: "none",
                             borderRadius: 4,
@@ -719,18 +741,18 @@ function LoansAndRepayments() {
           boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <h3 style={{ margin: 0, color: '#333' }}>💰 Loan Repayment Timing Analytics</h3>
-            <span style={{ fontSize: '14px', color: '#666' }}>
+            <h3 style={{ margin: 0, color: '#1B2A24' }}>💰 Loan Repayment Timing Analytics</h3>
+            <span style={{ fontSize: '14px', color: '#4A5A53' }}>
               {loanAnalytics.total_rated} of {loanAnalytics.total_repayments} repayments rated
             </span>
           </div>
           
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '15px', marginBottom: '20px' }}>
-            <div style={{ textAlign: 'center', padding: '15px', background: '#e8f5e8', borderRadius: '10px', border: '1px solid #4caf50' }}>
-              <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#4caf50' }}>
+            <div style={{ textAlign: 'center', padding: '15px', background: '#EDF6F2', borderRadius: '10px', border: '1px solid #1A7D5D' }}>
+              <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#1A7D5D' }}>
                 {loanAnalytics.ratings.early.count}
               </div>
-              <div style={{ color: '#4caf50', fontSize: '12px', fontWeight: '500' }}>
+              <div style={{ color: '#1A7D5D', fontSize: '12px', fontWeight: '500' }}>
                 Early ({loanAnalytics.ratings.early.percentage.toFixed(1)}%)
               </div>
             </div>
@@ -772,13 +794,13 @@ function LoansAndRepayments() {
           padding: '25px',
           boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
         }}>
-          <h3 style={{ margin: '0 0 20px 0', color: '#333' }}>📊 Recent Loan Repayments</h3>
+          <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>📊 Recent Loan Repayments</h3>
           
           <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
             {repayments.slice(0, 10).map((repayment, index) => {
               const getRatingColor = (rating) => {
                 switch(rating) {
-                  case 'early': return '#4caf50';
+                  case 'early': return '#1A7D5D';
                   case 'on_time': return '#ffc107';
                   case 'late': return '#dc3545';
                   default: return '#6c757d';
@@ -792,15 +814,15 @@ function LoansAndRepayments() {
                   alignItems: 'center',
                   padding: '15px',
                   marginBottom: '10px',
-                  background: '#f8f9fa',
+                  background: '#F7F8F6',
                   borderRadius: '10px',
                   border: '1px solid #e1e5e9'
                 }}>
                   <div>
-                    <div style={{ fontWeight: '500', color: '#333', marginBottom: '4px' }}>
+                    <div style={{ fontWeight: '500', color: '#1B2A24', marginBottom: '4px' }}>
                       KSh {repayment.amount?.toLocaleString()} Repayment
                     </div>
-                    <div style={{ fontSize: '14px', color: '#666' }}>
+                    <div style={{ fontSize: '14px', color: '#4A5A53' }}>
                       Paid: {new Date(repayment.paid_date).toLocaleDateString()}
                       {repayment.expected_due_date && ` • Due: ${new Date(repayment.expected_due_date).toLocaleDateString()}`}
                       {repayment.days_late > 0 && ` • ${repayment.days_late} days late`}
@@ -835,7 +857,7 @@ function LoansAndRepayments() {
                     <button
                       onClick={() => openRepaymentRatingModal(repayment)}
                       style={{
-                        background: '#667eea',
+                        background: '#0F6B4F',
                         color: 'white',
                         border: 'none',
                         padding: '6px 12px',
@@ -881,7 +903,7 @@ function LoansAndRepayments() {
               <div style={{ fontWeight: '500', marginBottom: '5px' }}>
                 Repayment: KSh {selectedRepayment.amount?.toLocaleString()}
               </div>
-              <div style={{ fontSize: '14px', color: '#666', marginBottom: '15px' }}>
+              <div style={{ fontSize: '14px', color: '#4A5A53', marginBottom: '15px' }}>
                 Paid: {new Date(selectedRepayment.paid_date).toLocaleDateString()}
               </div>
             </div>
@@ -950,7 +972,7 @@ function LoansAndRepayments() {
                   padding: '12px 24px',
                   border: '1px solid #e1e5e9',
                   background: 'white',
-                  color: '#333',
+                  color: '#1B2A24',
                   borderRadius: '8px',
                   cursor: 'pointer'
                 }}
@@ -963,7 +985,7 @@ function LoansAndRepayments() {
                 style={{
                   padding: '12px 24px',
                   border: 'none',
-                  background: ratingData.timing_rating ? '#667eea' : '#ccc',
+                  background: ratingData.timing_rating ? '#0F6B4F' : '#ccc',
                   color: 'white',
                   borderRadius: '8px',
                   cursor: ratingData.timing_rating ? 'pointer' : 'not-allowed'

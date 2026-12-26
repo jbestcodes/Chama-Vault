@@ -11,6 +11,7 @@ import {
   ResponsiveContainer
 } from "recharts";
 import GroupSettings from '../components/GroupSettings';
+import WithdrawalQueue from '../components/WithdrawalQueue';
 
 const apiUrl = import.meta.env.VITE_API_URL; 
 
@@ -26,6 +27,35 @@ function SavingsAdmin() {
   const [error, setError] = useState("");
   const [inviteMessage, setInviteMessage] = useState("");
   const [inviteError, setInviteError] = useState("");
+  const [inviteResult, setInviteResult] = useState(null); // { link, name, groupName }
+  const [adminMsg, setAdminMsg] = useState("");
+
+  // Make a member a co-admin (then each admin's own loans and withdrawals are approved by the other)
+  const handleMakeAdmin = async (member) => {
+    if (!window.confirm(`Make ${member.full_name} a co-admin? They will be able to approve members, savings, loans and withdrawals.`)) return;
+    setAdminMsg("");
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.post(`${apiUrl}/api/groups/make-admin/${member.id}`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      setAdminMsg(res.data.message);
+    } catch (err) {
+      setAdminMsg(err.response?.data?.error || "Could not make this member a co-admin.");
+    }
+  };
+  const [copied, setCopied] = useState(false);
+
+  const inviteText = (r) =>
+    `Hi ${r.name}, you're invited to join ${r.groupName} on Jaza Nyumba. Sign up here: ${r.link}`;
+
+  const copyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteResult.link);
+    } catch {
+      window.prompt("Copy this link:", inviteResult.link);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
   const [pendingMembers, setPendingMembers] = useState([]);
   const [approvalMsg, setApprovalMsg] = useState("");
   const [isNonMember, setIsNonMember] = useState(false);
@@ -314,7 +344,7 @@ const fetchNonMember = async () => {
           href="/loans"
           style={{
             display: "inline-block",
-            background: "#388e3c",
+            background: "#0F6B4F",
             color: "#fff",
             padding: "10px 22px",
             borderRadius: "8px",
@@ -327,24 +357,27 @@ const fetchNonMember = async () => {
         </a>
       </div>
       {/* Add New Member Form */}
-      <div style={{ marginBottom: 24, background: "#e3f2fd", padding: 16, borderRadius: 8 }}>
+      <div style={{ marginBottom: 24, background: "#EDF6F2", padding: 16, borderRadius: 8 }}>
         <h3>Invite New Member</h3>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
             setInviteError("");
             setInviteMessage("");
+            setInviteResult(null);
             const token = localStorage.getItem("token");
+            const recipientName = e.target.full_name.value;
             try {
               const response = await axios.post(
                 `${apiUrl}/api/invites/send-invite`,
                 { 
-                  recipientName: e.target.full_name.value, 
+                  recipientName, 
                   email: e.target.email.value 
                 },
                 { headers: { Authorization: `Bearer ${token}` } }
               );
-              setInviteMessage(response.data.message || "Invitation sent successfully via email.");
+              setInviteMessage(response.data.message || "Invite link ready.");
+              setInviteResult({ link: response.data.inviteLink, name: recipientName, groupName: response.data.groupName || "our chama" });
               e.target.reset();
             } catch (err) {
               setInviteError(err.response?.data?.error || "Error sending invitation");
@@ -353,20 +386,41 @@ const fetchNonMember = async () => {
           style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}
         >
           <input name="full_name" placeholder="Full Name" required style={{ minWidth: 140 }} />
-          <input name="email" type="email" placeholder="Email Address" required style={{ minWidth: 180 }} />
-          <button type="submit" style={{ background: "#1976d2", color: "#fff", border: "none", borderRadius: 4, padding: "8px 18px", fontWeight: "bold" }}>
-            Send Invitation
+          <input name="email" type="email" placeholder="Email (optional)" style={{ minWidth: 180 }} />
+          <button type="submit" style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "8px 18px", fontWeight: "bold" }}>
+            Create invite link
           </button>
-          {inviteMessage && <span style={{ color: "green", marginLeft: 10 }}>{inviteMessage}</span>}
-          {inviteError && <span style={{ color: "red", marginLeft: 10 }}>{inviteError}</span>}
+          {inviteMessage && <span style={{ color: "#0F6B4F", marginLeft: 10 }}>{inviteMessage}</span>}
+          {inviteError && <span style={{ color: "#C0392B", marginLeft: 10 }}>{inviteError}</span>}
         </form>
-        <p style={{ fontSize: 12, color: "#666", marginTop: 8 }}>
-          💡 An invitation email will be sent with a registration link and invite code.
+        {inviteResult && (
+          <div style={{ marginTop: 12, padding: 12, background: "#fff", border: "1px solid #A9D9C5", borderRadius: 8 }}>
+            <div style={{ fontSize: 13, color: "#4A5A53", marginBottom: 6 }}>Invite link for {inviteResult.name} (works once, expires in 7 days)</div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <code style={{ background: "#EDF6F2", padding: "6px 10px", borderRadius: 4, wordBreak: "break-all" }}>{inviteResult.link}</code>
+              <button type="button" onClick={copyInvite} style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "6px 14px", fontWeight: 600 }}>
+                {copied ? "Copied" : "Copy link"}
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(inviteText(inviteResult))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ background: "#1A7D5D", color: "#fff", borderRadius: 4, padding: "6px 14px", fontWeight: 600, textDecoration: "none" }}
+              >
+                Share on WhatsApp
+              </a>
+            </div>
+          </div>
+        )}
+        <p style={{ fontSize: 12, color: "#4A5A53", marginTop: 8 }}>
+          Add an email to also send the link by email. People you invite are approved automatically when they sign up.
         </p>
       </div>
+      <WithdrawalQueue />
       {/* Member List with Delete Option */}
       <div style={{ marginBottom: 32, background: "#f5f5f5", padding: 16, borderRadius: 8 }}>
         <h3>Group Members</h3>
+        {adminMsg && <p style={{ color: "#0B5A42" }}>{adminMsg}</p>}
         <table style={{ borderCollapse: "collapse", minWidth: 400 }}>
           <thead>
             <tr>
@@ -381,9 +435,17 @@ const fetchNonMember = async () => {
                 <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.full_name}</td>
                 <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.phone}</td>
                 <td style={{ border: "1px solid #ccc", padding: 8 }}>
+                  {/^[0-9a-f]{24}$/i.test(String(member.id)) && String(member.id) !== localStorage.getItem("memberId") && (
+                    <button
+                      onClick={() => handleMakeAdmin(member)}
+                      style={{ background: "#fff", color: "#0F6B4F", border: "1px solid #0F6B4F", borderRadius: 4, padding: "4px 10px", marginRight: 6 }}
+                    >
+                      Make co-admin
+                    </button>
+                  )}
                   <button
                     onClick={() => handleDelete(member)}
-                    style={{ background: "#f44336", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}
+                    style={{ background: "#C0392B", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}
                   >
                     Delete
                   </button>
@@ -472,7 +534,7 @@ const fetchNonMember = async () => {
             required
             style={{ minWidth: 120 }}
           />
-          <button type="submit" style={{ background: "#1976d2", color: "#fff", border: "none", borderRadius: 4, padding: "8px 18px", fontWeight: "bold" }}>
+          <button type="submit" style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "8px 18px", fontWeight: "bold" }}>
             Add Savings
           </button>
         </div>
@@ -594,9 +656,9 @@ const fetchNonMember = async () => {
                   <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.full_name}</td>
                   <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.phone}</td>
                   <td style={{ border: "1px solid #ccc", padding: 8 }}>
-                    <button onClick={() => handleApprove(member.id)} style={{ marginRight: 8, background: "#4caf50", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}>Approve</button>
+                    <button onClick={() => handleApprove(member.id)} style={{ marginRight: 8, background: "#1A7D5D", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}>Approve</button>
                     <button onClick={() => handleDeny(member.id)} style={{ background: "#f44336", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}>Deny</button>
-                    <button onClick={() => handleDelete(member)} style={{ background: "#2196f3", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}>Delete</button>
+                    <button onClick={() => handleDelete(member)} style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}>Delete</button>
                   </td>
                 </tr>
               ))}

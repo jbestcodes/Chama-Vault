@@ -70,7 +70,7 @@ const requireAI = async (req, res, next) => {
         const twoWeeksAgo = new Date();
         twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
         
-        const isInTrialPeriod = new Date(member.created_at) > twoWeeksAgo;
+        const isInTrialPeriod = new Date((member.createdAt || member.created_at)) > twoWeeksAgo;
         
         if (isInTrialPeriod) {
             req.trialUser = true;
@@ -131,10 +131,10 @@ const checkAITrialStatus = async (memberId) => {
         const twoWeeksAgo = new Date();
         twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
         
-        const isInTrialPeriod = new Date(member.created_at) > twoWeeksAgo;
+        const isInTrialPeriod = new Date((member.createdAt || member.created_at)) > twoWeeksAgo;
         
         if (isInTrialPeriod) {
-            const daysSinceSignup = Math.floor((new Date() - new Date(member.created_at)) / (1000 * 60 * 60 * 24));
+            const daysSinceSignup = Math.floor((new Date() - new Date((member.createdAt || member.created_at))) / (1000 * 60 * 60 * 24));
             const daysLeft = 14 - daysSinceSignup;
             return { inTrial: true, daysLeft: Math.max(0, daysLeft) };
         }
@@ -163,7 +163,7 @@ const requireLeaderboard = async (req, res, next) => {
         const twoWeeksAgo = new Date();
         twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
         
-        const isInTrialPeriod = new Date(member.created_at) > twoWeeksAgo;
+        const isInTrialPeriod = new Date((member.createdAt || member.created_at)) > twoWeeksAgo;
         
         if (isInTrialPeriod) {
             return next();
@@ -198,10 +198,10 @@ const checkLeaderboardTrialStatus = async (memberId) => {
         const twoWeeksAgo = new Date();
         twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
         
-        const isInTrialPeriod = new Date(member.created_at) > twoWeeksAgo;
+        const isInTrialPeriod = new Date((member.createdAt || member.created_at)) > twoWeeksAgo;
         
         if (isInTrialPeriod) {
-            const daysSinceSignup = Math.floor((new Date() - new Date(member.created_at)) / (1000 * 60 * 60 * 24));
+            const daysSinceSignup = Math.floor((new Date() - new Date((member.createdAt || member.created_at))) / (1000 * 60 * 60 * 24));
             const daysLeft = 14 - daysSinceSignup;
             return { inTrial: true, daysLeft: Math.max(0, daysLeft) };
         }
@@ -222,10 +222,10 @@ const checkNotificationTrialStatus = async (memberId) => {
         const twoWeeksAgo = new Date();
         twoWeeksAgo.setDate(twoWeeksAgo.getDate() - 14);
         
-        const isInTrialPeriod = new Date(member.created_at) > twoWeeksAgo;
+        const isInTrialPeriod = new Date((member.createdAt || member.created_at)) > twoWeeksAgo;
         
         if (isInTrialPeriod) {
-            const daysSinceSignup = Math.floor((new Date() - new Date(member.created_at)) / (1000 * 60 * 60 * 24));
+            const daysSinceSignup = Math.floor((new Date() - new Date((member.createdAt || member.created_at))) / (1000 * 60 * 60 * 24));
             const daysLeft = 14 - daysSinceSignup;
             return { inTrial: true, daysLeft: Math.max(0, daysLeft) };
         }

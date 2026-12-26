@@ -215,8 +215,8 @@ class ReminderService {
             
             // Find loans with repayments due tomorrow
             const loansWithRepaymentsDue = await Loan.find({
-                status: 'approved',
-                repayment_date: {
+                status: 'active',
+                due_date: {
                     $gte: tomorrow,
                     $lt: dayAfterTomorrow
                 }
@@ -239,14 +239,14 @@ class ReminderService {
                             continue; // Skip sending to this member
                         }
 
-                        const totalDue = loan.amount + (loan.amount * loan.interest_rate / 100);
+                        const totalDue = Number(loan.total_due || 0); // remaining balance
                         
                         await brevoEmailService.sendLoanRepaymentReminder(
                             loan.member_id.email,
                             loan.member_id.full_name,
                             loan.amount,
                             totalDue,
-                            loan.repayment_date
+                            loan.due_date
                         );
                     } catch (emailError) {
                         console.error(`Failed to send repayment reminder to ${loan.member_id.email}:`, emailError);
@@ -286,14 +286,14 @@ class ReminderService {
                 throw new Error('Loan not found');
             }
             
-            const totalDue = loan.amount + (loan.amount * loan.interest_rate / 100);
+            const totalDue = Number(loan.total_due || 0); // remaining balance
             
             await brevoEmailService.sendLoanRepaymentReminder(
                 loan.member_id.email,
                 loan.member_id.full_name,
                 loan.amount,
                 totalDue,
-                loan.repayment_date
+                loan.due_date
             );
             
             return { message: 'Test repayment reminder sent' };

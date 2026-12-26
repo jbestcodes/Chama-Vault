@@ -1,7 +1,9 @@
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/auth');
-const authWithSMSRoutes = require('./routes/authWithSMS');
+const rateLimit = require('express-rate-limit');
+const helmet = require('helmet');
+const mongoose = require('mongoose');
 const savingsRoutes = require('./routes/savings');
 const groupsRoutes = require('./routes/groups');
 const loansRoutes = require('./routes/Loans');
@@ -26,14 +28,30 @@ connectDB();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Render sits in front of the app as a proxy; trust it so rate limits see the real client IP
+app.set('trust proxy', 1);
+
+// Standard security headers (CSP left off: this server is an API, the site is served by Vercel)
+app.use(helmet({ contentSecurityPolicy: false }));
+
+// Rate limits: stop password/OTP guessing, SMS and email spam, and runaway AI costs
+const limit = (windowMinutes, max, message) => rateLimit({
+    windowMs: windowMinutes * 60 * 1000,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: message }
+});
+const authLimiter = limit(15, 50, 'Too many attempts. Please wait 15 minutes and try again.');
+const aiChatLimiter = limit(15, 20, 'Too many messages. Please wait a few minutes and try again.');
+const contactLimiter = limit(60, 5, 'Too many messages sent. Please try again later.');
+
 
 app.use(cors({
     origin: function (origin, callback) {
         if (!origin) return callback(null, true);
         const allowedOrigins = [
             'https://chama-vault-aiid.vercel.app',
-            'https://jazanyumba.online',
-            'https://www.jazanyumba.online',
             'http://localhost:5173',
             'http://localhost:3000',
             'http://localhost:5000'
@@ -63,13 +81,13 @@ const path = require('path');
 app.use(express.static(path.join(__dirname, '../frontend/dist')));
 
 // API routes
-app.use('/api/auth', authRoutes);
-app.use('/api/sms-auth', authWithSMSRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/savings', savingsRoutes);
 app.use('/api/groups', groupsRoutes);
-app.use('/api/contact', require('./routes/contact'));
+app.use('/api/contact', contactLimiter, require('./routes/contact'));
 app.use('/api/loans', loansRoutes);
 app.use('/api/repayments', repaymentsRoutes);
+app.use('/api/ai/support/chat', aiChatLimiter);
 app.use('/api/ai', aiRoutes);
 app.use('/api/withdrawals', withdrawalRoutes);
 app.use('/api/notifications', notificationRoutes);
@@ -83,13 +101,12 @@ app.use('/api/statements', statementRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
-    res.json({ 
-        status: 'healthy',
+    const dbConnected = mongoose.connection.readyState === 1;
+    res.status(dbConnected ? 200 : 503).json({
+        status: dbConnected ? 'healthy' : 'unhealthy',
         timestamp: new Date().toISOString(),
         services: {
-            database: 'connected',
-            sms: 'ready',
-            reminders: 'active'
+            database: dbConnected ? 'connected' : 'disconnected'
         }
     });
 });
@@ -115,47 +132,19 @@ app.get('/api/public/stats', async (req, res) => {
 
         const totalSavingsAmount = totalSavings.length > 0 ? totalSavings[0].total : 0;
 
-        // Format numbers to show encouraging thresholds for better presentation
-        const formatStat = (value, minThreshold = 10) => {
-            if (value === 0) return 'Growing fast!';
-            if (value < minThreshold) return `${minThreshold}+`;
-            return value.toLocaleString();
-        };
-
-        const formatSavings = (amount) => {
-            if (amount === 0) return 'Building momentum!';
-            if (amount < 10000) return 'KSh 10,000+';
-            return `KSh ${Math.round(amount / 1000) * 1000}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        };
+        // Real figures only. Zero is sent as null so the homepage hides that stat.
+        const formatStat = (value) => (value > 0 ? value.toLocaleString() : null);
+        const formatSavings = (amount) => (amount > 0 ? `KSh ${Math.round(amount).toLocaleString()}` : null);
 
         res.json({
             success: true,
             data: {
-                totalMembers: formatStat(totalMembers, 50),
-                totalGroups: formatStat(totalGroups, 10),
+                totalMembers: formatStat(totalMembers),
+                totalGroups: formatStat(totalGroups),
                 totalSavingsAmount: formatSavings(totalSavingsAmount),
-                activeSubscriptions: formatStat(activeSubscriptions, 5),
-                // Some sample testimonials (you can replace with real ones)
-                testimonials: [
-                    {
-                        name: "Sarah Wanjiku",
-                        group: "Hope Savings Group",
-                        message: "Jaza Nyumba has transformed how we save as a group. The AI insights are incredible!",
-                        rating: 5
-                    },
-                    {
-                        name: "David Kiprop",
-                        group: "Future Builders Chama",
-                        message: "Finally, a platform that understands Kenyan Chamas. Highly recommended!",
-                        rating: 5
-                    },
-                    {
-                        name: "Grace Achieng",
-                        group: "Women's Empowerment Circle",
-                        message: "The automated reminders and secure payments make group savings so much easier.",
-                        rating: 5
-                    }
-                ],
+                activeSubscriptions: formatStat(activeSubscriptions),
+                // Add real testimonials here once members have given permission to quote them
+                testimonials: [],
                 features: [
                     {
                         icon: "🤖",
@@ -165,12 +154,12 @@ app.get('/api/public/stats', async (req, res) => {
                     {
                         icon: "📱",
                         title: "Smart Notifications",
-                        description: "Automated SMS and email reminders for contributions and loans"
+                        description: "Automated email reminders for contributions and loans"
                     },
                     {
                         icon: "🔒",
-                        title: "Bank-Level Security",
-                        description: "Secure payments with M-Pesa integration and encrypted data"
+                        title: "Secure Payments",
+                        description: "Subscriptions are paid through Paystack, including M-Pesa"
                     },
                     {
                         icon: "📊",

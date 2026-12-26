@@ -7,9 +7,19 @@
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  color-scheme: light;
+  color: #1B2A24;
+  background-color: #F7F8F6;
+
+  /* Brand palette: one deep green, a warm off-white, one amber accent */
+  --brand: #0F6B4F;
+  --brand-dark: #0B5A42;
+  --brand-tint: #EDF6F2;
+  --ink: #1B2A24;
+  --ink-muted: #4A5A53;
+  --surface: #F7F8F6;
+  --accent: #E0A526;
+  --danger: #C0392B;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -19,11 +29,11 @@
 
 a {
   font-weight: 500;
-  color: #646cff;
+  color: #0F6B4F;
   text-decoration: inherit;
 }
 a:hover {
-  color: #535bf2;
+  color: #0B5A42;
 }
 
 body {
@@ -51,22 +61,13 @@ button {
   transition: border-color 0.25s;
 }
 button:hover {
-  border-color: #646cff;
+  border-color: #0F6B4F;
 }
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-}
 /* Removed button override to allow Tailwind classes to work */
 
 /* === Home Page styles === */
@@ -80,7 +81,7 @@ font-weight: bold;
   color: #fff;
 }
 #cta-button {
-  background-color: #4caf50;
+  background-color: #1A7D5D;
 color: white;
 padding: 10px 20px;
 border: none;
@@ -92,15 +93,15 @@ cursor: pointer;
 input:-webkit-autofill,
 input:-webkit-autofill:hover, 
 input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #333 !important;
+  -webkit-text-fill-color: #1B2A24 !important;
   -webkit-box-shadow: 0 0 0px 1000px white inset !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
 /* Fallback for general dark mode issues */
 input {
-  color: #333 !important;
+  color: #1B2A24 !important;
 }
 textarea {
-  color: #333 !important;
+  color: #1B2A24 !important;
 }

@@ -38,20 +38,20 @@
 }
 
 .read-the-docs {
-  color: #888;
+  color: #5F6F68;
 }
 
 /*==== Global Styles ====*/
 :root {
-  --maroon: #800800;
-  --jungle-green: #29ab87;
-  --light-bg: #f9f9f9;
+  --maroon: var(--brand); /* old name kept so existing rules still work */
+  --jungle-green: var(--brand);
+  --light-bg: var(--surface);
   --white: #ffffff;
-  --dark-text: #222222;
+  --dark-text: var(--ink);
 }
 
 body, #root {
-    background: #e3f2fd; /* soft blue */
+    background: var(--surface);
     min-height: 100vh;
     margin: 0;
     padding: 0;
@@ -107,7 +107,7 @@ nav a:hover {
 
 /*==== Buttons ====*/
 button {
-  background-color: #3b82f6; /* Tailwind blue-500 */
+  background-color: var(--brand);
   color: white;
   border: none;
   border-radius: 4px;
@@ -118,7 +118,7 @@ button {
 }
 
 button:hover {
-  background-color: #2563eb; /* Tailwind blue-600 */
+  background-color: var(--brand-dark);
 }
 
 /* ==== Dashboard Layout ==== */

@@ -104,7 +104,7 @@ const AccountStatement = () => {
             boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
             marginBottom: '20px'
         }}>
-            <h3 style={{ margin: '0 0 16px 0', color: '#1976d2', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ margin: '0 0 16px 0', color: '#0F6B4F', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 📊 Account Statement
             </h3>
 
@@ -115,7 +115,7 @@ const AccountStatement = () => {
                 padding: '16px',
                 marginBottom: '20px'
             }}>
-                <h4 style={{ margin: '0 0 8px 0', color: '#1976d2' }}>What's Included:</h4>
+                <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F' }}>What's Included:</h4>
                 <ul style={{ margin: '8px 0', paddingLeft: '20px', lineHeight: '1.8' }}>
                     <li>💰 Complete savings history</li>
                     <li>🏦 All loans and repayments</li>
@@ -123,7 +123,7 @@ const AccountStatement = () => {
                     <li>💚 Account health score (0-100)</li>
                     <li>📈 Financial summary and insights</li>
                 </ul>
-                <p style={{ margin: '12px 0 0 0', fontSize: '14px', color: '#666' }}>
+                <p style={{ margin: '12px 0 0 0', fontSize: '14px', color: '#4A5A53' }}>
                     Statement will be sent to your registered email address.
                 </p>
             </div>
@@ -137,10 +137,10 @@ const AccountStatement = () => {
                 marginBottom: '20px'
             }}>
                 <div>
-                    <p style={{ margin: '0', fontSize: '18px', fontWeight: 'bold', color: '#333' }}>
+                    <p style={{ margin: '0', fontSize: '18px', fontWeight: 'bold', color: '#1B2A24' }}>
                         Cost: <span style={{ color: '#10b981' }}>KSh 10</span>
                     </p>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '14px', color: '#666' }}>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '14px', color: '#4A5A53' }}>
                         One-time payment via Mpesa
                     </p>
                 </div>
@@ -148,7 +148,7 @@ const AccountStatement = () => {
                     onClick={handleRequestStatement}
                     disabled={loading}
                     style={{
-                        background: loading ? '#ccc' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        background: loading ? '#ccc' : 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
                         color: 'white',
                         padding: '12px 24px',
                         borderRadius: '8px',
@@ -184,12 +184,12 @@ const AccountStatement = () => {
 
             {/* Statement History */}
             <div style={{ marginTop: '24px', borderTop: '2px solid #e5e7eb', paddingTop: '20px' }}>
-                <h4 style={{ margin: '0 0 12px 0', color: '#333' }}>📜 Recent Statements</h4>
+                <h4 style={{ margin: '0 0 12px 0', color: '#1B2A24' }}>📜 Recent Statements</h4>
                 
                 {loadingHistory ? (
-                    <p style={{ color: '#666', fontStyle: 'italic' }}>Loading history...</p>
+                    <p style={{ color: '#4A5A53', fontStyle: 'italic' }}>Loading history...</p>
                 ) : history.length === 0 ? (
-                    <p style={{ color: '#666', fontStyle: 'italic' }}>No statements requested yet</p>
+                    <p style={{ color: '#4A5A53', fontStyle: 'italic' }}>No statements requested yet</p>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         {history.map((stmt) => (
@@ -208,7 +208,7 @@ const AccountStatement = () => {
                                 }}
                             >
                                 <div>
-                                    <p style={{ margin: '0', fontSize: '14px', fontWeight: '600', color: '#333' }}>
+                                    <p style={{ margin: '0', fontSize: '14px', fontWeight: '600', color: '#1B2A24' }}>
                                         {new Date(stmt.request_date).toLocaleDateString('en-US', {
                                             year: 'numeric',
                                             month: 'short',
@@ -218,7 +218,7 @@ const AccountStatement = () => {
                                         })}
                                     </p>
                                     {stmt.email_sent_to && (
-                                        <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#666' }}>
+                                        <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#4A5A53' }}>
                                             Sent to: {stmt.email_sent_to}
                                         </p>
                                     )}

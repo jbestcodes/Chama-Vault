@@ -4,6 +4,7 @@ const contributionSchema = new mongoose.Schema({
     group_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', required: true },
     cycle_id: { type: mongoose.Schema.Types.ObjectId, ref: 'TableBankingCycle', required: true },
     member_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Member', required: true },
+    round: { type: Number, default: 1 }, // which turn of the rotation this payment is for
     
     // Contribution details
     expected_amount: { type: Number, required: true },
@@ -45,15 +46,11 @@ const contributionSchema = new mongoose.Schema({
 contributionSchema.pre('save', function(next) {
     this.updated_at = Date.now();
     
-    // Calculate days late if payment is made
-    if (this.paid_date && this.due_date) {
-        const timeDiff = this.paid_date.getTime() - this.due_date.getTime();
-        this.days_late = Math.max(0, Math.ceil(timeDiff / (1000 * 3600 * 24)));
-    }
-    
-    // Update status based on payment
+    // paid_date is when the admin recorded the payment, not when the member paid,
+    // so lateness is not worked out from it. The admin rates timing (early, on time,
+    // late) on each payment, and the admin's rating sets days_late/late status.
     if (this.paid_amount >= this.expected_amount) {
-        this.status = this.days_late > 0 ? 'late' : 'paid';
+        this.status = this.timing_rating === 'late' ? 'late' : 'paid';
     } else if (this.paid_amount > 0) {
         this.status = 'partially_paid';
     }
@@ -68,18 +65,19 @@ contributionSchema.index({ status: 1, due_date: 1 });
 
 // Method to calculate member payment performance
 contributionSchema.statics.getMemberPerformance = async function(memberId, groupId) {
-    const contributions = await this.find({ 
-        member_id: memberId, 
+    // Based on the admin's timing ratings; unrated payments are not counted
+    const contributions = await this.find({
+        member_id: memberId,
         group_id: groupId,
-        status: { $in: ['paid', 'late'] }
+        timing_rating: { $in: ['early', 'on_time', 'late'] }
     });
-    
+
     if (contributions.length === 0) {
         return { rating: 'new', color: 'gray', percentage: 0 };
     }
-    
-    const onTimePayments = contributions.filter(c => c.status === 'paid' && c.days_late === 0).length;
-    const latePayments = contributions.filter(c => c.days_late > 0).length;
+
+    const onTimePayments = contributions.filter(c => c.timing_rating !== 'late').length;
+    const latePayments = contributions.filter(c => c.timing_rating === 'late').length;
     const total = contributions.length;
     
     const onTimePercentage = (onTimePayments / total) * 100;

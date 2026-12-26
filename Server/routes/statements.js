@@ -132,13 +132,16 @@ router.get('/verify/:reference', authenticateToken, async (req, res) => {
             const { status, amount, paid_at } = verifyResponse.data.data;
 
             if (status !== 'success') {
-                statementRequest.payment_status = 'failed';
-                await statementRequest.save();
-                
-                return res.status(400).json({ 
-                    error: 'Payment verification failed',
-                    status: status
-                });
+                // Only give up on payments Paystack says failed; others may still complete
+                if (['failed', 'abandoned', 'reversed'].includes(status)) {
+                    statementRequest.payment_status = 'failed';
+                    await statementRequest.save();
+                    return res.status(400).json({ error: 'Payment verification failed', status });
+                }
+                return res.status(202).json({ error: 'Payment is still processing. Check again in a minute.', status });
+            }
+            if (Number(amount) !== STATEMENT_AMOUNT) {
+                return res.status(400).json({ error: 'Payment amount does not match the statement price' });
             }
 
             // Payment successful - generate and send statement
@@ -168,9 +171,6 @@ router.get('/verify/:reference', authenticateToken, async (req, res) => {
 
         } catch (paystackError) {
             console.error('Payment verification error:', paystackError.response?.data || paystackError.message);
-            
-            statementRequest.payment_status = 'failed';
-            await statementRequest.save();
             
             return res.status(500).json({ 
                 error: 'Payment verification failed',
@@ -215,56 +215,30 @@ router.get('/history', authenticateToken, async (req, res) => {
 });
 
 /**
- * Webhook for Paystack payment notifications (optional)
- * POST /api/statements/webhook
+ * Called by the main Paystack webhook (routes/subscriptions.js) for statement payments.
+ * Sends the statement once; repeat notifications do nothing.
  */
-router.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
-    try {
-        const hash = require('crypto')
-            .createHmac('sha512', PAYSTACK_SECRET_KEY)
-            .update(JSON.stringify(req.body))
-            .digest('hex');
-
-        if (hash !== req.headers['x-paystack-signature']) {
-            return res.status(400).json({ error: 'Invalid signature' });
-        }
-
-        const event = req.body;
-
-        if (event.event === 'charge.success') {
-            const { reference, metadata } = event.data;
-            
-            if (metadata.purpose === 'Account Statement') {
-                const statementRequest = await StatementRequest.findById(metadata.statement_request_id);
-                
-                if (statementRequest && statementRequest.payment_status === 'pending') {
-                    // Generate and send statement
-                    const member = await Member.findById(metadata.member_id);
-                    const statementData = await statementService.generateStatement(metadata.member_id);
-                    const statementHTML = statementService.formatStatementHTML(statementData);
-
-                    await brevoEmailService.sendAccountStatement(
-                        member.email,
-                        member.full_name,
-                        statementHTML
-                    );
-
-                    statementRequest.payment_status = 'sent';
-                    statementRequest.statement_sent_at = new Date();
-                    statementRequest.email_sent_to = member.email;
-                    await statementRequest.save();
-
-                    console.log(`✅ Statement sent via webhook for ${member.email}`);
-                }
-            }
-        }
-
-        res.status(200).send('Webhook received');
-
-    } catch (error) {
-        console.error('Webhook error:', error);
-        res.status(500).send('Webhook processing failed');
+async function processStatementPayment(data) {
+    const statementRequest = await StatementRequest.findOne({ payment_reference: data.reference })
+        || (data?.metadata?.statement_request_id ? await StatementRequest.findById(data.metadata.statement_request_id) : null);
+    if (!statementRequest || statementRequest.payment_status === 'sent') return;
+    if (Number(data.amount) !== STATEMENT_AMOUNT || (data.currency && data.currency !== 'KES')) {
+        console.error('Statement payment amount mismatch for', data.reference);
+        return;
     }
-});
+
+    const member = await Member.findById(statementRequest.member_id);
+    if (!member || !member.email) return;
+    const statementData = await statementService.generateStatement(statementRequest.member_id);
+    const statementHTML = statementService.formatStatementHTML(statementData);
+    await brevoEmailService.sendAccountStatement(member.email, member.full_name, statementHTML);
+
+    statementRequest.payment_status = 'sent';
+    statementRequest.statement_sent_at = new Date();
+    statementRequest.email_sent_to = member.email;
+    await statementRequest.save();
+    console.log('Statement sent via webhook for request', String(statementRequest._id));
+}
 
 module.exports = router;
+module.exports.processStatementPayment = processStatementPayment;

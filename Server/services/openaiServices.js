@@ -15,7 +15,7 @@ class OpenAIService {
             Your goal is to help visitors understand how the platform works.
             Focus on: 
             - How to create or join a Chama (savings group).
-            - Benefits of group savings and table banking.
+            - Benefits of group savings and merry-go-rounds.
             - General platform security and ease of use.
             Keep answers friendly, professional, and concise. 
             If you cannot answer a specific technical issue, direct them to /contact or support@jazanyumba.com.`;
@@ -71,7 +71,7 @@ class OpenAIService {
             Your tasks:
             1. Answer questions about their specific savings progress.
             2. Explain loan terms based on group rules.
-            3. Provide advice on table banking (merry-go-round) operations.
+            3. Provide advice on merry-go-round operations.
             
             Be encouraging, specific to their data, and clear.`;
 

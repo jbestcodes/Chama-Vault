@@ -14,8 +14,8 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
     'dashboard': 'Dashboard',
     'my-profile': 'My Profile',
     'savings-admin': 'Savings Admin',
-    'table-banking-admin': 'Table Banking Admin',
-    'table-banking-member': 'Table Banking',
+    'table-banking-admin': 'Merry-go-round Admin',
+    'table-banking-member': 'Merry-go-round',
     'loans-and-repayments': 'Loans & Repayments',
     'withdrawal-request': 'Withdrawal Request',
     'ai-dashboard': 'AI Dashboard',
@@ -47,9 +47,11 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
 
   return (
     <nav aria-label="Breadcrumb" style={{
-      padding: '8px 0',
+      padding: '8px 20px',
+      background: 'transparent',
+      display: 'block',
       fontSize: '14px',
-      color: '#666'
+      color: '#4A5A53'
     }}>
       <ol style={{
         listStyle: 'none',
@@ -74,7 +76,7 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
             )}
             {index === crumbs.length - 1 ? (
               <span style={{
-                color: '#1976d2',
+                color: '#0F6B4F',
                 fontWeight: '500'
               }}>
                 {crumb.label}
@@ -83,14 +85,14 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
               <Link
                 to={crumb.path}
                 style={{
-                  color: '#666',
+                  color: '#4A5A53',
                   textDecoration: 'none',
                   padding: '2px 4px',
                   borderRadius: '4px',
                   transition: 'color 0.2s'
                 }}
-                onMouseEnter={(e) => e.target.style.color = '#1976d2'}
-                onMouseLeave={(e) => e.target.style.color = '#666'}
+                onMouseEnter={(e) => e.target.style.color = '#0F6B4F'}
+                onMouseLeave={(e) => e.target.style.color = '#4A5A53'}
               >
                 {crumb.label}
               </Link>
@@ -108,7 +110,7 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
             "@type": "ListItem",
             "position": index + 1,
             "name": crumb.label,
-            "item": `https://jazanyumba.online${crumb.path}`
+            "item": `https://chama-vault-aiid.vercel.app${crumb.path}`
           }))
         })}
       </script>
