@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 
 const Breadcrumbs = ({ customCrumbs = [] }) => {
   const location = useLocation();
@@ -8,22 +9,22 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
   // Define breadcrumb labels for common routes
   const breadcrumbLabels = {
     '': 'Home',
-    'login': 'Login',
+    'login': 'Log in',
     'register': 'Register',
-    'why-us': 'Why Choose Us',
+    'why-us': 'Why Jaza Nyumba',
     'dashboard': 'Dashboard',
-    'my-profile': 'My Profile',
-    'savings-admin': 'Savings Admin',
-    'table-banking-admin': 'Merry-go-round Admin',
+    'my-profile': 'My profile',
+    'savings-admin': 'Savings',
+    'table-banking-admin': 'Merry-go-round',
     'table-banking-member': 'Merry-go-round',
-    'loans-and-repayments': 'Loans & Repayments',
-    'withdrawal-request': 'Withdrawal Request',
-    'ai-dashboard': 'AI Dashboard',
+    'loans-and-repayments': 'Loans and repayments',
+    'withdrawal-request': 'Withdrawal request',
+    'ai-dashboard': 'AI dashboard',
     'performance': 'Performance',
-    'terms-and-conditions': 'Terms & Conditions',
-    'privacy-policy': 'Privacy Policy',
-    'contact-us': 'Contact Us',
-    'user-guide': 'User Guide',
+    'terms-and-conditions': 'Terms and conditions',
+    'privacy-policy': 'Privacy policy',
+    'contact-us': 'Contact us',
+    'user-guide': 'User guide',
     'subscribe': 'Subscribe'
   };
 
@@ -35,7 +36,7 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
       const customCrumb = customCrumbs.find(crumb => crumb.path === path);
       return {
         path,
-        label: customCrumb?.label || breadcrumbLabels[pathname] || pathname.charAt(0).toUpperCase() + pathname.slice(1).replace('-', ' ')
+        label: customCrumb?.label || breadcrumbLabels[pathname] || pathname.charAt(0).toUpperCase() + pathname.slice(1).replace(/-/g, ' ')
       };
     })
   ];
@@ -47,11 +48,13 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
 
   return (
     <nav aria-label="Breadcrumb" style={{
-      padding: '8px 20px',
-      background: 'transparent',
-      display: 'block',
-      fontSize: '14px',
-      color: '#4A5A53'
+      width: '100%',
+      maxWidth: 1120,
+      margin: '0 auto',
+      padding: '10px 20px 0',
+      boxSizing: 'border-box',
+      fontSize: '0.825rem',
+      color: 'var(--ink-3)'
     }}>
       <ol style={{
         listStyle: 'none',
@@ -59,40 +62,24 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
         margin: 0,
         display: 'flex',
         alignItems: 'center',
-        flexWrap: 'wrap'
+        flexWrap: 'wrap',
+        gap: 2
       }}>
         {crumbs.map((crumb, index) => (
-          <li key={crumb.path} style={{
-            display: 'flex',
-            alignItems: 'center'
-          }}>
+          <li key={crumb.path} style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
             {index > 0 && (
-              <span style={{
-                margin: '0 8px',
-                color: '#ccc'
-              }}>
-                ›
-              </span>
+              <ChevronRight size={14} aria-hidden="true" style={{ margin: '0 4px', color: 'var(--ink-3)', flexShrink: 0 }} />
             )}
             {index === crumbs.length - 1 ? (
-              <span style={{
-                color: '#0F6B4F',
-                fontWeight: '500'
-              }}>
+              <span aria-current="page" style={{ color: 'var(--ink-2)', fontWeight: 500 }}>
                 {crumb.label}
               </span>
             ) : (
               <Link
                 to={crumb.path}
-                style={{
-                  color: '#4A5A53',
-                  textDecoration: 'none',
-                  padding: '2px 4px',
-                  borderRadius: '4px',
-                  transition: 'color 0.2s'
-                }}
-                onMouseEnter={(e) => e.target.style.color = '#0F6B4F'}
-                onMouseLeave={(e) => e.target.style.color = '#4A5A53'}
+                style={{ color: 'var(--ink-3)', textDecoration: 'none' }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--ink)'; e.currentTarget.style.textDecoration = 'underline'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--ink-3)'; e.currentTarget.style.textDecoration = 'none'; }}
               >
                 {crumb.label}
               </Link>
@@ -110,7 +97,7 @@ const Breadcrumbs = ({ customCrumbs = [] }) => {
             "@type": "ListItem",
             "position": index + 1,
             "name": crumb.label,
-            "item": `https://chama-vault-aiid.vercel.app${crumb.path}`
+            "item": `https://jazanyumba.vercel.app${crumb.path}`
           }))
         })}
       </script>

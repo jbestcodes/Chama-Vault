@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { Smartphone, Download, Share, SquarePlus } from 'lucide-react';
+import { Button } from './ui';
 
 const InstallPWA = () => {
     const [installPrompt, setInstallPrompt] = useState(null);
@@ -151,74 +153,54 @@ const InstallPWA = () => {
     return (
         <>
             {/* Main Install Prompt */}
-            <div 
+            <div
+                role="dialog"
+                aria-labelledby="pwa-install-title"
                 style={{
                     position: 'fixed',
                     bottom: '20px',
                     left: '50%',
                     transform: 'translateX(-50%)',
-                    backgroundColor: '#4F46E5',
-                    color: 'white',
-                    padding: '16px 20px',
-                    borderRadius: '12px',
-                    boxShadow: '0 8px 16px rgba(0,0,0,0.3)',
+                    background: 'var(--panel)',
+                    color: 'var(--ink)',
+                    border: '1px solid var(--line)',
+                    padding: '16px',
+                    borderRadius: 'var(--radius)',
+                    boxShadow: '0 8px 24px rgba(23, 35, 30, 0.16)',
                     zIndex: 9999,
-                    maxWidth: '90%',
-                    width: '400px',
-                    animation: 'slideUp 0.3s ease-out'
+                    width: 400,
+                    maxWidth: 'calc(100% - 32px)',
+                    boxSizing: 'border-box',
+                    animation: 'pwaSlideUp 0.25s ease-out'
                 }}
             >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ fontSize: '32px' }}>📱</div>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                    <div style={{
+                        width: 40, height: 40, borderRadius: 'var(--radius-sm)', background: 'var(--brand-tint)', color: 'var(--brand)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                    }}>
+                        <Smartphone size={20} aria-hidden="true" />
+                    </div>
                     <div style={{ flex: 1 }}>
-                        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold' }}>
+                        <h3 id="pwa-install-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>
                             Install Jaza Nyumba
                         </h3>
-                        <p style={{ margin: '4px 0 0 0', fontSize: '14px', opacity: 0.9 }}>
-                            {isIOS 
-                                ? 'Add to your home screen for quick access'
-                                : 'Install our app for a better experience'
+                        <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', color: 'var(--ink-2)' }}>
+                            {isIOS
+                                ? 'Add it to your home screen to open it like an app.'
+                                : 'Install it on your phone to open it like an app.'
                             }
                         </p>
                     </div>
                 </div>
 
-                <div style={{ 
-                    display: 'flex', 
-                    gap: '10px', 
-                    marginTop: '12px',
-                    justifyContent: 'flex-end'
-                }}>
-                    <button
-                        onClick={handleDismiss}
-                        style={{
-                            padding: '8px 16px',
-                            backgroundColor: 'rgba(255,255,255,0.2)',
-                            border: 'none',
-                            borderRadius: '6px',
-                            color: 'white',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                            fontWeight: '500'
-                        }}
-                    >
-                        Not Now
-                    </button>
-                    <button
-                        onClick={handleInstallClick}
-                        style={{
-                            padding: '8px 16px',
-                            backgroundColor: 'white',
-                            border: 'none',
-                            borderRadius: '6px',
-                            color: '#4F46E5',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                            fontWeight: 'bold'
-                        }}
-                    >
-                        {isIOS ? 'Show Me How' : 'Install'}
-                    </button>
+                <div className="ui-row" style={{ marginTop: '12px', justifyContent: 'flex-end' }}>
+                    <Button variant="ghost" size="sm" onClick={handleDismiss}>
+                        Not now
+                    </Button>
+                    <Button size="sm" icon={isIOS ? null : Download} onClick={handleInstallClick}>
+                        {isIOS ? 'Show me how' : 'Install'}
+                    </Button>
                 </div>
             </div>
 
@@ -228,11 +210,8 @@ const InstallPWA = () => {
                     onClick={handleDismiss}
                     style={{
                         position: 'fixed',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        backgroundColor: 'rgba(0,0,0,0.7)',
+                        inset: 0,
+                        backgroundColor: 'rgba(23, 35, 30, 0.6)',
                         zIndex: 10000,
                         display: 'flex',
                         alignItems: 'center',
@@ -241,97 +220,65 @@ const InstallPWA = () => {
                     }}
                 >
                     <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="pwa-ios-title"
                         onClick={(e) => e.stopPropagation()}
+                        className="ui-card"
                         style={{
-                            backgroundColor: 'white',
-                            borderRadius: '16px',
-                            padding: '24px',
                             maxWidth: '400px',
                             width: '100%',
                             maxHeight: '80vh',
                             overflow: 'auto'
                         }}
                     >
-                        <h2 style={{ 
-                            margin: '0 0 16px 0', 
-                            fontSize: '20px',
-                            color: '#1F2937'
-                        }}>
-                            Install Jaza Nyumba on iOS
+                        <h2 id="pwa-ios-title" style={{ margin: '0 0 12px 0', fontSize: '1.2rem', fontWeight: 700, color: 'var(--ink)' }}>
+                            Add Jaza Nyumba to your home screen
                         </h2>
 
-                        <div style={{ 
-                            backgroundColor: '#F3F4F6',
-                            borderRadius: '12px',
-                            padding: '16px',
-                            marginBottom: '16px'
+                        <ol style={{
+                            margin: '0 0 20px',
+                            paddingLeft: '20px',
+                            fontSize: '0.95rem',
+                            color: 'var(--ink)',
+                            lineHeight: 1.8
                         }}>
-                            <p style={{ 
-                                margin: '0 0 16px 0',
-                                fontSize: '14px',
-                                color: '#4B5563',
-                                lineHeight: '1.6'
-                            }}>
-                                Follow these simple steps to add Jaza Nyumba to your home screen:
-                            </p>
+                            <li>
+                                In Safari, tap the <strong>Share</strong> button
+                                <Share size={16} aria-hidden="true" style={{ margin: '0 4px', verticalAlign: '-2px', color: 'var(--ink-2)' }} />
+                            </li>
+                            <li>
+                                Scroll down and tap <strong>Add to Home Screen</strong>
+                                <SquarePlus size={16} aria-hidden="true" style={{ margin: '0 4px', verticalAlign: '-2px', color: 'var(--ink-2)' }} />
+                            </li>
+                            <li>
+                                Tap <strong>Add</strong> in the top right corner.
+                            </li>
+                            <li>
+                                The Jaza Nyumba icon appears on your home screen.
+                            </li>
+                        </ol>
 
-                            <ol style={{ 
-                                margin: 0,
-                                paddingLeft: '20px',
-                                fontSize: '14px',
-                                color: '#1F2937',
-                                lineHeight: '1.8'
-                            }}>
-                                <li>
-                                    Tap the <strong>Share</strong> button 
-                                    <span style={{ fontSize: '20px', margin: '0 4px' }}>
-                                        {navigator.userAgent.includes('Safari') ? '⬆️' : '📤'}
-                                    </span> 
-                                    in Safari
-                                </li>
-                                <li>
-                                    Scroll down and tap <strong>"Add to Home Screen"</strong>
-                                    <span style={{ fontSize: '20px', margin: '0 4px' }}>➕</span>
-                                </li>
-                                <li>
-                                    Tap <strong>"Add"</strong> in the top right corner
-                                </li>
-                                <li>
-                                    The app icon will appear on your home screen!
-                                </li>
-                            </ol>
-                        </div>
-
-                        <button
-                            onClick={handleDismiss}
-                            style={{
-                                width: '100%',
-                                padding: '12px',
-                                backgroundColor: '#4F46E5',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '8px',
-                                fontSize: '16px',
-                                fontWeight: 'bold',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            Got It!
-                        </button>
+                        <Button onClick={handleDismiss} style={{ width: '100%' }}>
+                            Got it
+                        </Button>
                     </div>
                 </div>
             )}
 
             <style>{`
-                @keyframes slideUp {
+                @keyframes pwaSlideUp {
                     from {
-                        transform: translateX(-50%) translateY(100px);
+                        transform: translateX(-50%) translateY(40px);
                         opacity: 0;
                     }
                     to {
                         transform: translateX(-50%) translateY(0);
                         opacity: 1;
                     }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    [aria-labelledby="pwa-install-title"] { animation: none !important; }
                 }
             `}</style>
         </>

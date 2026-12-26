@@ -107,7 +107,7 @@ class BrevoEmailService {
                         <div class="amount">KES ${amount.toLocaleString()}</div>
                         <p><strong>Due Date:</strong> ${new Date(dueDate).toLocaleDateString()}</p>
                         <p>Please make your contribution on time to keep your group on track.</p>
-                        <p><a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/dashboard" style="background: #10B981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 10px;">View Dashboard</a></p>
+                        <p><a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/dashboard" style="background: #10B981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 10px;">View Dashboard</a></p>
                     </div>
                     <div class="footer">
                         <p>© ${new Date().getFullYear()} Jaza Nyumba. All rights reserved.</p>
@@ -164,7 +164,7 @@ class BrevoEmailService {
                         <div class="amount">KES ${dueAmount.toLocaleString()}</div>
                         <p><strong>Due Date:</strong> ${new Date(dueDate).toLocaleDateString()}</p>
                         <p>Please ensure timely repayment to maintain your good standing.</p>
-                        <p><a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/loans" style="background: #EF4444; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 10px;">View Loans</a></p>
+                        <p><a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/loans" style="background: #EF4444; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 10px;">View Loans</a></p>
                     </div>
                     <div class="footer">
                         <p>© ${new Date().getFullYear()} Jaza Nyumba. All rights reserved.</p>
@@ -254,7 +254,7 @@ class BrevoEmailService {
      */
     async sendPasswordResetEmail(email, fullName, resetToken) {
         const sendSmtpEmail = new brevo.SendSmtpEmail();
-        const resetUrl = `${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/reset-password?token=${resetToken}`;
+        const resetUrl = `${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/reset-password?token=${resetToken}`;
         
         sendSmtpEmail.subject = "Reset Your Password - Jaza Nyumba";
         sendSmtpEmail.sender = { 
@@ -346,7 +346,7 @@ class BrevoEmailService {
                             <li>View group leaderboards</li>
                             <li>Get AI-powered insights</li>
                         </ul>
-                        <a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/dashboard" class="button">Go to Dashboard</a>
+                        <a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/dashboard" class="button">Go to Dashboard</a>
                     </div>
                     <div class="footer">
                         <p>© ${new Date().getFullYear()} Jaza Nyumba. All rights reserved.</p>
@@ -553,7 +553,7 @@ class BrevoEmailService {
                         </div>
 
                         <p style="text-align: center;">
-                            <a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/admin-panel" class="button">Review & Approve</a>
+                            <a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/admin-panel" class="button">Review & Approve</a>
                         </p>
                         
                         <p style="font-size: 14px; color: #6b7280;">
@@ -625,7 +625,7 @@ class BrevoEmailService {
                         </div>
 
                         <p style="text-align: center;">
-                            <a href="${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/login" class="button">Login to Your Account</a>
+                            <a href="${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/login" class="button">Login to Your Account</a>
                         </p>
                         
                         <p>Welcome to the group! We're excited to have you on this financial journey.</p>

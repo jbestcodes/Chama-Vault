@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import {
-  LineChart,
-  Line,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer
 } from "recharts";
+import { Link } from "react-router-dom";
+import { HandCoins, Check, Trash2, Plus, Pencil, Send, ShieldCheck, Link2, Copy, MessageCircle } from "lucide-react";
+import { Page, PageHeader, Card, Badge, Alert, Empty, shortDate } from "../components/ui";
 import GroupSettings from '../components/GroupSettings';
 import WithdrawalQueue from '../components/WithdrawalQueue';
 
-const apiUrl = import.meta.env.VITE_API_URL; 
+const apiUrl = import.meta.env.VITE_API_URL;
 
 function SavingsAdmin() {
   const [members, setMembers] = useState([]);
@@ -116,7 +118,7 @@ function SavingsAdmin() {
   const fetchMatrix = async () => {
     const token = localStorage.getItem("token");
     try {
-      const res = await axios.get(`${apiUrl}/api/savings/matrix`, { 
+      const res = await axios.get(`${apiUrl}/api/savings/matrix`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       // Fix: normalize member IDs
@@ -125,7 +127,7 @@ function SavingsAdmin() {
       setSavingsMatrix(res.data.matrix);
       setGroupTotal(res.data.groupTotal);
     } catch (err) {
-      setError("Failed to load group savings data.");
+      setError("We could not load your group's savings. Refresh the page to try again.");
     }
   };
 
@@ -181,45 +183,6 @@ const fetchNonMember = async () => {
       setMatching({ ...matching, [nonMemberId]: false });
     }
   };
-      {/* Non-member Matching Section */}
-      {nonMembers.length > 0 && (
-        <div style={{ marginBottom: 32, background: "#fffbe6", padding: 16, borderRadius: 8 }}>
-          <h3>Unmatched Non-Member Savings</h3>
-          <table style={{ borderCollapse: "collapse", minWidth: 400 }}>
-            <thead>
-              <tr>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Name</th>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Phone</th>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Total Savings</th>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Match to Registered</th>
-              </tr>
-            </thead>
-            <tbody>
-              {nonMembers.map((nm) => (
-                <tr key={nm.id}>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>{nm.full_name}</td>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>{nm.phone}</td>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>{nm.total_savings}</td>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>
-                    <select
-                      onChange={e => handleMatch(nm.id, e.target.value)}
-                      defaultValue=""
-                      disabled={matching[nm.id]}
-                    >
-                      <option value="">Select Registered Member</option>
-                      {members.map(m => (
-                        <option key={m.id} value={m.id}>{m.full_name}</option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {matchMsg && <div style={{ color: matchMsg.includes('success') ? 'green' : 'red', marginTop: 8 }}>{matchMsg}</div>}
-        </div>
-      )}
-
   // Correct way to sum member totals
   const getMemberTotal = (memberId) => {
     return weeks.reduce((sum, week) => {
@@ -242,15 +205,15 @@ const fetchNonMember = async () => {
 
     // Validation
     if (isNonMember && !nonMemberName.trim()) {
-      setError("Please enter the member's full name");
+      setError("Enter the person's full name.");
       return;
     }
     if (!isNonMember && !memberId) {
-      setError("Please select a member");
+      setError("Choose a member.");
       return;
     }
     if (!amount || !weekNumber) {
-      setError("Please enter amount and week number");
+      setError("Enter both the amount and the week number.");
       return;
     }
 
@@ -269,7 +232,7 @@ const fetchNonMember = async () => {
           },
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        setMessage(`Savings added successfully for ${nonMemberName}`);
+        setMessage(`Savings recorded for ${nonMemberName}.`);
       } else {
         // Add savings for registered member
         await axios.post(
@@ -277,7 +240,7 @@ const fetchNonMember = async () => {
           { member_id: memberId, week_number: weekNumber, amount },
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        setMessage("Savings added successfully.");
+        setMessage("Savings recorded.");
       }
 
       // Reset form
@@ -289,7 +252,7 @@ const fetchNonMember = async () => {
       setIsNonMember(false);
       await fetchMatrix();
     } catch (err) {
-      setError(err.response?.data?.error || "Error adding savings");
+      setError(err.response?.data?.error || "We could not record the savings. Check the amount and week, then try again.");
     }
   };
 
@@ -310,12 +273,12 @@ const fetchNonMember = async () => {
         { member_id: memberId, week_number: week, amount: editValue },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      setMessage("Savings updated successfully.");
+      setMessage("Savings updated.");
       setEditing({});
       setEditValue("");
       await fetchMatrix();
     } catch (err) {
-      setError(err.response?.data?.error || "Error updating savings");
+      setError(err.response?.data?.error || "We could not update that amount. Try again.");
     }
   };
 
@@ -324,7 +287,7 @@ const fetchNonMember = async () => {
     const token = localStorage.getItem("token");
     try {
       await axios.post(
-        `${apiUrl}/api/auth/approve-member`, 
+        `${apiUrl}/api/auth/approve-member`,
         { member_id },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -332,7 +295,7 @@ const fetchNonMember = async () => {
       fetchPendingMembers();
       fetchMatrix();
     } catch {
-      setApprovalMsg("Error approving member.");
+      setApprovalMsg("Could not approve this member. Try again.");
     }
   };
 
@@ -341,7 +304,7 @@ const fetchNonMember = async () => {
     const token = localStorage.getItem("token");
     try {
       await axios.post(
-        `${apiUrl}/api/auth/deny-member`, 
+        `${apiUrl}/api/auth/deny-member`,
         { member_id },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -349,19 +312,19 @@ const fetchNonMember = async () => {
       fetchPendingMembers();
       fetchMatrix();
     } catch {
-      setApprovalMsg("Error denying member.");
+      setApprovalMsg("Could not deny this member. Try again.");
     }
   };
 
   const handleDelete = async (member) => {
     const idToDelete = member.id || member._id;
     if (!idToDelete) {
-      alert ("Cannot delete member: missing ID.");
+      alert("Could not delete this member because their record is incomplete. Refresh the page and try again.");
       return;
     }
     if (!window.confirm(member.is_non_member
       ? `Remove ${member.name || member.full_name} and all the savings recorded for them?`
-      : `Are you sure you want to delete ${member.full_name}?`)) {
+      : `Delete ${member.full_name} from the group?`)) {
       return;
     }
     setApprovalMsg("");
@@ -377,42 +340,334 @@ const fetchNonMember = async () => {
           headers: { Authorization: `Bearer ${token}` }
         });
       }
-      setApprovalMsg("Member deleted successfully.");
+      setApprovalMsg("Member removed.");
       fetchPendingMembers();
       fetchMatrix();
     } catch {
-      setApprovalMsg("Error could not delete member.");
+      setApprovalMsg("Could not delete this member. Try again.");
     }
   };
 
+  const listedMembers = members.filter(m => m.id != null);
+  const num = (v) => Number(v || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 });
+  const isFailure = (msg) => /error|could not|failed|cannot/i.test(msg || "");
+  const smallNote = { fontSize: "0.8rem", color: "var(--ink-2)", marginTop: 2 };
+
   return (
-    <div style={{ overflowX: "auto", padding: 20 }}>
-      <h2>Admin Savings Matrix (Your Group)</h2>
-      
-      {/* ADD GROUP SETTINGS HERE */}
-      <GroupSettings />
-      
-    
-      <div style={{ margin: "16px 0" }}>
-        <a
-          href="/loans"
-          style={{
-            display: "inline-block",
-            background: "#0F6B4F",
-            color: "#fff",
-            padding: "10px 22px",
-            borderRadius: "8px",
-            fontWeight: 600,
-            textDecoration: "none",
-            marginRight: 10
-          }}
-        >
-          Loans & Repayments
-        </a>
-      </div>
-      {/* Add New Member Form */}
-      <div style={{ marginBottom: 24, background: "#EDF6F2", padding: 16, borderRadius: 8 }}>
-        <h3>Invite New Member</h3>
+    <Page>
+      <PageHeader
+        title="Admin panel"
+        intro="Record savings, invite and manage members, and keep your group's settings up to date."
+        actions={
+          <Link to="/loans" className="ui-btn ui-btn-secondary">
+            <HandCoins size={17} aria-hidden="true" />
+            Loans and repayments
+          </Link>
+        }
+      />
+
+      {/* Result of approve / deny / delete, shown wherever the action was taken */}
+      <Alert tone={isFailure(approvalMsg) ? "danger" : "ok"} onClose={approvalMsg ? () => setApprovalMsg("") : undefined}>{approvalMsg}</Alert>
+
+      {/* Pending Member Approvals */}
+      {pendingMembers.length > 0 && (
+        <Card title="Waiting for your approval" intro="These people signed up to your group without an invite link.">
+          <div className="ui-table-wrap">
+            <table className="ui-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th><span className="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingMembers.map((member) => (
+                  <tr key={member.id}>
+                    <td>{member.full_name}</td>
+                    <td>{member.phone}</td>
+                    <td>
+                      <div className="ui-row" style={{ flexWrap: "nowrap" }}>
+                        <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" onClick={() => handleApprove(member.id)}>
+                          <Check size={15} aria-hidden="true" /> Approve
+                        </button>
+                        <button type="button" className="ui-btn ui-btn-secondary ui-btn-sm" onClick={() => handleDeny(member.id)}>
+                          Deny
+                        </button>
+                        <button type="button" className="ui-btn ui-btn-danger ui-btn-sm" onClick={() => handleDelete(member)}>
+                          <Trash2 size={15} aria-hidden="true" /> Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {/* Record savings + savings matrix */}
+      <Card
+        title="Record savings"
+        intro="Pick a member, or record for someone who is not on the app yet."
+        style={pendingMembers.length > 0 ? undefined : { marginTop: 0 }}
+      >
+        <form onSubmit={handleAdd}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, fontSize: "0.95rem", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              id="isNonMember"
+              checked={isNonMember}
+              onChange={(e) => {
+                setIsNonMember(e.target.checked);
+                if (!e.target.checked) {
+                  setNonMemberName("");
+                  setNonMemberPhone("");
+                  setMemberId("");
+                }
+              }}
+              style={{ width: 16, height: 16 }}
+            />
+            Record for someone who is not on the app yet
+          </label>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: "0 12px", alignItems: "end" }}>
+            {isNonMember ? (
+              <>
+                <div className="ui-field">
+                  <label htmlFor="nonMemberName">Their full name</label>
+                  <input
+                    id="nonMemberName"
+                    type="text"
+                    className="ui-input"
+                    value={nonMemberName}
+                    onChange={(e) => setNonMemberName(e.target.value)}
+                    required={isNonMember}
+                  />
+                </div>
+                <div className="ui-field">
+                  <label htmlFor="nonMemberPhone">Phone (optional)</label>
+                  <input
+                    id="nonMemberPhone"
+                    type="tel"
+                    className="ui-input"
+                    placeholder="e.g. 0712345678"
+                    value={nonMemberPhone}
+                    onChange={(e) => setNonMemberPhone(e.target.value)}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="ui-field">
+                <label htmlFor="memberId">Member</label>
+                <select
+                  id="memberId"
+                  name="memberId"
+                  className="ui-input"
+                  value={memberId}
+                  onChange={(e) => setMemberId(e.target.value)}
+                  required={!isNonMember}
+                >
+                  <option value="">Choose a member</option>
+                  {listedMembers.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.full_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="ui-field">
+              <label htmlFor="amount">Amount (KSh)</label>
+              <input
+                id="amount"
+                name="amount"
+                type="number"
+                inputMode="decimal"
+                className="ui-input"
+                placeholder="e.g. 500"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+              />
+            </div>
+            <div className="ui-field">
+              <label htmlFor="weekNumber">Week number</label>
+              <input
+                id="weekNumber"
+                name="weekNumber"
+                type="number"
+                inputMode="numeric"
+                className="ui-input"
+                placeholder="e.g. 12"
+                value={weekNumber}
+                onChange={(e) => setWeekNumber(e.target.value)}
+                required
+              />
+            </div>
+            <div className="ui-field">
+              <button type="submit" className="ui-btn ui-btn-primary">
+                <Plus size={17} aria-hidden="true" /> Record savings
+              </button>
+            </div>
+          </div>
+
+          <Alert tone="ok">{message}</Alert>
+          <Alert tone="danger">{error}</Alert>
+        </form>
+
+        <h3 style={{ fontSize: "1rem", fontWeight: 700, margin: "20px 0 4px" }}>Savings by week</h3>
+        <p style={{ margin: "0 0 10px", color: "var(--ink-2)", fontSize: "0.9rem" }}>
+          Amounts in KSh. Use Edit on any cell to correct it.
+        </p>
+        {weeks.length === 0 ? (
+          <Empty title="No savings recorded yet">Record the first week above and it will show here.</Empty>
+        ) : (
+          <div className="ui-table-wrap">
+            <table className="ui-table">
+              <thead>
+                <tr>
+                  <th>Week</th>
+                  {listedMembers.map((member) => (
+                    <th key={member.id} className="num">
+                      {member.full_name}
+                    </th>
+                  ))}
+                  <th className="num">Week total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {weeks.map((week) => (
+                  <tr key={week}>
+                    <td>{week}</td>
+                    {listedMembers.map((member) => {
+                      const cellKey = `${week}_${member.id}`;
+                      const value = savingsMatrix[week]?.[member.id] || 0;
+                      return (
+                        <td key={member.id} className="num">
+                          {editing[cellKey] ? (
+                            <div className="ui-row" style={{ flexWrap: "nowrap", justifyContent: "flex-end", gap: 4 }}>
+                              <input
+                                type="number"
+                                className="ui-input"
+                                aria-label={`Week ${week} amount for ${member.full_name}`}
+                                value={editValue}
+                                onChange={e => setEditValue(e.target.value)}
+                                style={{ width: 90, minHeight: 32, padding: "4px 8px", textAlign: "right" }}
+                              />
+                              <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" onClick={() => handleEditSave(week, member.id)}>Save</button>
+                              <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setEditing({})}>Cancel</button>
+                            </div>
+                          ) : (
+                            <span className="ui-row" style={{ flexWrap: "nowrap", justifyContent: "flex-end", gap: 2 }}>
+                              {num(value)}
+                              <button
+                                type="button"
+                                className="ui-btn ui-btn-ghost ui-btn-sm"
+                                style={{ padding: "0 6px", minHeight: 28 }}
+                                onClick={() => handleEdit(week, member.id, value)}
+                                aria-label={`Edit week ${week} for ${member.full_name}`}
+                              >
+                                <Pencil size={14} aria-hidden="true" />
+                              </button>
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="num" style={{ fontWeight: 600 }}>
+                      {num(getWeekTotal(week))}
+                    </td>
+                  </tr>
+                ))}
+                <tr>
+                  <td style={{ fontWeight: 700, background: "var(--panel-2)" }}>Member total</td>
+                  {listedMembers.map((member) => (
+                    <td key={member.id} className="num" style={{ fontWeight: 700, background: "var(--panel-2)" }}>{num(getMemberTotal(member.id))}</td>
+                  ))}
+                  <td className="num" style={{ fontWeight: 700, background: "var(--panel-2)" }}>{num(groupTotal)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+
+      {/* Group savings per week: one series, so one colour */}
+      <h3 style={{ fontSize: "1rem", fontWeight: 700, margin: "24px 0 10px" }}>Group savings per week</h3>
+      {weeks.length === 0 ? (
+        <p style={{ color: "var(--ink-3)" }}>The chart appears once you record the first week of savings.</p>
+      ) : (
+        <div style={{ width: "100%", height: 300 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={weeks.map(week => ({ week: `Wk ${week}`, total: Number(getWeekTotal(week) || 0) }))}
+              margin={{ top: 8, right: 8, left: 8, bottom: 0 }}
+            >
+              <CartesianGrid vertical={false} stroke="#E4E9E6" />
+              <XAxis dataKey="week" tickLine={false} axisLine={{ stroke: "#C4CEC8" }} tick={{ fill: "#5B6B64", fontSize: 12 }} />
+              <YAxis tickLine={false} axisLine={false} tick={{ fill: "#5B6B64", fontSize: 12 }} tickFormatter={v => Number(v).toLocaleString()} width={64} />
+              <Tooltip cursor={{ fill: "rgba(15,107,79,0.06)" }} formatter={v => [`KSh ${Number(v).toLocaleString()}`, "Saved"]} />
+              <Bar dataKey="total" fill="#0F6B4F" radius={[4, 4, 0, 0]} maxBarSize={36} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      </Card>
+
+      {/* Members and invites */}
+      <Card title="Members" intro="Everyone in your group, including people whose savings you record for them.">
+        <Alert tone={isFailure(adminMsg) ? "danger" : "ok"} onClose={adminMsg ? () => setAdminMsg("") : undefined}>{adminMsg}</Alert>
+        <div className="ui-table-wrap">
+          <table className="ui-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th><span className="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {listedMembers.map((member) => (
+                <tr key={member.id}>
+                  <td>{member.is_non_member ? (member.name || member.full_name) : member.full_name}</td>
+                  <td>{member.phone}</td>
+                  <td>
+                    <StatusBadge state={member.is_non_member ? "offline" : member.is_admin ? "admin" : "joined"} />
+                  </td>
+                  <td>
+                    <div className="ui-row" style={{ flexWrap: "nowrap" }}>
+                      {member.is_non_member && (
+                        <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" onClick={() => inviteUnregistered(member)}>
+                          <Send size={15} aria-hidden="true" /> Invite to app
+                        </button>
+                      )}
+                      {!member.is_non_member && !member.is_admin && String(member.id) !== myId && (
+                        <button type="button" className="ui-btn ui-btn-secondary ui-btn-sm" onClick={() => handleMakeAdmin(member)}>
+                          <ShieldCheck size={15} aria-hidden="true" /> Make co-admin
+                        </button>
+                      )}
+                      {String(member.id) !== myId && (
+                        <button type="button" className="ui-btn ui-btn-danger ui-btn-sm" onClick={() => handleDelete(member)}>
+                          <Trash2 size={15} aria-hidden="true" /> {member.is_non_member ? "Remove" : "Delete"}
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="ui-hint" style={{ fontSize: "0.85rem", color: "var(--ink-2)", margin: "10px 0 0" }}>
+          "Not on the app yet" means you record their savings for them. Invite them and, when they sign up with that link, the savings you recorded move to their account.
+        </p>
+      </Card>
+
+      {/* Invite form */}
+      <Card title="Invite a member" intro="Create a sign-up link, then copy it or share it on WhatsApp. People you invite are approved automatically when they sign up.">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -424,9 +679,9 @@ const fetchNonMember = async () => {
             try {
               const response = await axios.post(
                 `${apiUrl}/api/invites/send-invite`,
-                { 
-                  recipientName, 
-                  email: e.target.email.value 
+                {
+                  recipientName,
+                  email: e.target.email.value
                 },
                 { headers: { Authorization: `Bearer ${token}` } }
               );
@@ -435,376 +690,133 @@ const fetchNonMember = async () => {
               e.target.reset();
               fetchInvites();
             } catch (err) {
-              setInviteError(err.response?.data?.error || "Error sending invitation");
+              setInviteError(err.response?.data?.error || "We could not create the invite. Check the details and try again.");
             }
           }}
-          style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}
         >
-          <input name="full_name" placeholder="Full Name" required style={{ minWidth: 140 }} />
-          <input name="email" type="email" placeholder="Email (optional)" style={{ minWidth: 180 }} />
-          <button type="submit" style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "8px 18px", fontWeight: "bold" }}>
-            Create invite link
-          </button>
-          {inviteMessage && <span style={{ color: "#0F6B4F", marginLeft: 10 }}>{inviteMessage}</span>}
-          {inviteError && <span style={{ color: "#C0392B", marginLeft: 10 }}>{inviteError}</span>}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: "0 12px", alignItems: "end" }}>
+            <div className="ui-field">
+              <label htmlFor="invite-name">Their full name</label>
+              <input id="invite-name" name="full_name" className="ui-input" required />
+            </div>
+            <div className="ui-field">
+              <label htmlFor="invite-email">Email (optional)</label>
+              <input id="invite-email" name="email" type="email" className="ui-input" placeholder="name@example.com" />
+            </div>
+            <div className="ui-field">
+              <button type="submit" className="ui-btn ui-btn-primary">
+                <Link2 size={17} aria-hidden="true" /> Create invite link
+              </button>
+            </div>
+          </div>
+          <p className="ui-hint" style={{ fontSize: "0.85rem", color: "var(--ink-2)", margin: "0 0 12px" }}>
+            Add an email to also send the link by email.
+          </p>
+          <Alert tone="ok">{inviteMessage}</Alert>
+          <Alert tone="danger">{inviteError}</Alert>
         </form>
         {inviteResult && (
-          <div id="invite-box" style={{ marginTop: 12, padding: 12, background: "#fff", border: "1px solid #A9D9C5", borderRadius: 8 }}>
-            <div style={{ fontSize: 13, color: "#4A5A53", marginBottom: 6 }}>Invite link for {inviteResult.name} (works once, expires in 7 days)</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-              <code style={{ background: "#EDF6F2", padding: "6px 10px", borderRadius: 4, wordBreak: "break-all" }}>{inviteResult.link}</code>
-              <button type="button" onClick={copyInvite} style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "6px 14px", fontWeight: 600 }}>
+          <div id="invite-box" style={{ padding: 14, background: "var(--brand-tint)", border: "1px solid var(--brand-tint-2)", borderRadius: "var(--radius-sm)" }}>
+            <div style={{ fontSize: "0.875rem", color: "var(--ink-2)", marginBottom: 8 }}>
+              Invite link for <strong style={{ color: "var(--ink)" }}>{inviteResult.name}</strong>. It works once and expires in 7 days.
+            </div>
+            <code style={{ display: "block", background: "var(--panel)", border: "1px solid var(--line)", padding: "8px 10px", borderRadius: "var(--radius-sm)", wordBreak: "break-all", color: "var(--ink)", marginBottom: 10 }}>
+              {inviteResult.link}
+            </code>
+            <div className="ui-row">
+              <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" onClick={copyInvite}>
+                {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
                 {copied ? "Copied" : "Copy link"}
               </button>
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(inviteText(inviteResult))}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ background: "#1A7D5D", color: "#fff", borderRadius: 4, padding: "6px 14px", fontWeight: 600, textDecoration: "none" }}
+                className="ui-btn ui-btn-secondary ui-btn-sm"
               >
-                Share on WhatsApp
+                <MessageCircle size={15} aria-hidden="true" /> Share on WhatsApp
               </a>
             </div>
           </div>
         )}
-        <p style={{ fontSize: 12, color: "#4A5A53", marginTop: 8 }}>
-          Add an email to also send the link by email. People you invite are approved automatically when they sign up.
-        </p>
-      </div>
-      <WithdrawalQueue />
-      {/* Member List with Delete Option */}
-      <div style={{ marginBottom: 32, background: "#f5f5f5", padding: 16, borderRadius: 8 }}>
-        <h3>Group Members</h3>
-        {adminMsg && <p style={{ color: "#0B5A42" }}>{adminMsg}</p>}
-        <table style={{ borderCollapse: "collapse", minWidth: 400 }}>
-          <thead>
-            <tr>
-              <th style={{ border: "1px solid #ccc", padding: 8 }}>Name</th>
-              <th style={{ border: "1px solid #ccc", padding: 8 }}>Phone</th>
-              <th style={{ border: "1px solid #ccc", padding: 8 }}>Status</th>
-              <th style={{ border: "1px solid #ccc", padding: 8 }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.filter(m => m.id != null).map((member) => (
-              <tr key={member.id}>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.is_non_member ? (member.name || member.full_name) : member.full_name}</td>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.phone}</td>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>
-                  <StatusBadge state={member.is_non_member ? "offline" : member.is_admin ? "admin" : "joined"} />
-                </td>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>
-                  {member.is_non_member && (
-                    <button
-                      onClick={() => inviteUnregistered(member)}
-                      style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px", marginRight: 6 }}
-                    >
-                      Invite to app
-                    </button>
-                  )}
-                  {!member.is_non_member && !member.is_admin && String(member.id) !== myId && (
-                    <button
-                      onClick={() => handleMakeAdmin(member)}
-                      style={{ background: "#fff", color: "#0F6B4F", border: "1px solid #0F6B4F", borderRadius: 4, padding: "4px 10px", marginRight: 6 }}
-                    >
-                      Make co-admin
-                    </button>
-                  )}
-                  {String(member.id) !== myId && (
-                    <button
-                      onClick={() => handleDelete(member)}
-                      style={{ background: "#C0392B", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}
-                    >
-                      {member.is_non_member ? "Remove" : "Delete"}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p style={{ fontSize: 12, color: "#4A5A53", marginTop: 8 }}>
-          "Not on the app yet" means you record their savings for them. Invite them and, when they sign up with that link, the savings you recorded move to their account.
-        </p>
 
-        <h3 style={{ marginTop: 24 }}>Invites</h3>
+        <h3 style={{ fontSize: "1rem", fontWeight: 700, margin: "20px 0 10px" }}>Invites sent</h3>
         {invites.length === 0 ? (
-          <p style={{ color: "#4A5A53" }}>No invites sent yet.</p>
+          <p style={{ margin: 0, color: "var(--ink-2)" }}>No invites sent yet.</p>
         ) : (
-          <table style={{ borderCollapse: "collapse", minWidth: 400 }}>
-            <thead>
-              <tr>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Name</th>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Sent</th>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Status</th>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invites.map((inv) => (
-                <tr key={inv.id}>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>
-                    {inv.name}
-                    {inv.email && <div style={{ fontSize: 12, color: "#4A5A53" }}>{inv.email}</div>}
-                  </td>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>{new Date(inv.sent_at).toLocaleDateString()}</td>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>
-                    <StatusBadge state={inv.state} />
-                    {inv.state === "joined" && inv.joined_as && inv.joined_as !== inv.name && (
-                      <div style={{ fontSize: 12, color: "#4A5A53" }}>Signed up as {inv.joined_as}</div>
-                    )}
-                    {inv.state === "waiting" && (
-                      <div style={{ fontSize: 12, color: "#4A5A53" }}>Link works until {new Date(inv.expires_at).toLocaleDateString()}</div>
-                    )}
-                  </td>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>
-                    {inv.state === "waiting" && (
-                      <>
-                        <button type="button" onClick={() => copyText(inv.invite_link)} style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px", marginRight: 6 }}>Copy link</button>
-                        <button type="button" onClick={() => cancelInvite(inv)} style={{ background: "#fff", color: "#C0392B", border: "1px solid #C0392B", borderRadius: 4, padding: "4px 10px" }}>Cancel</button>
-                      </>
-                    )}
-                    {inv.state === "expired" && <span style={{ fontSize: 12, color: "#4A5A53" }}>Create a new invite above</span>}
-                  </td>
+          <div className="ui-table-wrap">
+            <table className="ui-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Sent</th>
+                  <th>Status</th>
+                  <th><span className="visually-hidden">Actions</span></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {invites.map((inv) => (
+                  <tr key={inv.id}>
+                    <td>
+                      {inv.name}
+                      {inv.email && <div style={smallNote}>{inv.email}</div>}
+                    </td>
+                    <td style={{ whiteSpace: "nowrap" }}>{shortDate(inv.sent_at)}</td>
+                    <td>
+                      <StatusBadge state={inv.state} />
+                      {inv.state === "joined" && inv.joined_as && inv.joined_as !== inv.name && (
+                        <div style={smallNote}>Signed up as {inv.joined_as}</div>
+                      )}
+                      {inv.state === "waiting" && (
+                        <div style={smallNote}>Link works until {shortDate(inv.expires_at)}</div>
+                      )}
+                    </td>
+                    <td>
+                      {inv.state === "waiting" && (
+                        <div className="ui-row" style={{ flexWrap: "nowrap" }}>
+                          <button type="button" className="ui-btn ui-btn-secondary ui-btn-sm" onClick={() => copyText(inv.invite_link)}>
+                            <Copy size={15} aria-hidden="true" /> Copy link
+                          </button>
+                          <button type="button" className="ui-btn ui-btn-danger ui-btn-sm" onClick={() => cancelInvite(inv)}>
+                            Cancel invite
+                          </button>
+                        </div>
+                      )}
+                      {inv.state === "expired" && <span style={smallNote}>Create a new invite above</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
+      </Card>
+
+      <div style={{ marginTop: 16 }}>
+        <WithdrawalQueue />
       </div>
-      {/* Savings Matrix Table */}
-      <form onSubmit={handleAdd} style={{ marginBottom: 24, background: "#f5f5f5", padding: 16, borderRadius: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
-          <input
-            type="checkbox"
-            id="isNonMember"
-            checked={isNonMember}
-            onChange={(e) => {
-              setIsNonMember(e.target.checked);
-              if (!e.target.checked) {
-                setNonMemberName("");
-                setNonMemberPhone("");
-                setMemberId("");
-              }
-            }}
-            style={{ marginRight: 8 }}
-          />
-          <label htmlFor="isNonMember" style={{ fontSize: 14, fontWeight: 500 }}>
-            Record for someone new who is not on the app yet
-          </label>
-        </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-          {isNonMember ? (
-            <>
-              <input
-                type="text"
-                placeholder="Their full name"
-                aria-label="Their full name"
-                value={nonMemberName}
-                onChange={(e) => setNonMemberName(e.target.value)}
-                required={isNonMember}
-                style={{ minWidth: 160 }}
-              />
-              <input
-                type="tel"
-                placeholder="Phone Number (optional)"
-                value={nonMemberPhone}
-                onChange={(e) => setNonMemberPhone(e.target.value)}
-                style={{ minWidth: 140 }}
-              />
-            </>
-          ) : (
-            <select
-              id="memberId"
-              name="memberId"
-              value={memberId}
-              onChange={(e) => setMemberId(e.target.value)}
-              required={!isNonMember}
-              style={{ minWidth: 140 }}
-            >
-              <option value="">Select Member</option>
-              {members.filter(m => m.id != null).map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.full_name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <input
-            id="amount"
-            name="amount"
-            type="number"
-            placeholder="Amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-            style={{ minWidth: 100 }}
-          />
-          <input
-            id="weekNumber"
-            name="weekNumber"
-            type="number"
-            placeholder="Week Number"
-            value={weekNumber}
-            onChange={(e) => setWeekNumber(e.target.value)}
-            required
-            style={{ minWidth: 120 }}
-          />
-          <button type="submit" style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "8px 18px", fontWeight: "bold" }}>
-            Add Savings
-          </button>
-        </div>
-
-        {message && <div style={{ color: "green", marginTop: 10, fontSize: 14 }}>{message}</div>}
-        {error && <div style={{ color: "red", marginTop: 10, fontSize: 14 }}>{error}</div>}
-      </form>
-      <table style={{ borderCollapse: "collapse", minWidth: 600 }}>
-        <thead>
-          <tr>
-            <th style={{ border: "1px solid #ccc", padding: 8 }}>Week</th>
-            {members.filter(m => m.id != null).map((member) => (
-              <th key={member.id} style={{ border: "1px solid #ccc", padding: 8 }}>
-                {member.full_name}
-              </th>
-            ))}
-            <th style={{ border: "1px solid #ccc", padding: 8 }}>Week Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.map((week) => (
-            <tr key={week}>
-              <td style={{ border: "1px solid #ccc", padding: 8 }}>{week}</td>
-              {members.filter(m => m.id != null).map((member) => {
-                const cellKey = `${week}_${member.id}`;
-                const value = savingsMatrix[week]?.[member.id] || 0;
-                return (
-                  <td key={member.id} style={{ border: "1px solid #ccc", padding: 8 }}>
-                    {editing[cellKey] ? (
-                      <>
-                        <input
-                          type="number"
-                          value={editValue}
-                          onChange={e => setEditValue(e.target.value)}
-                          style={{ width: 60 }}
-                        />
-                        <button onClick={() => handleEditSave(week, member.id)} style={{ marginLeft: 4 }}>Save</button>
-                        <button onClick={() => setEditing({})} style={{ marginLeft: 4 }}>Cancel</button>
-                      </>
-                    ) : (
-                      <>
-                        {value}
-                        <button
-                          style={{ marginLeft: 6, fontSize: 12 }}
-                          onClick={() => handleEdit(week, member.id, value)}
-                        >
-                          Edit
-                        </button>
-                      </>
-                    )}
-                  </td>
-                );
-              })}
-              <td
-                style={{
-                  border: "1px solid #ccc",
-                  padding: 8,
-                  fontWeight: "bold",
-                }}
-              >
-                {getWeekTotal(week)}
-              </td>
-            </tr>
-          ))}
-          <tr style={{ background: "#f5f5f5", fontWeight: "bold" }}>
-            <td>Member Total</td>
-            {members.filter(m => m.id != null).map((member) => (
-              <td key={member.id}>{getMemberTotal(member.id)}</td>
-            ))}
-            <td>{groupTotal}</td>
-          </tr>
-        </tbody>
-      </table>
-      {/* Line Graph */}
-      <h3 style={{ marginTop: 40 }}>Member Progress (Line Graph)</h3>
-      <div style={{ width: "100%", height: 350, overflowX: "auto" }}>
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart
-            data={weeks.map(week => {
-              const row = { week: `Week ${week}` };
-              members.forEach(member => {
-                row[member.full_name] = Number(savingsMatrix[week]?.[member.id] || 0);
-              });
-              return row;
-            })}
-          >
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="week" />
-            <YAxis />
-            <Tooltip />
-            <Legend />
-            {members.map(member => (
-              <Line
-                key={member.id}
-                type="monotone"
-                dataKey={member.full_name}
-                stroke={`#${((member.id * 999999) % 0xffffff).toString(16).padStart(6, "0")}`}
-                dot={false}
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
+      <div style={{ marginTop: 16 }}>
+        <GroupSettings />
       </div>
-      {/* Pending Member Approvals */}
-      {pendingMembers.length > 0 && (
-        <div style={{ marginTop: 40, background: "#fffbe6", padding: 16, borderRadius: 8 }}>
-          <h3>Pending Member Approvals</h3>
-          <table style={{ borderCollapse: "collapse", minWidth: 400 }}>
-            <thead>
-              <tr>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Name</th>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Phone</th>
-                <th style={{ border: "1px solid #ccc", padding: 8 }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pendingMembers.map((member) => (
-                <tr key={member.id}>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.full_name}</td>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>{member.phone}</td>
-                  <td style={{ border: "1px solid #ccc", padding: 8 }}>
-                    <button onClick={() => handleApprove(member.id)} style={{ marginRight: 8, background: "#1A7D5D", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}>Approve</button>
-                    <button onClick={() => handleDeny(member.id)} style={{ background: "#f44336", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}>Deny</button>
-                    <button onClick={() => handleDelete(member)} style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px" }}>Delete</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {approvalMsg && <div style={{ color: "green", marginTop: 8 }}>{approvalMsg}</div>}
-        </div>
-      )}
-    </div>
+    </Page>
   );
 }
 
 
 export default SavingsAdmin;
-// Small coloured label for member and invite status (text always shown, not colour alone)
+
+// Member and invite status. The text is always shown, so colour is never the only signal.
+const STATUS = {
+  admin: { tone: "ok", text: "Admin" },
+  joined: { tone: "ok", text: "Joined" },
+  offline: { tone: "warn", text: "Not on the app yet" },
+  waiting: { tone: "info", text: "Invited, not joined yet" },
+  expired: { tone: "neutral", text: "Invite expired" },
+  cancelled: { tone: "neutral", text: "Invite cancelled" },
+};
+
 function StatusBadge({ state }) {
-  const styles = {
-    admin: { bg: "#EDF6F2", fg: "#0B5A42", text: "Admin" },
-    joined: { bg: "#EDF6F2", fg: "#0B5A42", text: "Joined" },
-    offline: { bg: "#FFF4DB", fg: "#7A5300", text: "Not on the app yet" },
-    waiting: { bg: "#FFF4DB", fg: "#7A5300", text: "Invited, not joined yet" },
-    expired: { bg: "#F3F4F3", fg: "#4A5A53", text: "Invite expired" },
-    cancelled: { bg: "#F3F4F3", fg: "#4A5A53", text: "Invite cancelled" },
-  };
-  const st = styles[state] || styles.joined;
-  return (
-    <span style={{ background: st.bg, color: st.fg, borderRadius: 12, padding: "2px 10px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}>
-      {st.text}
-    </span>
-  );
+  const st = STATUS[state] || STATUS.joined;
+  return <Badge tone={st.tone}>{st.text}</Badge>;
 }

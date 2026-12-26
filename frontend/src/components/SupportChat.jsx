@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { MessageCircle, X, Check, Mail, FileText, Send } from 'lucide-react';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 
@@ -7,7 +8,7 @@ function SupportChat({ isOpen, onClose }) {
     const [messages, setMessages] = useState([
         {
             role: 'assistant',
-            content: '👋 Hi! I\'m your Jaza Nyumba support assistant. How can I help you today?',
+            content: 'Hello. Ask me anything about using Jaza Nyumba: savings, loans, guarantors or the merry-go-round.',
             timestamp: new Date()
         }
     ]);
@@ -85,7 +86,7 @@ function SupportChat({ isOpen, onClose }) {
             console.error('Support chat error:', error);
             const errorMessage = {
                 role: 'assistant',
-                content: '😔 Sorry, I\'m having trouble connecting right now. Please try again in a moment or contact your group admin for urgent issues.',
+                content: 'Sorry, I could not connect just now. Try again in a moment. For anything urgent, contact your group admin.',
                 timestamp: new Date(),
                 isError: true
             };
@@ -119,14 +120,14 @@ function SupportChat({ isOpen, onClose }) {
             
             const confirmMessage = {
                 role: 'assistant',
-                content: '✅ Your chat transcript has been sent to our support team. We\'ll get back to you via email shortly!',
+                content: 'This chat has been sent to our team. They will reply by email.',
                 timestamp: new Date()
             };
             setMessages(prev => [...prev, confirmMessage]);
             setShowSatisfactionCheck(false);
         } catch (error) {
             console.error('Error sending transcript:', error);
-            alert('Failed to send transcript. Please use the contact form instead.');
+            alert('Could not send this chat. Please use the contact form instead.');
         }
     };
 
@@ -140,7 +141,7 @@ function SupportChat({ isOpen, onClose }) {
     const quickQuestions = [
         'How do I check my savings?',
         'How do I request a loan?',
-        'What are the subscription plans?',
+        'How do guarantors work?',
         'How does the leaderboard work?'
     ];
 
@@ -151,95 +152,110 @@ function SupportChat({ isOpen, onClose }) {
 
     if (!isOpen) return null;
 
+    const optionBtn = {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        width: '100%',
+        textAlign: 'left',
+        whiteSpace: 'normal',
+        justifyContent: 'flex-start',
+        lineHeight: 1.3,
+        padding: '8px 12px'
+    };
+
     return (
-        <div style={{
-            position: 'fixed',
-            bottom: '80px',
-            right: '20px',
-            width: '380px',
-            maxWidth: 'calc(100vw - 40px)',
-            height: '600px',
-            maxHeight: 'calc(100vh - 100px)',
-            backgroundColor: 'white',
-            borderRadius: '12px',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.15)',
-            display: 'flex',
-            flexDirection: 'column',
-            zIndex: 1000,
-            overflow: 'hidden'
-        }}>
+        <section
+            role="dialog"
+            aria-labelledby="support-chat-title"
+            style={{
+                position: 'fixed',
+                bottom: '80px',
+                right: '20px',
+                width: '380px',
+                maxWidth: 'calc(100% - 40px)',
+                height: '600px',
+                maxHeight: 'calc(100vh - 100px)',
+                backgroundColor: 'var(--panel)',
+                border: '1px solid var(--line)',
+                borderRadius: 'var(--radius)',
+                boxShadow: '0 8px 28px rgba(23, 35, 30, 0.16)',
+                display: 'flex',
+                flexDirection: 'column',
+                zIndex: 1000,
+                overflow: 'hidden'
+            }}
+        >
             {/* Header */}
             <div style={{
-                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
-                color: 'white',
-                padding: '16px 20px',
+                padding: '14px 16px',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                borderTopLeftRadius: '12px',
-                borderTopRightRadius: '12px'
+                gap: 12,
+                borderBottom: '1px solid var(--line)',
+                background: 'var(--panel)'
             }}>
-                <div>
-                    <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600' }}>
-                        💬 Jaza Nyumba Support
-                    </h3>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '12px', opacity: 0.9 }}>
-                        We typically reply instantly
-                    </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{
+                        width: 34, height: 34, borderRadius: '50%', background: 'var(--brand-tint)', color: 'var(--brand)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                    }}>
+                        <MessageCircle size={18} aria-hidden="true" />
+                    </div>
+                    <div>
+                        <h3 id="support-chat-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--ink)' }}>
+                            Help
+                        </h3>
+                        <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: 'var(--ink-3)' }}>
+                            An assistant answers first. You can pass the chat to our team.
+                        </p>
+                    </div>
                 </div>
                 <button
+                    type="button"
                     onClick={onClose}
-                    style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: 'white',
-                        fontSize: '24px',
-                        cursor: 'pointer',
-                        padding: '0',
-                        width: '32px',
-                        height: '32px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: '4px'
-                    }}
-                    onMouseEnter={(e) => e.target.style.backgroundColor = 'rgba(255,255,255,0.1)'}
-                    onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                    aria-label="Close help chat"
+                    className="ui-btn ui-btn-ghost ui-btn-sm"
+                    style={{ padding: 0, width: 32, color: 'var(--ink-2)' }}
                 >
-                    ×
+                    <X size={18} aria-hidden="true" />
                 </button>
             </div>
 
             {/* Messages */}
-            <div style={{
-                flex: 1,
-                overflowY: 'auto',
-                padding: '20px',
-                backgroundColor: '#f5f7fa'
-            }}>
+            <div
+                aria-live="polite"
+                style={{
+                    flex: 1,
+                    overflowY: 'auto',
+                    padding: '16px',
+                    backgroundColor: 'var(--surface)'
+                }}
+            >
                 {messages.map((msg, index) => (
                     <div key={index} style={{
-                        marginBottom: '16px',
+                        marginBottom: '12px',
                         display: 'flex',
                         justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start'
                     }}>
                         <div style={{
-                            maxWidth: '75%',
-                            padding: '10px 14px',
-                            borderRadius: '12px',
-                            backgroundColor: msg.role === 'user' ? '#0F6B4F' : 'white',
-                            color: msg.role === 'user' ? 'white' : '#1B2A24',
-                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                            wordWrap: 'break-word',
+                            maxWidth: '80%',
+                            padding: '10px 12px',
+                            borderRadius: 'var(--radius)',
+                            backgroundColor: msg.role === 'user' ? 'var(--brand)' : msg.isError ? 'var(--danger-bg)' : 'var(--panel)',
+                            color: msg.role === 'user' ? '#fff' : msg.isError ? 'var(--danger)' : 'var(--ink)',
+                            border: msg.role === 'user' ? '1px solid var(--brand)' : '1px solid var(--line)',
+                            overflowWrap: 'anywhere',
                             whiteSpace: 'pre-wrap'
                         }}>
-                            <div style={{ fontSize: '14px', lineHeight: '1.5' }}>
+                            <div style={{ fontSize: '0.9rem', lineHeight: 1.5 }}>
                                 {msg.content}
                             </div>
                             <div style={{
-                                fontSize: '10px',
-                                marginTop: '6px',
-                                opacity: 0.7,
+                                fontSize: '0.7rem',
+                                marginTop: '4px',
+                                color: msg.role === 'user' ? 'rgba(255,255,255,0.85)' : 'var(--ink-3)',
                                 textAlign: 'right'
                             }}>
                                 {formatTime(msg.timestamp)}
@@ -247,221 +263,138 @@ function SupportChat({ isOpen, onClose }) {
                         </div>
                     </div>
                 ))}
-                
+
                 {isLoading && (
-                    <div style={{
-                        display: 'flex',
-                        justifyContent: 'flex-start',
-                        marginBottom: '16px'
-                    }}>
-                        <div style={{
-                            backgroundColor: 'white',
-                            padding: '10px 14px',
-                            borderRadius: '12px',
-                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                        }}>
-                            <div style={{ display: 'flex', gap: '4px' }}>
-                                <span style={{ animation: 'bounce 1s infinite' }}>●</span>
-                                <span style={{ animation: 'bounce 1s infinite 0.2s' }}>●</span>
-                                <span style={{ animation: 'bounce 1s infinite 0.4s' }}>●</span>
-                            </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '12px' }}>
+                        <div
+                            role="status"
+                            style={{
+                                backgroundColor: 'var(--panel)',
+                                border: '1px solid var(--line)',
+                                padding: '10px 12px',
+                                borderRadius: 'var(--radius)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                fontSize: '0.85rem',
+                                color: 'var(--ink-3)'
+                            }}
+                        >
+                            <span className="ui-spinner" style={{ width: 14, height: 14, borderWidth: 2 }} aria-hidden="true" />
+                            Writing a reply…
                         </div>
                     </div>
                 )}
-                
+
                 {messages.length === 1 && (
-                    <div style={{ marginTop: '12px' }}>
-                        <p style={{
-                            fontSize: '12px',
-                            color: '#4A5A53',
-                            marginBottom: '8px',
-                            fontWeight: '500'
-                        }}>
-                            Quick questions:
+                    <div style={{ marginTop: '8px' }}>
+                        <p className="ui-label" style={{ fontSize: '0.8rem', color: 'var(--ink-2)', margin: '0 0 8px' }}>
+                            Common questions
                         </p>
-                        {quickQuestions.map((q, idx) => (
-                            <button
-                                key={idx}
-                                onClick={() => handleQuickQuestion(q)}
-                                style={{
-                                    display: 'block',
-                                    width: '100%',
-                                    textAlign: 'left',
-                                    padding: '8px 12px',
-                                    marginBottom: '6px',
-                                    backgroundColor: 'white',
-                                    border: '1px solid #e0e0e0',
-                                    borderRadius: '8px',
-                                    fontSize: '13px',
-                                    color: '#0F6B4F',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.2s'
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.target.style.backgroundColor = '#f0f7ff';
-                                    e.target.style.borderColor = '#0F6B4F';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.target.style.backgroundColor = 'white';
-                                    e.target.style.borderColor = '#e0e0e0';
-                                }}
-                            >
-                                {q}
-                            </button>
-                        ))}
+                        <div style={{ display: 'grid', gap: 6 }}>
+                            {quickQuestions.map((q, idx) => (
+                                <button
+                                    key={idx}
+                                    type="button"
+                                    onClick={() => handleQuickQuestion(q)}
+                                    className="ui-btn ui-btn-secondary ui-btn-sm"
+                                    style={optionBtn}
+                                >
+                                    {q}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 )}
-                
+
                 {/* Satisfaction Check */}
                 {showSatisfactionCheck && (
                     <div style={{
-                        backgroundColor: '#fff3cd',
-                        padding: '16px',
-                        borderRadius: '12px',
-                        marginTop: '16px',
-                        border: '1px solid #ffc107'
+                        backgroundColor: 'var(--panel)',
+                        padding: '14px',
+                        borderRadius: 'var(--radius)',
+                        marginTop: '12px',
+                        border: '1px solid var(--line)'
                     }}>
-                        <p style={{
-                            fontSize: '14px',
-                            fontWeight: '600',
-                            color: '#856404',
-                            marginBottom: '12px'
-                        }}>
-                            Was your question answered? 🤔
+                        <p style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--ink)', margin: '0 0 10px' }}>
+                            Did that answer your question?
                         </p>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div style={{ display: 'grid', gap: 8 }}>
                             <button
+                                type="button"
+                                className="ui-btn ui-btn-primary ui-btn-sm"
+                                style={optionBtn}
                                 onClick={() => {
                                     const thankYouMsg = {
                                         role: 'assistant',
-                                        content: '🎉 Great! I\'m glad I could help. Feel free to ask if you have more questions!',
+                                        content: 'Glad that helped. Ask again any time.',
                                         timestamp: new Date()
                                     };
                                     setMessages(prev => [...prev, thankYouMsg]);
                                     setShowSatisfactionCheck(false);
                                 }}
-                                style={{
-                                    padding: '10px',
-                                    backgroundColor: '#1A7D5D',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    fontSize: '13px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer'
-                                }}
-                                onMouseEnter={(e) => e.target.style.backgroundColor = '#218838'}
-                                onMouseLeave={(e) => e.target.style.backgroundColor = '#1A7D5D'}
                             >
-                                ✓ Yes, I'm satisfied
+                                <Check size={15} aria-hidden="true" />
+                                Yes, that answered it
                             </button>
                             <button
+                                type="button"
+                                className="ui-btn ui-btn-secondary ui-btn-sm"
+                                style={optionBtn}
                                 onClick={handleSendTranscript}
-                                style={{
-                                    padding: '10px',
-                                    backgroundColor: '#0F6B4F',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    fontSize: '13px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer'
-                                }}
-                                onMouseEnter={(e) => e.target.style.backgroundColor = '#0B5A42'}
-                                onMouseLeave={(e) => e.target.style.backgroundColor = '#0F6B4F'}
                             >
-                                📧 Send transcript to support team
+                                <Mail size={15} aria-hidden="true" />
+                                No, send this chat to the team
                             </button>
                             <a
                                 href="/contact"
                                 target="_blank"
+                                rel="noopener noreferrer"
                                 onClick={() => setShowSatisfactionCheck(false)}
-                                style={{
-                                    padding: '10px',
-                                    backgroundColor: 'white',
-                                    color: '#0F6B4F',
-                                    border: '1px solid #0F6B4F',
-                                    borderRadius: '6px',
-                                    fontSize: '13px',
-                                    fontWeight: '600',
-                                    textAlign: 'center',
-                                    textDecoration: 'none',
-                                    cursor: 'pointer'
-                                }}
-                                onMouseEnter={(e) => e.target.style.backgroundColor = '#f0f7ff'}
-                                onMouseLeave={(e) => e.target.style.backgroundColor = 'white'}
+                                className="ui-btn ui-btn-ghost ui-btn-sm"
+                                style={optionBtn}
                             >
-                                📝 Fill contact form
+                                <FileText size={15} aria-hidden="true" />
+                                Use the contact form
                             </a>
                         </div>
                     </div>
                 )}
-                
+
                 <div ref={messagesEndRef} />
             </div>
 
             {/* Input */}
             <form onSubmit={handleSendMessage} style={{
-                padding: '16px',
-                borderTop: '1px solid #e0e0e0',
-                backgroundColor: 'white'
+                padding: '12px',
+                borderTop: '1px solid var(--line)',
+                backgroundColor: 'var(--panel)'
             }}>
+                <label htmlFor="support-chat-input" className="visually-hidden">Your question</label>
                 <div style={{ display: 'flex', gap: '8px' }}>
                     <input
+                        id="support-chat-input"
                         ref={inputRef}
                         type="text"
+                        className="ui-input"
                         value={inputMessage}
                         onChange={(e) => setInputMessage(e.target.value)}
-                        placeholder="Type your message..."
+                        placeholder="Ask a question"
                         disabled={isLoading}
-                        style={{
-                            flex: 1,
-                            padding: '10px 14px',
-                            border: '1px solid #e0e0e0',
-                            borderRadius: '8px',
-                            fontSize: '14px',
-                            outline: 'none'
-                        }}
-                        onFocus={(e) => e.target.style.borderColor = '#0F6B4F'}
-                        onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
+                        style={{ flex: 1, minWidth: 0 }}
                     />
                     <button
                         type="submit"
+                        className="ui-btn ui-btn-primary"
                         disabled={!inputMessage.trim() || isLoading}
-                        style={{
-                            padding: '10px 20px',
-                            backgroundColor: inputMessage.trim() && !isLoading ? '#0F6B4F' : '#ccc',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '8px',
-                            fontSize: '14px',
-                            fontWeight: '600',
-                            cursor: inputMessage.trim() && !isLoading ? 'pointer' : 'not-allowed',
-                            transition: 'background-color 0.2s'
-                        }}
-                        onMouseEnter={(e) => {
-                            if (inputMessage.trim() && !isLoading) {
-                                e.target.style.backgroundColor = '#0B5A42';
-                            }
-                        }}
-                        onMouseLeave={(e) => {
-                            if (inputMessage.trim() && !isLoading) {
-                                e.target.style.backgroundColor = '#0F6B4F';
-                            }
-                        }}
+                        aria-label="Send"
+                        style={{ padding: '0 14px' }}
                     >
-                        Send
+                        <Send size={17} aria-hidden="true" />
                     </button>
                 </div>
             </form>
-
-            <style>{`
-                @keyframes bounce {
-                    0%, 60%, 100% { transform: translateY(0); }
-                    30% { transform: translateY(-8px); }
-                }
-            `}</style>
-        </div>
+        </section>
     );
 }
 

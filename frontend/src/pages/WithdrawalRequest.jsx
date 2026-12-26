@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-
+import { Banknote, HandCoins, Clock, Send, FileText } from 'lucide-react';
+import { Page, PageHeader, Card, Button, Badge, Field, Empty, money } from '../components/ui';
 const apiUrl = import.meta.env.VITE_API_URL;
 
 function WithdrawalRequest() {
@@ -67,7 +68,7 @@ function WithdrawalRequest() {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            alert('Withdrawal request submitted successfully! Waiting for admin approval.');
+            alert('Request sent. Your group admin will approve or reject it.');
             setFormData({
                 amount: '',
                 reason: '',
@@ -78,7 +79,7 @@ function WithdrawalRequest() {
             fetchMemberData();
 
         } catch (error) {
-            alert(error.response?.data?.message || 'Error submitting request');
+            alert(error.response?.data?.message || 'Could not send the request. Check the amount and try again.');
         } finally {
             setLoading(false);
         }
@@ -98,235 +99,193 @@ function WithdrawalRequest() {
 
     const selectedLoan = loans.find(loan => loan.id == formData.loan_id);
 
+    const maxAmount = formData.request_type === 'loan_payment' && selectedLoan
+        ? Math.min(totalSavings, selectedLoan.total_due)
+        : totalSavings;
+
+    const statusBadge = (status) => {
+        if (status === 'approved') return <Badge tone="ok">Approved</Badge>;
+        if (status === 'rejected') return <Badge tone="danger">Rejected</Badge>;
+        return <Badge tone="warn">Waiting for admin</Badge>;
+    };
+
     return (
-        <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 p-4 sm:p-6">
-            <div className="max-w-6xl mx-auto">
-                
-                {/* Header */}
-                <div className="text-center mb-8">
-                    <h1 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-2">💰 Withdrawal Request</h1>
-                    <p className="text-gray-600 text-sm sm:text-base">Request to use your savings for withdrawal or loan payment</p>
+        <Page>
+            <PageHeader
+                title="Withdraw from savings"
+                intro="Ask your group admin to pay out part of your savings, or to use your savings to pay off a loan."
+            />
+
+            <dl className="ui-stat-row">
+                <div className="ui-stat">
+                    <dt className="ui-row" style={{ gap: 6 }}><Banknote size={16} aria-hidden="true" />Available savings</dt>
+                    <dd>{money(totalSavings)}</dd>
                 </div>
-
-                {/* Info Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-                    {/* Available Savings */}
-                    <div className="bg-gradient-to-r from-green-500 to-green-600 text-white rounded-2xl p-6">
-                        <h3 className="text-lg font-bold mb-2">💵 Available Savings</h3>
-                        <p className="text-2xl sm:text-3xl font-bold">${totalSavings.toFixed(2)}</p>
-                    </div>
-
-                    {/* Active Loans */}
-                    <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-2xl p-6">
-                        <h3 className="text-lg font-bold mb-2">🏦 Active Loans</h3>
-                        <p className="text-2xl sm:text-3xl font-bold">{loans.length}</p>
-                        <p className="text-sm opacity-90">loans requiring payment</p>
-                    </div>
-
-                    {/* Pending Requests */}
-                    <div className="bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-2xl p-6 sm:col-span-2 lg:col-span-1">
-                        <h3 className="text-lg font-bold mb-2">⏳ Pending Requests</h3>
-                        <p className="text-2xl sm:text-3xl font-bold">
-                            {requests.filter(r => r.status === 'pending').length}
-                        </p>
-                        <p className="text-sm opacity-90">awaiting approval</p>
-                    </div>
+                <div className="ui-stat">
+                    <dt className="ui-row" style={{ gap: 6 }}><HandCoins size={16} aria-hidden="true" />Active loans</dt>
+                    <dd>{loans.length}</dd>
                 </div>
+                <div className="ui-stat">
+                    <dt className="ui-row" style={{ gap: 6 }}><Clock size={16} aria-hidden="true" />Waiting for admin</dt>
+                    <dd>{requests.filter(r => r.status === 'pending').length}</dd>
+                </div>
+            </dl>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    
-                    {/* Request Form */}
-                    <div className="bg-white rounded-2xl shadow-xl p-6">
-                        <h2 className="text-2xl font-bold mb-6 text-gray-800 flex items-center">
-                            <span className="mr-2">📝</span> New Request
-                        </h2>
-                        
-                        <form onSubmit={handleSubmit} className="space-y-6">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Request Type
-                                </label>
-                                <select
-                                    name="request_type"
-                                    value={formData.request_type}
-                                    onChange={handleChange}
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
-                                    required
-                                >
-                                    <option value="cash_withdrawal">💵 Cash Withdrawal</option>
-                                    <option value="loan_payment">🏦 Loan Payment</option>
-                                </select>
-                            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 16, alignItems: 'start' }}>
 
-                            {formData.request_type === 'loan_payment' && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Select Loan to Pay
-                                    </label>
-                                    {loans.length === 0 ? (
-                                        <p className="text-gray-500 italic">No active loans found</p>
-                                    ) : (
-                                        <select
-                                            name="loan_id"
-                                            value={formData.loan_id}
-                                            onChange={handleChange}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
-                                            required={formData.request_type === 'loan_payment'}
-                                        >
-                                            <option value="">Select a loan</option>
-                                            {loans.map(loan => (
-                                                <option key={loan.id} value={loan.id}>
-                                                    Loan #{loan.id} - ${Number(loan.total_due).toFixed(2)} remaining
-                                                    {loan.days_until_due !== null && (
-                                                        ` (Due in ${loan.days_until_due} days)`
-                                                    )}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    )}
-                                    
-                                    {selectedLoan && (
-                                        <div className="mt-3 p-3 bg-blue-50 rounded-lg">
-                                            <p className="text-sm text-blue-700">
-                                                <strong>Loan Details:</strong><br/>
-                                                Original: ${Number(selectedLoan.amount).toFixed(2)}<br/>
-                                                Remaining: ${Number(selectedLoan.total_due).toFixed(2)}<br/>
-                                                Monthly Payment: ${Number(selectedLoan.monthly_payment).toFixed(2)}
-                                            </p>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Amount ($)
-                                </label>
-                                <input
-                                    type="number"
-                                    name="amount"
-                                    value={formData.amount}
-                                    onChange={handleChange}
-                                    step="0.01"
-                                    min="0.01"
-                                    max={formData.request_type === 'loan_payment' && selectedLoan 
-                                        ? Math.min(totalSavings, selectedLoan.total_due)
-                                        : totalSavings
-                                    }
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
-                                    placeholder="Enter amount"
-                                    required
-                                />
-                                <p className="text-sm text-gray-500 mt-1">
-                                    Maximum: ${(formData.request_type === 'loan_payment' && selectedLoan 
-                                        ? Math.min(totalSavings, selectedLoan.total_due)
-                                        : totalSavings
-                                    ).toFixed(2)}
-                                </p>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Reason for Request
-                                </label>
-                                <textarea
-                                    name="reason"
-                                    value={formData.reason}
-                                    onChange={handleChange}
-                                    rows="4"
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300 resize-none"
-                                    placeholder={formData.request_type === 'cash_withdrawal' 
-                                        ? "Please explain why you need this withdrawal..." 
-                                        : "Reason for loan payment (optional)..."
-                                    }
-                                    required={formData.request_type === 'cash_withdrawal'}
-                                />
-                            </div>
-
-                            <button
-                                type="submit"
-                                disabled={loading || !formData.amount || (formData.request_type === 'cash_withdrawal' && !formData.reason)}
-                                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white py-3 px-6 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none shadow-lg hover:shadow-xl"
+                {/* Request form */}
+                <Card title="New request" style={{ marginTop: 0 }}>
+                    <form onSubmit={handleSubmit}>
+                        <Field label="What is it for?" htmlFor="wr-type">
+                            <select
+                                id="wr-type"
+                                name="request_type"
+                                value={formData.request_type}
+                                onChange={handleChange}
+                                className="ui-input"
+                                required
                             >
-                                {loading ? 'Submitting...' : 
-                                 formData.request_type === 'cash_withdrawal' ? '💸 Submit Withdrawal Request' : '💳 Submit Payment Request'
-                                }
-                            </button>
-                        </form>
-                    </div>
+                                <option value="cash_withdrawal">Cash withdrawal</option>
+                                <option value="loan_payment">Loan payment</option>
+                            </select>
+                        </Field>
 
-                    {/* Request History */}
-                    <div className="bg-white rounded-2xl shadow-xl p-6">
-                        <h2 className="text-2xl font-bold mb-6 text-gray-800 flex items-center">
-                            <span className="mr-2">📋</span> Request History
-                        </h2>
-                        
-                        <div className="space-y-4 max-h-96 overflow-y-auto">
-                            {requests.length === 0 ? (
-                                <div className="text-center py-8">
-                                    <div className="text-gray-400 text-6xl mb-4">📝</div>
-                                    <p className="text-gray-500">No requests yet</p>
-                                    <p className="text-gray-400 text-sm">Your withdrawal requests will appear here</p>
-                                </div>
-                            ) : (
-                                requests.map(request => (
-                                    <div key={request.id} className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow duration-300">
-                                        <div className="flex justify-between items-start mb-3">
-                                            <div className="flex items-center space-x-2">
-                                                <span className="text-xl">
-                                                    {request.request_type === 'cash_withdrawal' ? '💵' : '🏦'}
-                                                </span>
-                                                <span className="font-semibold text-lg">
-                                                    ${Number(request.amount).toFixed(2)}
-                                                </span>
-                                            </div>
-                                            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                                                request.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                                request.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                                                'bg-yellow-100 text-yellow-800'
-                                            }`}>
-                                                {request.status === 'approved' ? '✅ APPROVED' :
-                                                 request.status === 'rejected' ? '❌ REJECTED' :
-                                                 '⏳ PENDING'
-                                                }
-                                            </span>
-                                        </div>
-                                        
-                                        <div className="space-y-2 text-sm">
-                                            <p className="text-gray-600">
-                                                <strong>Type:</strong> {request.request_type === 'cash_withdrawal' ? 'Cash Withdrawal' : 'Loan Payment'}
+                        {formData.request_type === 'loan_payment' && (
+                            <Field label="Loan to pay" htmlFor="wr-loan">
+                                {loans.length === 0 ? (
+                                    <p className="ui-muted" style={{ margin: 0 }}>You have no active loans.</p>
+                                ) : (
+                                    <select
+                                        id="wr-loan"
+                                        name="loan_id"
+                                        value={formData.loan_id}
+                                        onChange={handleChange}
+                                        className="ui-input"
+                                        required={formData.request_type === 'loan_payment'}
+                                    >
+                                        <option value="">Choose a loan</option>
+                                        {loans.map(loan => (
+                                            <option key={loan.id} value={loan.id}>
+                                                Loan #{loan.id}: {money(loan.total_due)} left
+                                                {loan.days_until_due !== null && (
+                                                    `, due in ${loan.days_until_due} days`
+                                                )}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
+
+                                {selectedLoan && (
+                                    <dl style={{ margin: '8px 0 0', padding: 12, background: 'var(--panel-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', fontSize: '0.9rem', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px' }}>
+                                        <dt style={{ color: 'var(--ink-2)' }}>Borrowed</dt><dd style={{ margin: 0 }}>{money(selectedLoan.amount)}</dd>
+                                        <dt style={{ color: 'var(--ink-2)' }}>Left to pay</dt><dd style={{ margin: 0 }}>{money(selectedLoan.total_due)}</dd>
+                                        <dt style={{ color: 'var(--ink-2)' }}>Monthly payment</dt><dd style={{ margin: 0 }}>{money(selectedLoan.monthly_payment)}</dd>
+                                    </dl>
+                                )}
+                            </Field>
+                        )}
+
+                        <Field label="Amount (KSh)" htmlFor="wr-amount" hint={`Most you can request: ${money(maxAmount)}`}>
+                            <input
+                                id="wr-amount"
+                                type="number"
+                                inputMode="decimal"
+                                name="amount"
+                                value={formData.amount}
+                                onChange={handleChange}
+                                step="0.01"
+                                min="0.01"
+                                max={maxAmount}
+                                className="ui-input"
+                                placeholder="1000"
+                                required
+                            />
+                        </Field>
+
+                        <Field
+                            label={formData.request_type === 'cash_withdrawal' ? 'Reason' : 'Note (optional)'}
+                            htmlFor="wr-reason"
+                        >
+                            <textarea
+                                id="wr-reason"
+                                name="reason"
+                                value={formData.reason}
+                                onChange={handleChange}
+                                rows="4"
+                                className="ui-input"
+                                style={{ resize: 'vertical' }}
+                                placeholder={formData.request_type === 'cash_withdrawal'
+                                    ? 'For example: school fees for next term'
+                                    : 'Anything the admin should know'
+                                }
+                                required={formData.request_type === 'cash_withdrawal'}
+                            />
+                        </Field>
+
+                        <Button
+                            type="submit"
+                            icon={Send}
+                            disabled={loading || !formData.amount || (formData.request_type === 'cash_withdrawal' && !formData.reason)}
+                        >
+                            {loading ? 'Sending…' :
+                             formData.request_type === 'cash_withdrawal' ? 'Send withdrawal request' : 'Send loan payment request'
+                            }
+                        </Button>
+                    </form>
+                </Card>
+
+                {/* Request history */}
+                <Card title="Your requests" style={{ marginTop: 0 }}>
+                    <div style={{ display: 'grid', gap: 12, maxHeight: 520, overflowY: 'auto' }}>
+                        {requests.length === 0 ? (
+                            <Empty icon={FileText} title="No requests yet">
+                                Requests you send will show here with their status.
+                            </Empty>
+                        ) : (
+                            requests.map(request => (
+                                <div key={request.id} style={{ border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', padding: 14 }}>
+                                    <div className="ui-row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                                        <span className="ui-row" style={{ gap: 8, fontWeight: 700, fontSize: '1.05rem' }}>
+                                            {request.request_type === 'cash_withdrawal'
+                                                ? <Banknote size={18} aria-hidden="true" style={{ color: 'var(--ink-3)' }} />
+                                                : <HandCoins size={18} aria-hidden="true" style={{ color: 'var(--ink-3)' }} />}
+                                            {money(request.amount)}
+                                        </span>
+                                        {statusBadge(request.status)}
+                                    </div>
+
+                                    <div style={{ fontSize: '0.9rem', color: 'var(--ink-2)', display: 'grid', gap: 4 }}>
+                                        <p style={{ margin: 0 }}>
+                                            <strong style={{ color: 'var(--ink)' }}>Type:</strong> {request.request_type === 'cash_withdrawal' ? 'Cash withdrawal' : 'Loan payment'}
+                                        </p>
+                                        {request.reason && (
+                                            <p style={{ margin: 0 }}>
+                                                <strong style={{ color: 'var(--ink)' }}>Reason:</strong> {request.reason}
                                             </p>
-                                            {request.reason && (
-                                                <p className="text-gray-600">
-                                                    <strong>Reason:</strong> {request.reason}
+                                        )}
+                                        <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--ink-3)' }}>
+                                            Sent {new Date(request.created_at).toLocaleDateString()} at {new Date(request.created_at).toLocaleTimeString()}
+                                        </p>
+                                    </div>
+
+                                    {request.admin_notes && (
+                                        <div style={{ marginTop: 10, padding: 10, background: 'var(--panel-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', fontSize: '0.9rem' }}>
+                                            <strong>Note from the admin</strong>
+                                            <p style={{ margin: '2px 0 0', color: 'var(--ink-2)' }}>{request.admin_notes}</p>
+                                            {request.processed_by_name && (
+                                                <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--ink-3)' }}>
+                                                    Handled by {request.processed_by_name}
                                                 </p>
                                             )}
-                                            <p className="text-xs text-gray-500">
-                                                Requested: {new Date(request.created_at).toLocaleDateString()} at {new Date(request.created_at).toLocaleTimeString()}
-                                            </p>
                                         </div>
-
-                                        {request.admin_notes && (
-                                            <div className="mt-3 p-3 bg-gray-50 rounded-lg border-l-4 border-blue-500">
-                                                <p className="text-sm text-gray-700">
-                                                    <strong>👨‍💼 Admin Notes:</strong><br/>
-                                                    {request.admin_notes}
-                                                </p>
-                                                {request.processed_by_name && (
-                                                    <p className="text-xs text-gray-500 mt-1">
-                                                        Processed by: {request.processed_by_name}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                ))
-                            )}
-                        </div>
+                                    )}
+                                </div>
+                            ))
+                        )}
                     </div>
-                </div>
+                </Card>
             </div>
-        </div>
+        </Page>
     );
 }
 

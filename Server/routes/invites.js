@@ -18,7 +18,7 @@ const generateInviteCode = () => {
 };
 
 // Short link that opens the sign-up page with the invite filled in
-const inviteLinkFor = (code) => `${process.env.FRONTEND_URL || 'https://chama-vault-aiid.vercel.app'}/join/${code}`;
+const inviteLinkFor = (code) => `${process.env.FRONTEND_URL || 'https://jazanyumba.vercel.app'}/join/${code}`;
 
 // Create an invitation (any approved member can invite; people invited by an admin are approved on sign-up).
 // With an email, the link is also emailed. Without one, the app returns a short link to copy or share on WhatsApp.

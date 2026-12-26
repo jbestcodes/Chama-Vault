@@ -1,265 +1,178 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
+import {
+  User, HandCoins, TrendingUp, Repeat, ShieldCheck, ChevronRight, LogIn,
+} from 'lucide-react';
 import Milestones from './Milestones';
 import TrialStatus from '../components/TrialStatus';
 import GroupLeaderboard from '../components/GroupLeaderboard';
 import GroupSettingsView from '../components/GroupSettingsView';
 import useSEO from '../hooks/useSEO';
+import { Page, PageHeader, Card, Alert, Loading, money, shortDate } from '../components/ui';
 
-const apiUrl = import.meta.env.VITE_API_URL; 
+const apiUrl = import.meta.env.VITE_API_URL;
+
+// One row in the "Go to" list
+function QuickLink({ to, icon: Icon, label, hint }) {
+  return (
+    <li style={{ borderBottom: '1px solid var(--line)' }}>
+      <Link
+        to={to}
+        style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 4px', color: 'var(--ink)' }}
+      >
+        <Icon size={18} aria-hidden="true" style={{ color: 'var(--brand)', flexShrink: 0 }} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: 'block', fontWeight: 600 }}>{label}</span>
+          {hint && <span style={{ display: 'block', fontSize: '0.875rem', color: 'var(--ink-2)', fontWeight: 400 }}>{hint}</span>}
+        </span>
+        <ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--ink-3)', flexShrink: 0 }} />
+      </Link>
+    </li>
+  );
+}
 
 const Dashboard = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const role = localStorage.getItem('role');
   const token = localStorage.getItem('token');
+  const isAdmin = !!role && role.toLowerCase() === 'admin';
 
   // Get user's name from localStorage if available
   const userName = localStorage.getItem('full_name');
 
-  // SEO optimization for dashboard
   useSEO({
-    title: 'Dashboard - Chama Vault | Manage Your Chama Savings',
-    description: 'Access your Chama Vault dashboard to manage savings, view group performance, track milestones, and monitor your chama activities. Secure and easy-to-use platform for Kenyan chamas.',
-    keywords: 'chama dashboard, savings management, group performance, chama milestones, Kenyan savings groups, chama administration',
-    ogTitle: 'Chama Vault Dashboard - Manage Your Savings Group',
-    ogDescription: 'Secure dashboard for managing your chama savings, tracking contributions, and monitoring group performance in Kenya.',
+    title: 'Dashboard - Jaza Nyumba',
+    description: 'Your Jaza Nyumba dashboard: your savings, your group total, loans and merry-go-round.',
+    keywords: 'chama dashboard, savings, chama loans, merry-go-round, Kenyan savings groups',
+    ogTitle: 'Jaza Nyumba dashboard',
+    ogDescription: 'See your chama savings, group total, loans and merry-go-round in one place.',
     canonical: '/dashboard'
   });
 
-  // Check if user is logged in
-  if (!token) {
-    return (
-      <div style={{ maxWidth: '600px', margin: 'auto', padding: '20px', textAlign: 'center' }}>
-        <h2 style={{ color: '#d32f2f', marginBottom: '20px' }}>Authentication Required</h2>
-        <p style={{ marginBottom: '20px' }}>You must log in to view the dashboard.</p>
-        <a href="/login" style={{
-          background: '#0F6B4F',
-          color: 'white',
-          padding: '10px 20px',
-          textDecoration: 'none',
-          borderRadius: '5px',
-          display: 'inline-block'
-        }}>
-          Go to Login
-        </a>
-      </div>
-    );
-  }
-
   useEffect(() => {
+    if (!token) return;
     const fetchDashboardData = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const res = await axios.get(`${apiUrl}/api/savings/dashboard`, { 
+        const res = await axios.get(`${apiUrl}/api/savings/dashboard`, {
           headers: {
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
           },
         });
         setData(res.data);
       } catch (err) {
-        setError(err.response?.data?.error || 'Failed to load dashboard data');
+        setError(err.response?.data?.error || 'We could not load your dashboard. Refresh the page to try again.');
       }
     };
 
     fetchDashboardData();
-  }, []);
+  }, [token]);
+
+  // Check if user is logged in
+  if (!token) {
+    return (
+      <Page narrow>
+        <Card>
+          <h1 style={{ fontSize: '1.375rem', fontWeight: 700, margin: '0 0 8px' }}>Log in to see your dashboard</h1>
+          <p style={{ color: 'var(--ink-2)', margin: '0 0 16px' }}>Your savings and group records are only shown after you log in.</p>
+          <Link to="/login" className="ui-btn ui-btn-primary">
+            <LogIn size={17} aria-hidden="true" />
+            Log in
+          </Link>
+        </Card>
+      </Page>
+    );
+  }
 
   if (error) {
-    return <p style={{ color: 'red' }}>{error}</p>;
+    return (
+      <Page>
+        <Alert tone="danger">{error}</Alert>
+      </Page>
+    );
   }
 
   if (!data) {
-    return <p>Loading dashboard...</p>;
+    return (
+      <Page>
+        <Loading label="Loading your dashboard" />
+      </Page>
+    );
   }
 
+  const isMerryGoRound = data.groupType === 'table_banking';
+  const firstName = userName ? userName.trim().split(/\s+/)[0] : '';
+
   return (
-    <div style={{ maxWidth: '600px', margin: 'auto', padding: '20px' }}>
-      {/* Greeting message */}
-      {userName && (
-        <h2
-          style={{
-            background: "#EDF6F2",
-            padding: "18px 0",
-            borderRadius: 10,
-            textAlign: "center",
-            fontWeight: 700,
-            fontSize: 28,
-            marginBottom: 18,
-            color: "#0F6B4F",
-            letterSpacing: 1
-          }}
-        >
-          Hello {userName}
-        </h2>
-      )}
+    <Page>
+      <PageHeader
+        title={firstName ? `Hello, ${firstName}` : 'Your dashboard'}
+        intro={data.group_name ? <>Group: <span style={{ textTransform: 'capitalize' }}>{data.group_name}</span></> : undefined}
+      />
 
       {/* AI Trial & Subscription Status */}
       <TrialStatus />
 
-      {/* Show admin panel link only for admins */}
-      {role && role.toLowerCase() === 'admin' && (
-        <div style={{ marginBottom: '20px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <Link to="/admin-panel">
-            <button type="button">View Admin Panel</button>
-          </Link>
-          {/* Merry-go-round Admin Link */}
-          {data.groupType === 'table_banking' && (
-            <Link to="/table-banking-admin">
-              <button type="button" style={{ background: '#0F6B4F' }}>Merry-go-round Admin</button>
-            </Link>
+      <dl className="ui-stat-row">
+        <div className="ui-stat">
+          <dt>Your savings</dt>
+          <dd>{money(data.totalSavings)}</dd>
+        </div>
+        <div className="ui-stat">
+          <dt>Group savings</dt>
+          <dd>{money(data.totalSavingsAll)}</dd>
+        </div>
+        <div className="ui-stat">
+          <dt>Members</dt>
+          <dd>{Number(data.memberCount || 0).toLocaleString('en-KE')}</dd>
+        </div>
+        <div className="ui-stat">
+          <dt>Your rank</dt>
+          <dd>{data.userRank ?? '—'}</dd>
+        </div>
+      </dl>
+
+      <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', marginBottom: 16 }}>
+        <Card title="Last contribution">
+          {data.lastContribution ? (
+            <p style={{ margin: 0, fontVariantNumeric: 'tabular-nums' }}>
+              <strong>{money(data.lastContribution.amount)}</strong>
+              <span style={{ color: 'var(--ink-2)' }}>
+                {' '}on {data.lastContribution.date ? shortDate(data.lastContribution.date) : 'an unknown date'}
+              </span>
+            </p>
+          ) : (
+            <p style={{ margin: 0, color: 'var(--ink-2)' }}>No savings recorded for you yet.</p>
           )}
-        </div>
-      )}
+        </Card>
 
-      {/* Merry-go-round Member Link - for all members in merry-go-round groups */}
-      {data.groupType === 'table_banking' && (
-        <div style={{ marginBottom: '20px' }}>
-          <Link to="/table-banking-member">
-            <button type="button" style={{ 
-              background: '#0B5A42', 
-              color: 'white', 
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: '5px',
-              cursor: 'pointer'
-            }}>
-              🔄 View Merry-go-round
-            </button>
-          </Link>
-        </div>
-      )}
-
-      <div style={{ marginTop: '20px' }}>
-        <div style={{
-          display: 'flex',
-          gap: 16,
-          marginBottom: 24,
-          flexWrap: 'wrap'
-        }}>
-          <div style={{
-            background: '#e8f5e9',
-            borderRadius: 10,
-            padding: 16,
-            minWidth: 150,
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10
-          }}>
-            <span role="img" aria-label="Money Bag" style={{ fontSize: 28 }}>💰</span>
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 16 }}>Your Savings</div>
-              <div style={{ fontSize: 18 }}>Ksh {data.totalSavings}</div>
-            </div>
-          </div>
-          <div style={{
-            background: '#fff8e1',
-            borderRadius: 10,
-            padding: 16,
-            minWidth: 150,
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10
-          }}>
-            <span role="img" aria-label="People" style={{ fontSize: 28 }}>👥</span>
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 16 }}>Members</div>
-              <div style={{ fontSize: 18 }}>{data.memberCount}</div>
-            </div>
-          </div>
-          <div style={{
-            background: '#EDF6F2',
-            borderRadius: 10,
-            padding: 16,
-            minWidth: 150,
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10
-          }}>
-            <span role="img" aria-label="Money Bag" style={{ fontSize: 28 }}>💰</span>
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 16 }}>Group Savings</div>
-              <div style={{ fontSize: 18 }}>Ksh {data.totalSavingsAll}</div>
-            </div>
-          </div>
-        </div>
-        <p>
-          <strong>Your Rank:</strong> {data.userRank}
-        </p>
-        <Link
-          to="/my-profile"
-          style={{
-            display: "inline-block",
-            background: "#0F6B4F",
-            color: "#fff",
-            padding: "10px 22px",
-            borderRadius: "8px",
-            fontWeight: 600,
-            textDecoration: "none",
-            margin: "16px 10px 16px 0"
-          }}
-        >
-          My Profile
-        </Link>
-        <Link
-          to="/loans"
-          style={{
-            display: "inline-block",
-            background: "#0F6B4F",
-            color: "#fff",
-            padding: "10px 22px",
-            borderRadius: "8px",
-            fontWeight: 600,
-            textDecoration: "none",
-            margin: "16px 10px 16px 0"
-          }}
-        >
-          Loans & Repayments
-        </Link>
-        <Link
-          to="/performance"
-          style={{
-            display: "inline-block",
-            background: "#f57c00",
-            color: "#fff",
-            padding: "10px 22px",
-            borderRadius: "8px",
-            fontWeight: 600,
-            textDecoration: "none",
-            margin: "16px 0"
-          }}
-        >
-          📊 My Performance
-        </Link>
-
-        {data.lastContribution ? (
-          <p>
-            <strong>Last Contribution:</strong> {data.lastContribution.amount} on{' '}
-            {data.lastContribution.date
-              ? new Date(data.lastContribution.date).toLocaleDateString()
-              : 'No date'}
-          </p>
-        ) : (
-          <p><strong>Last Contribution:</strong> No contributions yet</p>
-        )}
-
-        {data.group_name && (
-          <p><strong>Group:</strong> {data.group_name}</p>
-        )}
+        <Card title="Go to" style={{ marginTop: 0 }}>
+          <ul style={{ listStyle: 'none', padding: 0, margin: '-8px 0 0' }}>
+            {isAdmin && (
+              <QuickLink to="/admin-panel" icon={ShieldCheck} label="Admin panel" hint="Record savings and manage members" />
+            )}
+            {isAdmin && isMerryGoRound && (
+              <QuickLink to="/table-banking-admin" icon={Repeat} label="Run the merry-go-round" hint="Order, rounds and payments" />
+            )}
+            {isMerryGoRound && (
+              <QuickLink to="/table-banking-member" icon={Repeat} label="Merry-go-round" hint="Your turn and contributions" />
+            )}
+            <QuickLink to="/my-profile" icon={User} label="My profile" hint="Your details and savings history" />
+            <QuickLink to="/loans" icon={HandCoins} label="Loans and repayments" />
+            <QuickLink to="/performance" icon={TrendingUp} label="My performance" />
+          </ul>
+        </Card>
       </div>
-      
+
       {/* Group Settings View for Members */}
       <GroupSettingsView />
-      
+
       {/* Group Leaderboard */}
       <GroupLeaderboard />
-      
+
       <Milestones />
-    </div>
+    </Page>
   );
 };
 

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { Check, X } from "lucide-react";
+import { Card, Button, Alert, Empty, Loading } from "./ui";
 
 const apiUrl = import.meta.env.VITE_API_URL;
 const ksh = (n) => `KSh ${Number(n || 0).toLocaleString()}`;
@@ -20,7 +22,7 @@ export default function WithdrawalQueue() {
       });
       setRequests(res.data.requests || []);
     } catch {
-      setMessage("Could not load withdrawal requests.");
+      setMessage("Could not load withdrawal requests. Refresh the page to try again.");
     } finally {
       setLoading(false);
     }
@@ -51,51 +53,53 @@ export default function WithdrawalQueue() {
   const typeLabel = { emergency: "Emergency", loan_payment: "Pay loan from savings", quit_group: "Leaving the group" };
 
   return (
-    <div style={{ marginBottom: 32, background: "#fff", border: "1px solid #D4ECE2", padding: 16, borderRadius: 8 }}>
-      <h3>Withdrawal requests</h3>
-      {message && <p style={{ color: "#0B5A42" }}>{message}</p>}
-      {loading ? (
-        <p>Loading…</p>
-      ) : requests.length === 0 ? (
-        <p style={{ color: "#4A5A53" }}>No withdrawal requests are waiting.</p>
-      ) : (
-        <table style={{ borderCollapse: "collapse", width: "100%" }}>
-          <thead>
-            <tr>
-              {["Member", "Amount", "Saved", "Type", "Reason", ""].map((h) => (
-                <th key={h} style={{ border: "1px solid #ccc", padding: 8, textAlign: "left" }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {requests.map((r) => (
-              <tr key={r.id}>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>{r.member_name}</td>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>{ksh(r.amount)}</td>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>{ksh(r.member_total_savings)}</td>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>{typeLabel[r.request_type] || r.request_type}</td>
-                <td style={{ border: "1px solid #ccc", padding: 8 }}>{r.reason}</td>
-                <td style={{ border: "1px solid #ccc", padding: 8, whiteSpace: "nowrap" }}>
-                  <button
-                    disabled={busy === r.id}
-                    onClick={() => decide(r.id, "approved")}
-                    style={{ background: "#0F6B4F", color: "#fff", border: "none", borderRadius: 4, padding: "4px 10px", marginRight: 6 }}
-                  >
-                    Approve
-                  </button>
-                  <button
-                    disabled={busy === r.id}
-                    onClick={() => decide(r.id, "rejected")}
-                    style={{ background: "#fff", color: "#C0392B", border: "1px solid #C0392B", borderRadius: 4, padding: "4px 10px" }}
-                  >
-                    Reject
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <Card title="Withdrawal requests" intro="Requests from members waiting for your decision." style={{ marginBottom: 32 }}>
+      {message && (
+        <div className="ui-alert ui-alert-ok" role="status">
+          <div style={{ flex: 1 }}>{message}</div>
+        </div>
       )}
-    </div>
+      {loading ? (
+        <Loading label="Loading withdrawal requests" />
+      ) : requests.length === 0 ? (
+        <Empty title="Nothing waiting">No withdrawal requests are waiting.</Empty>
+      ) : (
+        <div className="ui-table-wrap">
+          <table className="ui-table">
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th className="num">Amount</th>
+                <th className="num">Saved</th>
+                <th>Type</th>
+                <th>Reason</th>
+                <th><span className="visually-hidden">Decision</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {requests.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.member_name}</td>
+                  <td className="num">{ksh(r.amount)}</td>
+                  <td className="num">{ksh(r.member_total_savings)}</td>
+                  <td>{typeLabel[r.request_type] || r.request_type}</td>
+                  <td>{r.reason}</td>
+                  <td>
+                    <div className="ui-row" style={{ flexWrap: "nowrap" }}>
+                      <Button size="sm" icon={Check} disabled={busy === r.id} onClick={() => decide(r.id, "approved")}>
+                        Approve
+                      </Button>
+                      <Button size="sm" variant="danger" icon={X} disabled={busy === r.id} onClick={() => decide(r.id, "rejected")}>
+                        Reject
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }

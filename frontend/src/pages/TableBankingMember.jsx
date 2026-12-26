@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-
+import { RefreshCw, CircleCheck, Clock, Gift } from 'lucide-react';
+import { Page, PageHeader, Card, Badge, Empty, Loading, money } from '../components/ui';
 const apiUrl = import.meta.env.VITE_API_URL;
 
 const TableBankingMember = () => {
@@ -25,36 +26,38 @@ const TableBankingMember = () => {
         }
     };
 
-    const getPerformanceColor = (performance) => {
+    const getPerformanceTone = (performance) => {
         switch (performance?.rating) {
-            case 'excellent': return '#1A7D5D';
-            case 'good': return '#ff9800';
-            case 'poor': return '#f44336';
-            default: return '#757575';
+            case 'excellent': return 'ok';
+            case 'good': return 'info';
+            case 'poor': return 'warn';
+            default: return 'neutral';
         }
     };
 
     const getPerformanceText = (performance) => {
         switch (performance?.rating) {
-            case 'excellent': return 'Excellent Payer';
-            case 'good': return 'Good Payer';
-            case 'poor': return 'Needs Improvement';
-            default: return 'New Member';
+            case 'excellent': return 'Pays on time';
+            case 'good': return 'Mostly on time';
+            case 'poor': return 'Often late';
+            default: return 'New member';
         }
     };
 
     const formatDate = (date) => {
         if (!date) return 'N/A';
-        return new Date(date).toLocaleDateString('en-GB');
+        const d = new Date(date);
+        if (Number.isNaN(d.getTime())) return 'N/A';
+        return d.toLocaleDateString('en-GB');
     };
 
-    const getStatusColor = (status) => {
+    const getStatusTone = (status) => {
         switch (status) {
-            case 'paid': return '#1A7D5D';
-            case 'late': return '#ff9800';
-            case 'pending': return '#0F6B4F';
-            case 'partially_paid': return '#ff5722';
-            default: return '#757575';
+            case 'paid': return 'ok';
+            case 'late': return 'warn';
+            case 'pending': return 'neutral';
+            case 'partially_paid': return 'warn';
+            default: return 'neutral';
         }
     };
 
@@ -62,276 +65,180 @@ const TableBankingMember = () => {
         switch (status) {
             case 'paid': return 'Paid';
             case 'late': return 'Late';
-            case 'pending': return 'Pending';
-            case 'partially_paid': return 'Partial';
+            case 'pending': return 'Not paid yet';
+            case 'partially_paid': return 'Part paid';
             default: return 'Unknown';
         }
     };
 
     if (loading) {
-        return <div style={{ padding: '20px', textAlign: 'center' }}>Loading your merry-go-round dashboard...</div>;
+        return <Page narrow><Loading label="Loading your merry-go-round" /></Page>;
     }
 
     if (!dashboardData?.group || dashboardData.group.group_type !== 'table_banking') {
         return (
-            <div style={{ padding: '20px', textAlign: 'center' }}>
-                <h2>Not a Merry-go-round Group</h2>
-                <p>This group is not set up as a merry-go-round.</p>
-            </div>
+            <Page narrow>
+                <PageHeader title="Merry-go-round" />
+                <Card>
+                    <Empty icon={RefreshCw} title="This group is not a merry-go-round">
+                        Your group admin chose a different group type, so there is no rotation to show.
+                    </Empty>
+                </Card>
+            </Page>
         );
     }
 
     const { group, currentCycle, memberOrder, contributions, performance, members } = dashboardData;
+    const isMyTurn = memberOrder && currentCycle && memberOrder.position === currentCycle.current_recipient_position;
+    const turnsAhead = memberOrder && currentCycle ? memberOrder.position - currentCycle.current_recipient_position : 0;
 
     return (
-        <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px' }}>
-            {/* Header */}
-            <div style={{ 
-                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
-                color: 'white',
-                padding: '30px',
-                borderRadius: '15px',
-                marginBottom: '30px',
-                textAlign: 'center'
-            }}>
-                <h1 style={{ margin: '0 0 10px 0', fontSize: '28px' }}>🔄 Merry-go-round</h1>
-                <p style={{ margin: 0, opacity: 0.9 }}>{group.group_name}</p>
-            </div>
+        <Page narrow>
+            <PageHeader title="Merry-go-round" intro={group.group_name} />
 
             {!currentCycle ? (
-                <div style={{ 
-                    background: 'white',
-                    border: '2px dashed #e1e5e9',
-                    borderRadius: '15px',
-                    padding: '40px',
-                    textAlign: 'center',
-                    marginBottom: '30px'
-                }}>
-                    <h3 style={{ margin: '0 0 15px 0', color: '#1B2A24' }}>No Active Cycle</h3>
-                    <p style={{ color: '#4A5A53', margin: 0 }}>
-                        Wait for your admin to start a new merry-go-round cycle.
-                    </p>
-                </div>
+                <Card>
+                    <Empty icon={RefreshCw} title="No round running">
+                        Your admin has not started a merry-go-round round yet. It will show here when they do.
+                    </Empty>
+                </Card>
             ) : (
                 <>
-                    {/* Cycle Overview */}
-                    <div style={{ 
-                        background: 'white',
-                        border: '1px solid #e1e5e9',
-                        borderRadius: '15px',
-                        padding: '25px',
-                        marginBottom: '30px',
-                        boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-                    }}>
-                        <h2 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Current Cycle #{currentCycle.cycle_number}</h2>
-                        
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '15px', marginBottom: '25px' }}>
-                            <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
-                                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
-                                    KSh {currentCycle.contribution_amount?.toLocaleString()}
-                                </div>
-                                <div style={{ color: '#4A5A53', fontSize: '14px' }}>Contribution Amount</div>
+                    {/* Cycle overview */}
+                    <Card title={`Round ${currentCycle.cycle_number}`}>
+                        <dl className="ui-stat-row">
+                            <div className="ui-stat">
+                                <dt>Each person pays</dt>
+                                <dd>{money(currentCycle.contribution_amount)}</dd>
                             </div>
-                            <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
-                                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
-                                    {currentCycle.frequency}
-                                </div>
-                                <div style={{ color: '#4A5A53', fontSize: '14px' }}>Frequency</div>
+                            <div className="ui-stat">
+                                <dt>How often</dt>
+                                <dd style={{ textTransform: 'capitalize' }}>{currentCycle.frequency}</dd>
                             </div>
                             {memberOrder && (
-                                <div style={{ textAlign: 'center', padding: '15px', background: '#F7F8F6', borderRadius: '10px' }}>
-                                    <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0F6B4F' }}>
-                                        #{memberOrder.position}
-                                    </div>
-                                    <div style={{ color: '#4A5A53', fontSize: '14px' }}>Your Turn</div>
+                                <div className="ui-stat">
+                                    <dt>Your place in the order</dt>
+                                    <dd>{memberOrder.position}</dd>
                                 </div>
                             )}
-                        </div>
+                        </dl>
 
                         {memberOrder && (
-                            <div style={{ 
-                                background: memberOrder.position === currentCycle.current_recipient_position ? '#fff3cd' : '#F7F8F6',
-                                border: memberOrder.position === currentCycle.current_recipient_position ? '2px solid #ffc107' : '1px solid #e1e5e9',
-                                borderRadius: '10px',
-                                padding: '20px',
-                                textAlign: 'center'
-                            }}>
-                                {memberOrder.position === currentCycle.current_recipient_position ? (
+                            isMyTurn ? (
+                                <div className="ui-alert ui-alert-ok" role="status" style={{ marginBottom: 0 }}>
+                                    <Gift size={18} aria-hidden="true" />
                                     <div>
-                                        <h3 style={{ margin: '0 0 10px 0', color: '#856404' }}>🎉 It's Your Turn!</h3>
-                                        <p style={{ margin: 0, color: '#856404' }}>
-                                            You are receiving the pooled contributions this round
-                                        </p>
+                                        <strong>It is your turn.</strong> You receive the pot this time.
                                     </div>
-                                ) : memberOrder.position < currentCycle.current_recipient_position ? (
-                                    <div>
-                                        <h3 style={{ margin: '0 0 10px 0', color: '#1A7D5D' }}>✅ You've Received</h3>
-                                        <p style={{ margin: 0, color: '#1A7D5D' }}>
-                                            You received KSh {memberOrder.amount_received?.toLocaleString() || 'N/A'}
-                                        </p>
-                                    </div>
-                                ) : (
-                                    <div>
-                                        <h3 style={{ margin: '0 0 10px 0', color: '#4A5A53' }}>⏳ Your Turn is Coming</h3>
-                                        <p style={{ margin: 0, color: '#4A5A53' }}>
-                                            You're #{memberOrder.position - currentCycle.current_recipient_position} in line
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Payment Performance */}
-                    <div style={{ 
-                        background: 'white',
-                        border: '1px solid #e1e5e9',
-                        borderRadius: '15px',
-                        padding: '25px',
-                        marginBottom: '30px',
-                        boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-                    }}>
-                        <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Your Payment Performance</h3>
-                        
-                        <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '15px',
-                            padding: '20px',
-                            background: '#F7F8F6',
-                            borderRadius: '10px'
-                        }}>
-                            <div style={{
-                                width: '50px',
-                                height: '50px',
-                                borderRadius: '50%',
-                                background: getPerformanceColor(performance),
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: 'white',
-                                fontWeight: 'bold',
-                                fontSize: '18px'
-                            }}>
-                                {performance?.percentage ? `${performance.percentage.toFixed(0)}%` : 'NEW'}
-                            </div>
-                            <div style={{ flex: 1 }}>
-                                <div style={{ 
-                                    fontWeight: '600', 
-                                    color: getPerformanceColor(performance),
-                                    marginBottom: '5px'
-                                }}>
-                                    {getPerformanceText(performance)}
                                 </div>
+                            ) : memberOrder.position < currentCycle.current_recipient_position ? (
+                                <div className="ui-alert ui-alert-ok" role="status" style={{ marginBottom: 0 }}>
+                                    <CircleCheck size={18} aria-hidden="true" />
+                                    <div>
+                                        <strong>You have had your turn.</strong>{' '}
+                                        {memberOrder.amount_received != null
+                                            ? `You received ${money(memberOrder.amount_received)}.`
+                                            : 'The amount you received is not recorded.'}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="ui-alert" role="status" style={{ marginBottom: 0, background: 'var(--panel-2)', borderColor: 'var(--line)', color: 'var(--ink)' }}>
+                                    <Clock size={18} aria-hidden="true" />
+                                    <div>
+                                        <strong>Your turn is coming.</strong>{' '}
+                                        {turnsAhead === 1
+                                            ? 'You are next.'
+                                            : `${turnsAhead - 1} ${turnsAhead - 1 === 1 ? 'person receives' : 'people receive'} before you.`}
+                                    </div>
+                                </div>
+                            )
+                        )}
+                    </Card>
+
+                    {/* Payment record */}
+                    <Card title="Your payment record" intro="Your admin marks each payment as early, on time or late.">
+                        <div className="ui-row" style={{ gap: 14 }}>
+                            <div style={{ fontSize: '1.6rem', fontWeight: 700, minWidth: 64 }}>
+                                {performance?.percentage ? `${performance.percentage.toFixed(0)}%` : '—'}
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <Badge tone={getPerformanceTone(performance)}>{getPerformanceText(performance)}</Badge>
                                 {performance?.total > 0 && (
-                                    <div style={{ fontSize: '14px', color: '#4A5A53' }}>
-                                        {performance.onTimePayments} on-time payments out of {performance.total} total
+                                    <div style={{ fontSize: '0.9rem', color: 'var(--ink-2)', marginTop: 4 }}>
+                                        {performance.onTimePayments} of {performance.total} payments on time
                                     </div>
                                 )}
                             </div>
                         </div>
-                    </div>
+                    </Card>
                 </>
             )}
 
-            {/* Contribution History */}
+            {/* Contribution history */}
             {contributions && contributions.length > 0 && (
-                <div style={{ 
-                    background: 'white',
-                    border: '1px solid #e1e5e9',
-                    borderRadius: '15px',
-                    padding: '25px',
-                    marginBottom: '30px',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-                }}>
-                    <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Your Contribution History</h3>
-                    
-                    {contributions.slice(0, 5).map((contribution, index) => (
-                        <div key={contribution._id} style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: '15px 0',
-                            borderBottom: index < contributions.length - 1 ? '1px solid #f0f0f0' : 'none'
-                        }}>
-                            <div>
-                                <div style={{ fontWeight: '500', color: '#1B2A24' }}>
-                                    KSh {contribution.expected_amount.toLocaleString()} 
-                                    {contribution.status !== 'pending' && (
-                                        <span style={{ color: '#4A5A53' }}>
-                                            {' '}(Paid: KSh {contribution.paid_amount.toLocaleString()})
-                                        </span>
-                                    )}
-                                </div>
-                                <div style={{ fontSize: '12px', color: '#4A5A53' }}>
-                                    Due: {formatDate(contribution.due_date)}
-                                    {contribution.paid_date && (
-                                        <span> • Paid: {formatDate(contribution.paid_date)}</span>
-                                    )}
-                                    {contribution.days_late > 0 && (
-                                        <span style={{ color: '#f44336' }}> • {contribution.days_late} days late</span>
-                                    )}
-                                </div>
-                            </div>
-                            <div style={{
-                                background: getStatusColor(contribution.status),
-                                color: 'white',
-                                padding: '6px 12px',
-                                borderRadius: '15px',
-                                fontSize: '12px',
-                                fontWeight: '500'
-                            }}>
-                                {getStatusText(contribution.status)}
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                <Card title="Your recent payments">
+                    <div className="ui-table-wrap">
+                        <table className="ui-table">
+                            <thead>
+                                <tr>
+                                    <th>Due</th>
+                                    <th className="num">Expected</th>
+                                    <th className="num">Paid</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {contributions.slice(0, 5).map((contribution) => (
+                                    <tr key={contribution._id}>
+                                        <td>
+                                            {formatDate(contribution.due_date)}
+                                            {contribution.paid_date && (
+                                                <div style={{ fontSize: '0.8rem', color: 'var(--ink-3)' }}>Paid {formatDate(contribution.paid_date)}</div>
+                                            )}
+                                            {contribution.days_late > 0 && (
+                                                <div style={{ fontSize: '0.8rem', color: 'var(--warn)' }}>{contribution.days_late} days late</div>
+                                            )}
+                                        </td>
+                                        <td className="num">{money(contribution.expected_amount)}</td>
+                                        <td className="num">{contribution.status !== 'pending' ? money(contribution.paid_amount) : '—'}</td>
+                                        <td><Badge tone={getStatusTone(contribution.status)}>{getStatusText(contribution.status)}</Badge></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </Card>
             )}
 
-            {/* Group Members */}
+            {/* Group members */}
             {members && members.length > 0 && (
-                <div style={{ 
-                    background: 'white',
-                    border: '1px solid #e1e5e9',
-                    borderRadius: '15px',
-                    padding: '25px',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-                }}>
-                    <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24' }}>Group Members</h3>
-                    
-                    <div style={{ display: 'grid', gap: '10px' }}>
+                <Card title="Group members">
+                    <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                         {members.map((member, index) => (
-                            <div key={member._id} style={{
-                                display: 'flex',
+                            <li key={member._id} className="ui-row" style={{
                                 justifyContent: 'space-between',
-                                alignItems: 'center',
-                                padding: '12px 0',
-                                borderBottom: index < members.length - 1 ? '1px solid #f0f0f0' : 'none'
+                                padding: '10px 0',
+                                borderBottom: index < members.length - 1 ? '1px solid var(--line)' : 'none'
                             }}>
-                                <div>
-                                    <div style={{ fontWeight: '500', color: '#1B2A24' }}>{member.full_name}</div>
-                                    <div style={{ fontSize: '12px', color: '#4A5A53' }}>{member.phone}</div>
+                                <div style={{ minWidth: 0 }}>
+                                    <div style={{ fontWeight: 600 }}>{member.full_name}</div>
+                                    <div style={{ fontSize: '0.85rem', color: 'var(--ink-3)' }}>{member.phone}</div>
                                 </div>
-                                {currentCycle && memberOrder && (
-                                    <div style={{ fontSize: '12px', color: '#4A5A53' }}>
-                                        {(() => {
-                                            const memberPos = currentCycle.member_order.find(
-                                                order => order.member_id === member._id
-                                            );
-                                            if (!memberPos) return '';
-                                            
-                                            if (memberPos.has_received) return '✅ Received';
-                                            if (memberPos.position === currentCycle.current_recipient_position) return '🎯 Current';
-                                            return `#${memberPos.position}`;
-                                        })()}
-                                    </div>
-                                )}
-                            </div>
+                                {currentCycle && memberOrder && (() => {
+                                    const memberPos = currentCycle.member_order.find(
+                                        order => order.member_id === member._id
+                                    );
+                                    if (!memberPos) return null;
+                                    if (memberPos.has_received) return <Badge tone="neutral" icon={CircleCheck}>Received</Badge>;
+                                    if (memberPos.position === currentCycle.current_recipient_position) return <Badge tone="ok">Receiving now</Badge>;
+                                    return <span style={{ fontSize: '0.875rem', color: 'var(--ink-2)' }}>Turn {memberPos.position}</span>;
+                                })()}
+                            </li>
                         ))}
-                    </div>
-                </div>
+                    </ul>
+                </Card>
             )}
-        </div>
+        </Page>
     );
 };
 

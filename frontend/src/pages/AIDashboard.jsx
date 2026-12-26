@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Send, Lightbulb, Activity, LogIn } from 'lucide-react';
 import TrialStatus from '../components/TrialStatus';
+import { Page, PageHeader, Card } from '../components/ui';
 
 const AIDashboard = () => {
     const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -29,7 +31,7 @@ const AIDashboard = () => {
             fetchInitialAIData(token);
         } else {
             setMessages([{
-                text: "Welcome to Jaza Nyumba AI! 🤖 I'd love to help you with personalized financial advice, but you need to be logged in first.",
+                text: "This is the Jaza Nyumba assistant. Log in and it can answer questions about your own savings and loans.",
                 isUser: false,
                 timestamp: new Date()
             }]);
@@ -54,7 +56,7 @@ const AIDashboard = () => {
             setHealthData(healthJson.health);
 
             setMessages([{
-                text: "Hello! I've analyzed your latest data. Check your personalized insights on the side or ask me anything! 🤖",
+                text: "Hello. I have read your latest records. Your tip and savings health are shown with this chat. Ask me about your savings, loans or goals.",
                 isUser: false,
                 timestamp: new Date()
             }]);
@@ -99,85 +101,104 @@ const AIDashboard = () => {
         }
     };
 
+    const bubble = (isUser) => ({
+        maxWidth: '85%',
+        padding: '10px 14px',
+        borderRadius: 12,
+        fontSize: '0.95rem',
+        lineHeight: 1.5,
+        whiteSpace: 'pre-wrap',
+        overflowWrap: 'anywhere',
+        background: isUser ? 'var(--brand)' : 'var(--panel)',
+        color: isUser ? '#fff' : 'var(--ink)',
+        border: isUser ? '1px solid var(--brand)' : '1px solid var(--line)',
+    });
+
     return (
-        <div className="min-h-screen bg-slate-50 p-4 md:p-8">
-            <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
-                
-                {/* Left Column: Insights & Stats */}
-                <div className="space-y-6">
-                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-blue-100">
-                        <h2 className="text-lg font-bold text-blue-900 mb-4 flex items-center gap-2">
-                            <span>💡</span> Personal Nudge
-                        </h2>
-                        <p className="text-sm text-gray-700 leading-relaxed italic">
-                            "{nudge || 'Analyzing your savings pattern...'}"
+        <Page>
+            <PageHeader
+                title="Assistant"
+                intro="Ask questions about your savings, loans and goals. Answers come from your own records and can be wrong, so check anything important with your group admin."
+            />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+                {/* Left column: tip and savings health */}
+                <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                    <Card title={<span className="ui-row"><Lightbulb size={18} aria-hidden="true" style={{ color: 'var(--brand)' }} />Tip for you</span>}>
+                        <p style={{ margin: 0, color: 'var(--ink-2)', lineHeight: 1.6 }}>
+                            {nudge || (isLoggedIn ? 'Reading your savings records…' : 'Log in to see a tip based on your savings.')}
                         </p>
-                    </div>
+                    </Card>
 
                     {healthData && (
-                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-green-100">
-                            <h2 className="text-lg font-bold text-green-900 mb-4">Savings Health</h2>
-                            <div className="flex items-center gap-4 mb-4">
-                                <div className="text-3xl font-bold text-green-600">{healthData.score}%</div>
-                                <div className="text-xs uppercase tracking-wider font-semibold px-2 py-1 bg-green-100 text-green-700 rounded">
-                                    {healthData.status}
-                                </div>
+                        <Card title={<span className="ui-row"><Activity size={18} aria-hidden="true" style={{ color: 'var(--brand)' }} />Savings health</span>}>
+                            <div className="ui-row" style={{ gap: 12, marginBottom: 8 }}>
+                                <div style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--ink)' }}>{healthData.score}%</div>
+                                <span className="ui-badge ui-badge-ok">{healthData.status}</span>
                             </div>
-                            <p className="text-xs text-gray-500">{healthData.summary}</p>
-                        </div>
+                            <p style={{ margin: 0, color: 'var(--ink-2)', fontSize: '0.9rem' }}>{healthData.summary}</p>
+                        </Card>
                     )}
-                    
-                    {isLoggedIn && <TrialStatus />}
+
+                    {isLoggedIn && <div style={{ marginTop: 16 }}><TrialStatus /></div>}
                 </div>
 
-                {/* Right Column: Main Chat */}
-                <div className="lg:col-span-2 flex flex-col h-[600px] bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
-                    <div className="p-4 bg-blue-600 text-white flex justify-between items-center">
-                        <h1 className="font-bold">AI Financial Assistant</h1>
-                        <span className="text-xs bg-blue-500 px-2 py-1 rounded">Live Analysis</span>
+                {/* Right column: chat */}
+                <section
+                    className="ui-card"
+                    aria-label="Chat with the assistant"
+                    style={{ flex: '2 1 420px', minWidth: 0, padding: 0, display: 'flex', flexDirection: 'column', height: 600, maxHeight: '80vh', overflow: 'hidden' }}
+                >
+                    <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--line)' }}>
+                        <h2 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0 }}>Chat</h2>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+                    <div style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12, background: 'var(--panel-2)' }} aria-live="polite">
                         {!isLoggedIn ? (
-                            <div className="text-center py-20">
-                                <p className="mb-4">Please login to access AI features</p>
-                                <Link to="/login" className="bg-blue-600 text-white px-6 py-2 rounded-full">Login</Link>
+                            <div className="ui-empty">
+                                <p style={{ marginBottom: 12 }}>Log in to use the assistant.</p>
+                                <Link to="/login" className="ui-btn ui-btn-primary">
+                                    <LogIn size={17} aria-hidden="true" />
+                                    Log in
+                                </Link>
                             </div>
                         ) : (
                             messages.map((m, i) => (
-                                <div key={i} className={`flex ${m.isUser ? 'justify-end' : 'justify-start'}`}>
-                                    <div className={`max-w-[80%] p-3 rounded-2xl text-sm ${
-                                        m.isUser ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-white text-gray-800 shadow-sm rounded-tl-none'
-                                    }`}>
-                                        {m.text}
-                                    </div>
+                                <div key={i} style={{ display: 'flex', justifyContent: m.isUser ? 'flex-end' : 'flex-start' }}>
+                                    <div style={bubble(m.isUser)}>{m.text}</div>
                                 </div>
                             ))
                         )}
-                        {isLoading && <div className="text-xs text-gray-400 animate-pulse">AI is thinking...</div>}
+                        {isLoading && <div className="ui-muted" style={{ fontSize: '0.875rem' }}>Writing an answer…</div>}
                         <div ref={messagesEndRef} />
                     </div>
 
-                    <div className="p-4 bg-white border-t">
-                        <div className="flex gap-2">
-                            <input 
-                                className="flex-1 bg-gray-100 border-none rounded-full px-4 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+                    <div style={{ padding: 12, borderTop: '1px solid var(--line)', background: 'var(--panel)' }}>
+                        <label htmlFor="assistant-question" className="ui-label" style={{ display: 'block', marginBottom: 6 }}>
+                            Your question
+                        </label>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                            <input
+                                id="assistant-question"
+                                className="ui-input"
+                                style={{ flex: 1, minWidth: 0 }}
                                 value={userInput}
                                 onChange={(e) => setUserInput(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                                placeholder="Ask about loans, savings, or goals..."
+                                placeholder="For example: how much have I saved this year?"
                             />
-                            <button 
+                            <button
+                                type="button"
                                 onClick={handleSendMessage}
-                                className="bg-blue-600 text-white p-2 rounded-full hover:bg-blue-700 transition-colors"
+                                className="ui-btn ui-btn-primary"
                             >
-                                🚀
+                                <Send size={17} aria-hidden="true" />
+                                Send
                             </button>
                         </div>
                     </div>
-                </div>
+                </section>
             </div>
-        </div>
+        </Page>
     );
 };
 

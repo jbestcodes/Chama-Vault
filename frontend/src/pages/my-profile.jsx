@@ -5,6 +5,8 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 import NotificationSchedule from '../components/NotificationSchedule';
 import AccountStatement from '../components/AccountStatement';
 import useSEO from '../hooks/useSEO';
+import { Banknote, HandCoins, TrendingUp, Sparkles, LayoutDashboard, Pencil, Bell } from 'lucide-react';
+import { Page, PageHeader, Card, Alert, Loading, money, shortDate } from '../components/ui';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 
@@ -19,11 +21,11 @@ function MyProfile() {
 
   // SEO optimization for profile page
   useSEO({
-    title: 'My Profile - Chama Vault | Manage Your Account',
-    description: 'View and manage your Chama Vault profile, track your savings contributions, view account statements, and customize your preferences. Secure platform for Kenyan chama members.',
-    keywords: 'chama profile, account management, savings tracking, account statement, SMS preferences, Kenyan savings',
-    ogTitle: 'My Profile - Chama Vault Account Management',
-    ogDescription: 'Manage your chama savings account, view statements, and customize preferences on Chama Vault.',
+    title: 'My profile - Jaza Nyumba',
+    description: 'Your Jaza Nyumba profile: your details, savings history and account statement.',
+    keywords: 'chama profile, savings history, account statement, Kenyan savings groups',
+    ogTitle: 'My profile - Jaza Nyumba',
+    ogDescription: 'Your chama details, savings history and account statement on Jaza Nyumba.',
     canonical: '/my-profile'
   });
 
@@ -41,7 +43,7 @@ function MyProfile() {
         setFullName(response.data.full_name);
         setPhone(response.data.phone);
       } catch (err) {
-        setError('Error fetching profile');
+        setError('We could not load your profile. Refresh the page to try again.');
         console.error('Error fetching profile:', err);
       } finally {
         setLoading(false);
@@ -66,474 +68,241 @@ function MyProfile() {
           },
         }
       );
-      setSuccess('Profile updated successfully.');
+      setSuccess('Your details are saved.');
       setProfile({ ...profile, full_name: fullName, phone });
       setEditMode(false);
     } catch (err) {
-      setError('Error updating profile');
+      setError('We could not save your details. Check them and try again.');
     }
   };
 
-  if (loading) return <p>Loading profile...</p>;
-  if (error) return <p style={{ color: 'red' }}>{error}</p>;
+  if (loading) return <Page><Loading label="Loading your profile" /></Page>;
+  // A failed profile update keeps the page; only a failed load replaces it
+  if (error && !profile) return <Page><Alert tone="danger">{error}</Alert></Page>;
   if (!profile) return null;
 
   // Find the logged-in member's name (case-insensitive match)
   const myName = profile.full_name?.toLowerCase();
+  const rowStyle = { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--line)' };
 
   return (
-    <div style={{ maxWidth: 1100, margin: "40px auto", padding: 24, background: "#fff", borderRadius: 8 }}>
-      <h2>My Profile</h2>
+    <Page>
+      <PageHeader title="My profile" intro="Your details, your savings and where you stand in the group." />
 
-      {/* Quick Actions Section */}
-      <div style={{ 
-        background: "linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)", 
-        borderRadius: 12, 
-        padding: 20, 
-        marginBottom: 32,
-        color: "white"
-      }}>
-        <h3 style={{ margin: "0 0 16px 0", color: "white" }}>🚀 Quick Actions</h3>
-        <div style={{ 
-          display: "grid", 
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", 
-          gap: 16 
-        }}>
-          <Link 
-            to="/withdrawal-request" 
-            style={{ 
-              textDecoration: "none",
-              background: "rgba(255,255,255,0.2)",
-              padding: "16px 20px",
-              borderRadius: "10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              transition: "all 0.3s ease",
-              border: "1px solid rgba(255,255,255,0.3)",
-              color: "white",
-              fontWeight: "500"
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.3)";
-              e.target.style.transform = "translateY(-2px)";
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.2)";
-              e.target.style.transform = "translateY(0)";
-            }}
-          >
-            <span style={{ marginRight: "8px", fontSize: "18px" }}>💰</span>
-            Withdrawal Request
+      <Card title="Go to">
+        <div className="ui-row">
+          <Link to="/withdrawal-request" className="ui-btn ui-btn-secondary ui-btn-sm">
+            <Banknote size={15} aria-hidden="true" /> Request a withdrawal
           </Link>
-
-          <Link 
-            to="/ai-dashboard" 
-            style={{ 
-              textDecoration: "none",
-              background: "rgba(255,255,255,0.2)",
-              padding: "16px 20px",
-              borderRadius: "10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              transition: "all 0.3s ease",
-              border: "1px solid rgba(255,255,255,0.3)",
-              color: "white",
-              fontWeight: "500"
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.3)";
-              e.target.style.transform = "translateY(-2px)";
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.2)";
-              e.target.style.transform = "translateY(0)";
-            }}
-          >
-            <span style={{ marginRight: "8px", fontSize: "18px" }}>🤖</span>
-            AI Assistant
+          <Link to="/loans" className="ui-btn ui-btn-secondary ui-btn-sm">
+            <HandCoins size={15} aria-hidden="true" /> My loans
           </Link>
-
-          <Link 
-            to="/loans" 
-            style={{ 
-              textDecoration: "none",
-              background: "rgba(255,255,255,0.2)",
-              padding: "16px 20px",
-              borderRadius: "10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              transition: "all 0.3s ease",
-              border: "1px solid rgba(255,255,255,0.3)",
-              color: "white",
-              fontWeight: "500"
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.3)";
-              e.target.style.transform = "translateY(-2px)";
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.2)";
-              e.target.style.transform = "translateY(0)";
-            }}
-          >
-            <span style={{ marginRight: "8px", fontSize: "18px" }}>🏦</span>
-            My Loans
+          <Link to="/performance" className="ui-btn ui-btn-secondary ui-btn-sm">
+            <TrendingUp size={15} aria-hidden="true" /> My performance
           </Link>
-
-          <Link 
-            to="/performance" 
-            style={{ 
-              textDecoration: "none",
-              background: "rgba(255,255,255,0.2)",
-              padding: "16px 20px",
-              borderRadius: "10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              transition: "all 0.3s ease",
-              border: "1px solid rgba(255,255,255,0.3)",
-              color: "white",
-              fontWeight: "500"
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.3)";
-              e.target.style.transform = "translateY(-2px)";
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.2)";
-              e.target.style.transform = "translateY(0)";
-            }}
-          >
-            <span style={{ marginRight: "8px", fontSize: "18px" }}>📈</span>
-            My Performance
+          <Link to="/ai-dashboard" className="ui-btn ui-btn-secondary ui-btn-sm">
+            <Sparkles size={15} aria-hidden="true" /> AI assistant
           </Link>
-
-          <Link 
-            to="/dashboard" 
-            style={{ 
-              textDecoration: "none",
-              background: "rgba(255,255,255,0.2)",
-              padding: "16px 20px",
-              borderRadius: "10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              transition: "all 0.3s ease",
-              border: "1px solid rgba(255,255,255,0.3)",
-              color: "white",
-              fontWeight: "500"
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.3)";
-              e.target.style.transform = "translateY(-2px)";
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = "rgba(255,255,255,0.2)";
-              e.target.style.transform = "translateY(0)";
-            }}
-          >
-            <span style={{ marginRight: "8px", fontSize: "18px" }}>📊</span>
-            Dashboard
+          <Link to="/dashboard" className="ui-btn ui-btn-secondary ui-btn-sm">
+            <LayoutDashboard size={15} aria-hidden="true" /> Dashboard
           </Link>
         </div>
-      </div>
+      </Card>
 
       <div
-        className="my-profile-grid"
         style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr 2fr",
-          gap: 24,
-          alignItems: "flex-start",
-          marginBottom: 32,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+          gap: 16,
+          alignItems: 'start',
+          margin: '16px 0',
         }}
       >
-        {/* Left: Name, Phone, Edit */}
-        <div style={{ background: "#EDF6F2", borderRadius: 10, padding: 16 }}>
-          <h4 style={{ margin: "0 0 16px 0", color: "#0F6B4F" }}>👤 Personal Info</h4>
+        {/* Personal details */}
+        <Card
+          title="Personal details"
+          style={{ marginTop: 0 }}
+          actions={!editMode && (
+            <button type="button" className="ui-btn ui-btn-secondary ui-btn-sm" onClick={() => { setSuccess(''); setError(''); setEditMode(true); }}>
+              <Pencil size={15} aria-hidden="true" /> Edit
+            </button>
+          )}
+        >
+          <Alert tone="ok">{success}</Alert>
+          <Alert tone="danger">{error}</Alert>
           {editMode ? (
-            <form onSubmit={handleUpdateProfile} style={{ marginBottom: 16 }}>
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: "block", marginBottom: 4, fontWeight: "500" }}>Full Name: </label>
+            <form onSubmit={handleUpdateProfile}>
+              <div className="ui-field">
+                <label htmlFor="profile-name">Full name</label>
                 <input
+                  id="profile-name"
                   type="text"
+                  className="ui-input"
+                  autoComplete="name"
                   value={fullName}
                   onChange={e => setFullName(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    border: "1px solid #ddd",
-                    borderRadius: "6px",
-                    fontSize: "14px"
-                  }}
                   required
                 />
               </div>
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: "block", marginBottom: 4, fontWeight: "500" }}>Phone: </label>
+              <div className="ui-field">
+                <label htmlFor="profile-phone">Phone number</label>
                 <input
-                  type="text"
+                  id="profile-phone"
+                  type="tel"
+                  className="ui-input"
+                  autoComplete="tel"
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    border: "1px solid #ddd",
-                    borderRadius: "6px",
-                    fontSize: "14px"
-                  }}
+                  placeholder="e.g. 0712345678"
                   required
                 />
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button 
-                  type="submit"
-                  style={{
-                    background: "#1A7D5D",
-                    color: "white",
-                    border: "none",
-                    padding: "8px 16px",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontSize: "14px"
-                  }}
-                >
-                  Save
-                </button>
-                <button 
-                  type="button" 
-                  onClick={() => setEditMode(false)}
-                  style={{
-                    background: "#f44336",
-                    color: "white",
-                    border: "none",
-                    padding: "8px 16px",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontSize: "14px"
-                  }}
-                >
-                  Cancel
-                </button>
+              <div className="ui-row">
+                <button type="submit" className="ui-btn ui-btn-primary">Save details</button>
+                <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setEditMode(false)}>Cancel</button>
               </div>
             </form>
           ) : (
-            <>
-              <p style={{ margin: "8px 0" }}><strong>Full Name:</strong> {profile.full_name}</p>
-              <p style={{ margin: "8px 0" }}><strong>Phone:</strong> {profile.phone}</p>
-              <button 
-                onClick={() => setEditMode(true)}
-                style={{
-                  background: "#0F6B4F",
-                  color: "white",
-                  border: "none",
-                  padding: "8px 16px",
-                  borderRadius: "6px",
-                  cursor: "pointer",
-                  fontSize: "14px",
-                  marginTop: "8px"
-                }}
-              >
-                ✏️ Edit Profile
-              </button>
-            </>
+            <dl style={{ margin: 0 }}>
+              <div style={rowStyle}><dt style={{ color: 'var(--ink-2)', fontWeight: 500 }}>Full name</dt><dd style={{ margin: 0, textAlign: 'right' }}>{profile.full_name}</dd></div>
+              <div style={{ ...rowStyle, borderBottom: 'none' }}><dt style={{ color: 'var(--ink-2)', fontWeight: 500 }}>Phone</dt><dd style={{ margin: 0, textAlign: 'right' }}>{profile.phone}</dd></div>
+            </dl>
           )}
-          {success && <p style={{ color: 'green', fontSize: '14px', marginTop: '8px' }}>{success}</p>}
-        </div>
+        </Card>
 
-        {/* Middle: Group, Savings, Rank */}
-        <div style={{ background: "#e8f5e9", borderRadius: 10, padding: 16 }}>
-          <h4 style={{ margin: "0 0 16px 0", color: "#0F6B4F" }}>💎 Savings Summary</h4>
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            <p style={{ margin: 0 }}><strong>Group:</strong> {profile.group_name || "N/A"}</p>
-            <p style={{ margin: 0, fontSize: "18px", color: "#0F6B4F" }}>
-              <strong>💰 Total Savings:</strong> Ksh {profile.total_savings}
-            </p>
-            <p style={{ margin: 0 }}>
-              <strong>🏆 Your Rank:</strong> 
-              <span style={{ 
-                background: "#1A7D5D", 
-                color: "white", 
-                padding: "2px 8px", 
-                borderRadius: "12px", 
-                fontSize: "12px", 
-                marginLeft: "8px" 
-              }}>
-                #{profile.rank !== null ? profile.rank : "N/A"}
-              </span>
-            </p>
-            <div style={{ marginTop: "8px", padding: "8px", background: "rgba(255,255,255,0.7)", borderRadius: "6px" }}>
-              <strong>🏢 Group Total:</strong> {profile.group_total_savings !== "Hidden" ? (
-                <span style={{ color: "#0F6B4F", fontWeight: "bold" }}> Ksh {profile.group_total_savings}</span>
-              ) : (
-                <span style={{ color: "#5F6F68" }}> Hidden</span>
-              )}
+        {/* Savings summary */}
+        <Card title="Savings" style={{ marginTop: 0 }}>
+          <dl style={{ margin: 0, fontVariantNumeric: 'tabular-nums' }}>
+            <div style={rowStyle}>
+              <dt style={{ color: 'var(--ink-2)', fontWeight: 500 }}>Group</dt>
+              <dd style={{ margin: 0, textAlign: 'right', textTransform: 'capitalize' }}>{profile.group_name || 'Not set'}</dd>
             </div>
-          </div>
-        </div>
+            <div style={rowStyle}>
+              <dt style={{ color: 'var(--ink-2)', fontWeight: 500 }}>Your total savings</dt>
+              <dd style={{ margin: 0, textAlign: 'right', fontWeight: 700 }}>{money(profile.total_savings)}</dd>
+            </div>
+            <div style={rowStyle}>
+              <dt style={{ color: 'var(--ink-2)', fontWeight: 500 }}>Your rank</dt>
+              <dd style={{ margin: 0, textAlign: 'right' }}>
+                {profile.rank !== null && profile.rank !== undefined ? `#${profile.rank}` : 'Not ranked yet'}
+              </dd>
+            </div>
+            <div style={{ ...rowStyle, borderBottom: 'none' }}>
+              <dt style={{ color: 'var(--ink-2)', fontWeight: 500 }}>Group total</dt>
+              <dd style={{ margin: 0, textAlign: 'right' }}>
+                {profile.group_total_savings !== 'Hidden'
+                  ? <strong>{money(profile.group_total_savings)}</strong>
+                  : <span style={{ color: 'var(--ink-2)' }}>Hidden for this group</span>}
+              </dd>
+            </div>
+          </dl>
+        </Card>
 
-        {/* Right: Leaderboard */}
-        <div style={{ background: "#fff8e1", borderRadius: 10, padding: 16 }}>
-          <h4 style={{ margin: "0 0 16px 0", color: "#f57c00" }}>🏆 Group Leaderboard</h4>
-          <div style={{ maxHeight: "200px", overflowY: "auto" }}>
-            {(!profile.leaderboard || profile.leaderboard.length === 0) ? (
-              <p style={{ color: "#4A5A53", fontStyle: "italic" }}>No leaderboard data available</p>
-            ) : (
-              <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                {profile.leaderboard.map((member, index) => (
+        {/* Leaderboard */}
+        <Card title="Group leaderboard" style={{ marginTop: 0 }}>
+          {(!profile.leaderboard || profile.leaderboard.length === 0) ? (
+            <p style={{ margin: 0, color: 'var(--ink-2)' }}>No savings recorded in the group yet.</p>
+          ) : (
+            <ol style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: 260, overflowY: 'auto', fontVariantNumeric: 'tabular-nums' }}>
+              {profile.leaderboard.map((member, index) => {
+                const isMe = member.name?.toLowerCase() === myName;
+                return (
                   <li
                     key={index}
                     style={{
-                      padding: "8px 12px",
-                      marginBottom: "6px",
-                      borderRadius: "6px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      ...(member.name?.toLowerCase() === myName
-                        ? { 
-                            background: "linear-gradient(135deg, #ff9800, #f57c00)", 
-                            color: "white",
-                            fontWeight: "bold",
-                            boxShadow: "0 2px 4px rgba(0,0,0,0.1)"
-                          }
-                        : { background: "rgba(255,193,7,0.1)" })
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: '8px 10px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: isMe ? 'var(--brand-tint)' : 'transparent',
+                      fontWeight: isMe ? 600 : 400,
                     }}
                   >
-                    <span style={{ display: "flex", alignItems: "center" }}>
-                      <span style={{ 
-                        marginRight: "8px", 
-                        fontWeight: "bold",
-                        minWidth: "20px"
-                      }}>
-                        {index + 1}.
-                      </span>
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: 'inline-block', minWidth: 24, color: 'var(--ink-2)' }}>{index + 1}.</span>
                       {member.name}
-                      {member.name?.toLowerCase() === myName && (
-                        <span style={{ marginLeft: "6px", fontSize: "12px" }}>(You)</span>
-                      )}
+                      {isMe && <span style={{ color: 'var(--brand-strong)' }}> (you)</span>}
                     </span>
-                    <span style={{ fontWeight: "bold" }}>
+                    <span style={{ whiteSpace: 'nowrap' }}>
                       {member.total_savings && member.total_savings > 0
-                        ? `Ksh ${member.total_savings.toLocaleString()}`
-                        : 'No contribution'}
+                        ? money(member.total_savings)
+                        : <span style={{ color: 'var(--ink-2)', fontWeight: 400 }}>Nothing yet</span>}
                     </span>
                   </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
+                );
+              })}
+            </ol>
+          )}
+        </Card>
       </div>
 
       {/* Bar Chart below the grid */}
       {profile.leaderboard && profile.leaderboard.length > 0 && (
-        <div style={{ background: "#f3f7fa", borderRadius: 10, padding: 16, marginBottom: 32 }}>
-          <h3 style={{ color: "#0F6B4F" }}>📊 Group Savings Chart</h3>
-          <div style={{ width: "100%", maxWidth: 700, height: 300, margin: "0 auto" }}>
+        <Card title="Savings by member" intro="Your bar is in green.">
+          <div style={{ width: '100%', height: 300 }}>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={profile.leaderboard}>
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="total_savings">
+              <BarChart data={profile.leaderboard} margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+                <XAxis dataKey="name" tick={{ fill: 'var(--ink-2)', fontSize: 12 }} />
+                <YAxis tick={{ fill: 'var(--ink-2)', fontSize: 12 }} tickFormatter={(v) => Number(v).toLocaleString('en-KE')} />
+                <Tooltip formatter={(v) => [money(v), 'Savings']} cursor={{ fill: 'var(--panel-2)' }} />
+                <Bar dataKey="total_savings" radius={[4, 4, 0, 0]}>
                   {profile.leaderboard.map((entry, idx) => (
                     <Cell
                       key={`cell-${idx}`}
-                      fill={
-                        entry.name?.toLowerCase() === myName
-                          ? "#ff9800" // Highlight color for logged-in member
-                          : "#0F6B4F"
-                      }
+                      fill={entry.name?.toLowerCase() === myName ? 'var(--brand)' : 'var(--line-strong)'}
                     />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Savings History below the chart */}
-      <div style={{ background: "#f9fbe7", borderRadius: 10, padding: 16 }}>
-        <h3 style={{ color: "#689f38" }}>📈 Your Savings History</h3>
-        <div style={{ maxHeight: "300px", overflowY: "auto" }}>
-          {(!profile.savingsHistory || profile.savingsHistory.length === 0) ? (
-            <p style={{ color: "#4A5A53", fontStyle: "italic" }}>No savings history available yet</p>
-          ) : (
-            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-              {profile.savingsHistory.map(saving => (
-                <li 
-                  key={saving.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "8px 12px",
-                    marginBottom: "6px",
-                    background: "rgba(139,195,74,0.1)",
-                    borderRadius: "6px",
-                    borderLeft: "4px solid #8bc34a"
-                  }}
-                >
-                  <span style={{ fontWeight: "bold", color: "#689f38" }}>
-                    Ksh {saving.amount}
-                  </span>
-                  <span style={{ color: "#4A5A53", fontSize: "14px" }}>
-                    {new Date(saving.created_at).toLocaleDateString()}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+      <Card title="Your savings history">
+        {(!profile.savingsHistory || profile.savingsHistory.length === 0) ? (
+          <p style={{ margin: 0, color: 'var(--ink-2)' }}>No savings recorded for you yet.</p>
+        ) : (
+          <div className="ui-table-wrap" style={{ maxHeight: 320, overflowY: 'auto' }}>
+            <table className="ui-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th className="num">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {profile.savingsHistory.map(saving => (
+                  <tr key={saving.id}>
+                    <td>{shortDate(saving.created_at)}</td>
+                    <td className="num">{money(saving.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       {/* Notification Schedule - Collapsible */}
-      <details style={{ 
-        background: "#f5f5f5", 
-        borderRadius: 8, 
-        padding: "16px", 
-        marginTop: "24px",
-        cursor: "pointer"
-      }}>
-        <summary style={{ 
-          fontWeight: "bold", 
-          fontSize: "16px", 
-          color: "#1B2A24",
-          cursor: "pointer",
-          userSelect: "none"
-        }}>
-          🔔 Notification Schedule (Optional)
+      <details className="ui-card" style={{ marginTop: 16 }}>
+        <summary style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--ink)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Bell size={18} aria-hidden="true" style={{ color: 'var(--brand)' }} />
+          Notification schedule (optional)
         </summary>
-        <div style={{ marginTop: "16px" }}>
+        <div style={{ marginTop: 16 }}>
           <NotificationSchedule />
         </div>
       </details>
 
       {/* Account Statement Section */}
-      <div style={{ marginTop: "24px" }}>
+      <div style={{ marginTop: 16 }}>
         <AccountStatement />
       </div>
-
-      {/* Responsive styles */}
-      <style>
-        {`
-          @media (max-width: 900px) {
-            .my-profile-grid {
-              grid-template-columns: 1fr !important;
-              grid-template-areas:
-                "left"
-                "middle"
-                "right";
-            }
-          }
-        `}
-      </style>
-    </div>
+    </Page>
   );
 }
 

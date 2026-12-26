@@ -11,8 +11,10 @@
     "generate-icons": "node generate-icons.js"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.0",
     "axios": "^1.11.0",
     "bootstrap": "^5.3.7",
+    "lucide-react": "^1.96.0",
     "react": "^18.2.0",
     "react-bootstrap": "^2.10.10",
     "react-dom": "^18.2.0",

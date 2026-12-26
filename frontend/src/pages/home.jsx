@@ -1,661 +1,262 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import heroImage from '../media/hero.jpg';
-import useSEO from '../hooks/useSEO';
+import { Badge, money } from "../components/ui";
+import useSEO from "../hooks/useSEO";
+
+// Example rows for the preview table. Illustrative only, labelled "Example" on the page.
+const exampleSavings = [
+  { name: "Wanjiru Kamau", amount: 2000, state: "paid" },
+  { name: "Brian Otieno", amount: 2000, state: "paid" },
+  { name: "Akinyi Achieng", amount: 1500, state: "short" },
+  { name: "Joseph Mwangi", amount: 0, state: "none" },
+];
+
+const savingsBadge = {
+  paid: { tone: "ok", label: "Paid" },
+  short: { tone: "warn", label: "KSh 500 short" },
+  none: { tone: "neutral", label: "Not recorded yet" },
+};
+
+// Page-level layout rules. Inline styles cannot hold media queries, so they live here.
+const css = `
+.home { background: var(--surface); color: var(--ink); }
+.home-wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
+.home-hero { padding: 40px 0 48px; display: grid; gap: 36px; }
+.home-hero h1 { font-size: clamp(1.85rem, 6vw, 2.75rem); line-height: 1.15; font-weight: 700; margin: 0 0 16px; max-width: 18ch; }
+.home-lead { font-size: 1.1rem; line-height: 1.6; color: var(--ink-2); margin: 0 0 14px; max-width: 56ch; }
+.home-free { display: inline-block; font-weight: 600; color: var(--brand-strong); background: var(--brand-tint); border: 1px solid var(--brand-tint-2); border-radius: 999px; padding: 3px 12px; font-size: 0.9rem; margin-bottom: 22px; }
+.home-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.home-actions .ui-btn { min-height: 46px; padding: 0 22px; font-size: 1rem; }
+.home-invited { margin: 16px 0 0; color: var(--ink-2); font-size: 0.95rem; }
+.home-previews { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.home-preview { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; min-width: 0; }
+.home-preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.home-preview-head strong { font-size: 0.975rem; }
+.home-preview-head span { font-size: 0.85rem; color: var(--ink-3); }
+.home-example { font-size: 0.75rem; font-weight: 700; color: var(--ink-2); background: var(--panel-2); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); padding: 1px 8px; white-space: nowrap; }
+.home-guarantors { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.home-guarantors li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.home-section { padding: 48px 0; border-top: 1px solid var(--line); }
+.home-section h2 { font-size: clamp(1.4rem, 4vw, 1.75rem); font-weight: 700; margin: 0 0 12px; }
+.home-section > .home-wrap > p { color: var(--ink-2); max-width: 62ch; line-height: 1.6; margin: 0 0 24px; }
+.home-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; max-width: 760px; }
+.home-steps li { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.home-steps li:first-child { padding-top: 4px; }
+.home-steps h3 { font-size: 1.1rem; font-weight: 700; margin: 0 0 6px; }
+.home-steps p { margin: 0; color: var(--ink-2); line-height: 1.6; }
+.home-split { display: grid; gap: 28px; }
+.home-member-list { margin: 0; padding-left: 20px; color: var(--ink-2); line-height: 1.7; }
+.home-member-list li { margin-bottom: 6px; }
+.home-member-list strong { color: var(--ink); }
+.home-note { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 20px; max-width: 760px; }
+.home-note h2 { margin-bottom: 8px; }
+.home-note p { margin: 0 0 10px; color: var(--ink-2); line-height: 1.6; }
+.home-note p:last-child { margin-bottom: 0; }
+@media (min-width: 900px) {
+  .home-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 56px; padding: 72px 0 80px; }
+  .home-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+  .home-section { padding: 64px 0; }
+}
+@media (max-width: 420px) {
+  .home-wrap { padding: 0 16px; }
+  .home-actions .ui-btn-primary { flex: 1 1 100%; }
+}
+`;
+
+function ExampleTag() {
+  return <span className="home-example">Example</span>;
+}
+
+function SavingsPreview() {
+  return (
+    <section className="home-preview" aria-label="Example savings record">
+      <div className="home-preview-head">
+        <div>
+          <strong>Umoja Women Group</strong>
+          <br />
+          <span>Savings for March, KSh 2,000 each</span>
+        </div>
+        <ExampleTag />
+      </div>
+      <div className="ui-table-wrap">
+        <table className="ui-table">
+          <thead>
+            <tr>
+              <th scope="col">Member</th>
+              <th scope="col" className="num">Saved</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {exampleSavings.map((row) => (
+              <tr key={row.name}>
+                <td>{row.name}</td>
+                <td className="num">{row.amount ? money(row.amount) : "—"}</td>
+                <td>
+                  <Badge tone={savingsBadge[row.state].tone}>{savingsBadge[row.state].label}</Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function LoanPreview() {
+  return (
+    <section className="home-preview" aria-label="Example loan request">
+      <div className="home-preview-head">
+        <div>
+          <strong>Loan request from Faith Chebet</strong>
+          <br />
+          <span>{money(15000)}, repaid over 3 months</span>
+        </div>
+        <ExampleTag />
+      </div>
+      <div className="ui-label" style={{ marginBottom: 2 }}>Guarantors</div>
+      <ul className="home-guarantors">
+        <li>
+          <span>
+            Peter Kiprotich
+            <span className="ui-muted"> · holds {money(7500)}</span>
+          </span>
+          <Badge tone="ok">Accepted</Badge>
+        </li>
+        <li>
+          <span>
+            Grace Mutua
+            <span className="ui-muted"> · would hold {money(7500)}</span>
+          </span>
+          <Badge tone="warn">Not answered yet</Badge>
+        </li>
+      </ul>
+    </section>
+  );
+}
 
 const Home = () => {
-    const isLoggedIn = !!localStorage.getItem("token");
-    const [currentSlide, setCurrentSlide] = useState(0);
-    const [stats, setStats] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [email, setEmail] = useState('');
-    const [newsletterSubmitted, setNewsletterSubmitted] = useState(false);
+  const isLoggedIn = !!localStorage.getItem("token");
 
-    // SEO optimization for homepage
-    useSEO({
-        title: "Jaza Nyumba - Smart Group Savings & Chama Management Platform",
-        description: "Manage your Chama savings, loans, and contributions with ease. AI-powered insights, SMS notifications, and secure payment integration.",
-        keywords: "Chama, Savings Group, Kenya Chama, Group Savings, Table Banking, ROSCA, Merry Go Round, Savings Platform, Loan Management, Contribution Tracking, Group Finance, AI Financial Insights, Mpesa Payments, SMS Notifications",
-        url: "https://chama-vault-aiid.vercel.app",
-        type: "website"
-    });
+  useSEO({
+    title: "Jaza Nyumba: savings, loans and merry-go-round records for chamas",
+    description:
+      "Keep your chama's records in one place: each member's savings, loans with guarantors, and merry-go-round turns. For chama admins, treasurers and members in Kenya. Free during early access.",
+    keywords:
+      "chama, chama records, savings group, Kenya chama, group savings, merry-go-round, chama loans, guarantors, contribution tracking",
+    url: "https://jazanyumba.vercel.app",
+    type: "website",
+  });
 
-    // Fetch homepage statistics
-    useEffect(() => {
-        console.log('🔄 Starting to fetch homepage stats...');
-        const fetchStats = async () => {
-            try {
-                // Use localhost for development, production URL for production
-                const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-                const apiUrl = isLocalhost
-                    ? 'http://localhost:5000/api/public/stats'
-                    : `${import.meta.env.VITE_API_URL}/api/public/stats`;
+  return (
+    <div className="home">
+      <style>{css}</style>
 
-                console.log('📡 Fetching from:', apiUrl);
-                const response = await fetch(apiUrl, {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    // Add timeout
-                    signal: AbortSignal.timeout(10000) // 10 second timeout
-                });
-
-                console.log('📥 Response status:', response.status);
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-
-                const data = await response.json();
-                console.log('📊 API Response:', data);
-
-                if (data.success) {
-                    setStats(data.data);
-                    console.log('✅ Stats loaded successfully');
-                } else {
-                    throw new Error('API returned success: false');
-                }
-            } catch (error) {
-                console.error('❌ Error fetching stats:', error);
-                // Set fallback data so the page still works
-                setStats({
-                    totalMembers: null,
-                    totalGroups: null,
-                    totalSavingsAmount: null,
-                    activeSubscriptions: null,
-                    testimonials: [],
-                    features: [
-                        {
-                            icon: "🤖",
-                            title: "AI-Powered Insights",
-                            description: "Get personalized financial advice and group performance analytics"
-                        },
-                        {
-                            icon: "📱",
-                            title: "Smart Notifications",
-                            description: "Automated email reminders for contributions and loans"
-                        },
-                        {
-                            icon: "🛡️",
-                            title: "Secure Payments",
-                            description: "Subscriptions are paid through Paystack, including M-Pesa"
-                        },
-                        {
-                            icon: "📊",
-                            title: "Real-Time Dashboard",
-                            description: "Track your savings progress with beautiful, interactive charts"
-                        },
-                        {
-                            icon: "👥",
-                            title: "Group Management",
-                            description: "Powerful admin tools for managing members, loans, and contributions"
-                        },
-                        {
-                            icon: "🎯",
-                            title: "Goal Tracking",
-                            description: "Set and achieve savings milestones with progress tracking"
-                    }
-                    ]
-                });
-                console.log('⚠️ Using fallback stats data');
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchStats();
-    }, []);
-
-    // Fallback stats when API fails
-    const getFallbackStats = () => {
-        console.log('🔄 Using fallback stats');
-        return {
-            totalMembers: null,
-            totalGroups: null,
-            totalSavingsAmount: null,
-            activeSubscriptions: null,
-            testimonials: [],
-            features: [
-                {
-                    icon: "🤖",
-                    title: "AI-Powered Insights",
-                    description: "Get personalized financial advice and group performance analytics"
-                },
-                {
-                    icon: "📱",
-                    title: "Smart Notifications",
-                    description: "Automated email reminders for contributions and loans"
-                },
-                {
-                    icon: "🛡️",
-                    title: "Secure Payments",
-                    description: "Subscriptions are paid through Paystack, including M-Pesa"
-                },
-                {
-                    icon: "📊",
-                    title: "Real-Time Dashboard",
-                    description: "Track your savings progress with beautiful, interactive charts"
-                },
-                {
-                    icon: "👥",
-                    title: "Group Management",
-                    description: "Powerful admin tools for managing members, loans, and contributions"
-                },
-                {
-                    icon: "🎯",
-                    title: "Goal Tracking",
-                    description: "Set and achieve savings milestones with progress tracking"
-                }
-            ]
-        };
-    };
-
-    const slides = [
-        {
-            title: "💰 Welcome to Jaza Nyumba",
-            description: "Your Smart Group Savings Platform. Secure, Smart, and Simple group savings for everyone.",
-            link: "/login",
-            linkText: "Login to Your Account"
-        },
-        {
-            title: "🤝 Why Choose Us?",
-            description: "Built for how chamas actually run: contributions, loans, merry-go-rounds and reminders in one place.",
-            link: "/why-us",
-            linkText: "Learn Why Us"
-        },
-        {
-            title: "📋 Terms & Conditions",
-            description: "Transparent and fair policies. Clear guidelines for secure savings and group management.",
-            link: "/terms-and-conditions",
-            linkText: "Read Terms"
-        },
-        {
-            title: "🎯 Join Our Community",
-            description: "Create your account and set up your chama in a few minutes.",
-            link: "/register",
-            linkText: "Register Now"
-        }
-    ];
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setCurrentSlide((prev) => (prev + 1) % slides.length);
-        }, 5000);
-        return () => clearInterval(timer);
-    }, [slides.length]);
-
-    // Handle newsletter signup
-    const handleNewsletterSignup = async (e) => {
-        e.preventDefault();
-        if (!email) return;
-
-        try {
-            // You can implement newsletter signup API call here
-            setNewsletterSubmitted(true);
-            setEmail('');
-            setTimeout(() => setNewsletterSubmitted(false), 3000);
-        } catch (error) {
-            console.error('Newsletter signup error:', error);
-        }
-    };
-
-    console.log('🏠 Home component rendering, stats:', stats, 'loading:', loading);
-
-    const currentSlideData = slides[currentSlide];
-
-    // Show loading screen while fetching data
-    if (loading && !stats) {
-        return (
-            <div style={{
-                minHeight: '100vh',
-                background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexDirection: 'column'
-            }}>
-                <div style={{
-                    background: 'white',
-                    borderRadius: '20px',
-                    padding: '40px',
-                    textAlign: 'center',
-                    boxShadow: '0 20px 40px rgba(0,0,0,0.1)'
-                }}>
-                    <div style={{ fontSize: '48px', marginBottom: '20px' }}>🏦</div>
-                    <h1 style={{
-                        margin: '0 0 16px 0',
-                        color: '#1B2A24',
-                        fontSize: '28px',
-                        fontWeight: 'bold'
-                    }}>
-                        Welcome to Jaza Nyumba
-                    </h1>
-                    <p style={{
-                        margin: '0 0 20px 0',
-                        color: '#4A5A53',
-                        fontSize: '16px'
-                    }}>
-                        Loading your smart savings platform...
-                    </p>
-                    <div style={{
-                        width: '40px',
-                        height: '40px',
-                        border: '4px solid #f3f3f3',
-                        borderTop: '4px solid #0F6B4F',
-                        borderRadius: '50%',
-                        animation: 'spin 1s linear infinite',
-                        margin: '0 auto'
-                    }}></div>
-                </div>
-                <style>{`
-                    @keyframes spin {
-                        0% { transform: rotate(0deg); }
-                        100% { transform: rotate(360deg); }
-                    }
-                `}</style>
+      <div className="home-wrap">
+        <section className="home-hero">
+          <div>
+            <h1>Savings, loans and merry-go-round records for your chama</h1>
+            <p className="home-lead">
+              Jaza Nyumba keeps your group's books in one place: what each member has saved, loans and
+              who guaranteed them, and whose turn it is to receive the pot. It is for chama admins and
+              treasurers in Kenya, and for members who want to see their own records.
+            </p>
+            <span className="home-free">Free during early access</span>
+            <div className="home-actions">
+              {isLoggedIn ? (
+                <Link to="/dashboard" className="ui-btn ui-btn-primary">Go to your dashboard</Link>
+              ) : (
+                <>
+                  <Link to="/register" className="ui-btn ui-btn-primary">Start a group</Link>
+                  <Link to="/login" className="ui-btn ui-btn-ghost">Log in</Link>
+                </>
+              )}
             </div>
-        );
-    }
+            <p className="home-invited">
+              Joining a group? Open the invite link your admin sent you.
+            </p>
+          </div>
 
-    return (
-        <div style={{
-            minHeight: '100vh',
-            background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
-            display: 'flex',
-            flexDirection: 'column'
-        }}>
-            <div className="flex-1">
-                {/* Hero Section */}
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '48px 20px 32px'
-                }}>
-                    <div style={{
-                        background: 'white',
-                        borderRadius: '20px',
-                        boxShadow: '0 20px 40px rgba(0,0,0,0.1)',
-                        padding: '40px',
-                        maxWidth: '800px',
-                        width: '100%',
-                        textAlign: 'center',
-                        transform: 'translateY(0)',
-                        transition: 'all 0.3s ease'
-                    }}>
-                        {/* Current Slide Content */}
-                        <div style={{ marginBottom: '30px' }}>
-                            <div style={{
-                                fontSize: '64px',
-                                marginBottom: '20px'
-                            }}>🏦</div>
-                            <h1 style={{
-                                margin: '0 0 16px 0',
-                                color: '#1B2A24',
-                                fontSize: '36px',
-                                fontWeight: 'bold'
-                            }}>
-                                {currentSlideData.title}
-                            </h1>
-                            <p style={{
-                                margin: '0 0 32px 0',
-                                color: '#4A5A53',
-                                fontSize: '18px',
-                                lineHeight: '1.6'
-                            }}>
-                                {currentSlideData.description}
-                            </p>
-                            
-                            <Link to={currentSlideData.link}>
-                                <button style={{
-                                    background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '12px',
-                                    padding: '14px 32px',
-                                    fontSize: '16px',
-                                    fontWeight: 'bold',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.3s ease',
-                                    transform: 'translateY(0)',
-                                    boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)'
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.target.style.transform = 'translateY(-2px)';
-                                    e.target.style.boxShadow = '0 6px 20px rgba(102, 126, 234, 0.4)';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.target.style.transform = 'translateY(0)';
-                                    e.target.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.3)';
-                                }}>
-                                    {currentSlideData.linkText} →
-                                </button>
-                            </Link>
-                        </div>
+          <div className="home-previews">
+            <SavingsPreview />
+            <LoanPreview />
+          </div>
+        </section>
+      </div>
 
-                        {/* Slide Indicators */}
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginBottom: '30px' }}>
-                            {slides.map((_, index) => (
-                                <button
-                                    key={index}
-                                    onClick={() => setCurrentSlide(index)}
-                                    style={{
-                                        width: '12px',
-                                        height: '12px',
-                                        borderRadius: '50%',
-                                        border: 'none',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.3s ease',
-                                        background: index === currentSlide 
-                                            ? 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)'
-                                            : '#e1e5e9'
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        if (index !== currentSlide) {
-                                            e.target.style.background = '#ccc';
-                                        }
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        if (index !== currentSlide) {
-                                            e.target.style.background = '#e1e5e9';
-                                        }
-                                    }}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Statistics Section */}
-                <div style={{ padding: '60px 20px', backgroundColor: 'white' }}>
-                    <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
-                        <h2 style={{
-                            margin: '0 0 16px 0',
-                            color: '#1B2A24',
-                            fontSize: '36px',
-                            fontWeight: 'bold'
-                        }}>
-                             Join the Growing Movement
-                        </h2>
-                        <p style={{
-                            margin: '0 0 48px 0',
-                            color: '#4A5A53',
-                            fontSize: '18px'
-                        }}>
-                            Live figures from chamas using Jaza Nyumba.
-                        </p>
-
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-                            {[
-                                {
-                                    number: loading ? '...' : (stats?.totalMembers || 'Coming Soon'),
-                                    label: 'Active Members',
-                                    icon: '👥',
-                                    subtext: !stats?.totalMembers ? 'Real data coming soon!' : ''
-                                },
-                                {
-                                    number: loading ? '...' : (stats?.totalGroups || 'Coming Soon'),
-                                    label: 'Savings Groups',
-                                    subtext: !stats?.totalGroups ? 'Start the first group!' : ''
-                                },
-                                {
-                                    number: loading ? '...' : (stats?.totalSavingsAmount || 'Coming Soon'),
-                                    label: 'Total Savings',
-                                    subtext: !stats?.totalSavingsAmount ? 'Every journey starts with the first save!' : ''
-                                },
-                                {
-                                    number: loading ? '...' : (stats?.activeSubscriptions || 'Coming Soon'),
-                                    label: 'Premium Users',
-                                    subtext: !stats?.activeSubscriptions ? 'Be the first to upgrade!' : ''
-                                }
-                            ].map((stat, index) => (
-                                <div
-                                    key={index}
-                                    className="text-center p-6 rounded-2xl bg-gradient-to-br from-blue-50 to-purple-50 border border-blue-100 hover:shadow-lg transition-all duration-300"
-                                >
-                                    <div className="text-4xl mb-3">{stat.icon}</div>
-                                    <div className="text-3xl font-bold text-gray-800 mb-2">{stat.number}</div>
-                                    <div className="text-gray-600 font-medium">{stat.label}</div>
-                                    {stat.subtext && (
-                                        <div className="text-sm text-blue-600 mt-2 font-medium">{stat.subtext}</div>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Features Section */}
-                <div style={{ padding: '60px 20px', backgroundColor: 'transparent' }}>
-                    <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
-                        <h2 style={{
-                            margin: '0 0 48px 0',
-                            color: 'white',
-                            fontSize: '36px',
-                            fontWeight: 'bold',
-                            textShadow: '0 2px 4px rgba(0,0,0,0.3)'
-                        }}>
-                             Amazing Features 
-                        </h2>
-
-                        {/* Features Section - Dynamic */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
-                            {(stats?.features || [
-                                {  title: "AI-Powered Insights", desc: "Get personalized financial advice and group performance analytics" },
-                                {  title: "Smart Notifications", desc: "Automated email reminders for contributions and loans" },
-                                {  title: "Secure Payments", desc: "Subscriptions are paid through Paystack, including M-Pesa" },
-                                {  title: "Real-Time Dashboard", desc: "Track your savings progress with beautiful, interactive charts" },
-                                {  title: "Group Management", desc: "Powerful admin tools for managing members, loans, and contributions" },
-                                { title: "Goal Tracking", desc: "Set and achieve savings milestones with progress tracking" }
-                            ]).map((feature, index) => (
-                                <div
-                                    key={index}
-                                    className="bg-white p-6 rounded-2xl shadow-lg border border-gray-100 hover:shadow-2xl hover:-translate-y-3 hover:scale-105 transition-all duration-500 cursor-pointer hover:border-blue-300 group"
-                                >
-                                    <div className="text-5xl mb-4 group-hover:animate-bounce">{feature.icon}</div>
-                                    <h4 className="font-bold text-gray-800 mb-3 text-lg group-hover:text-blue-600 transition-colors duration-300">
-                                        {feature.title}
-                                    </h4>
-                                    <p className="text-gray-600 text-sm leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
-                                        {feature.description || feature.desc}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Testimonials Section */}
-                        <div style={{ padding: '60px 20px', backgroundColor: '#f8fafc' }}>
-                            <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
-                                <h2 style={{
-                                    margin: '0 0 16px 0',
-                                    color: '#1B2A24',
-                                    fontSize: '36px',
-                                    fontWeight: 'bold'
-                                }}>
-                                     What Our Users Say
-                                </h2>
-                                <p style={{
-                                    margin: '0 0 48px 0',
-                                    color: '#4A5A53',
-                                    fontSize: '18px'
-                                }}>
-                                    Real stories from real savers who have transformed their financial future
-                                </p>
-
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                                    {(stats?.testimonials && stats.testimonials.length > 0) ? stats.testimonials.map((testimonial, index) => (
-                                        <div
-                                            key={index}
-                                            className="bg-white p-6 rounded-2xl shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300"
-                                        >
-                                            <div className="flex mb-4">
-                                                {[...Array(testimonial.rating)].map((_, i) => (
-                                                    <span key={i} className="text-yellow-400 text-lg">⭐</span>
-                                                ))}
-                                            </div>
-                                            <p className="text-gray-700 mb-4 italic">"{testimonial.message}"</p>
-                                            <div className="border-t pt-4">
-                                                <div className="font-bold text-gray-800">{testimonial.name}</div>
-                                                <div className="text-gray-600 text-sm">{testimonial.group}</div>
-                                            </div>
-                                        </div>
-                                    )) : (
-                                        <div className="col-span-full text-center py-12">
-                                            <div className="text-6xl mb-4">💬</div>
-                                            <h3 className="text-xl font-bold text-gray-800 mb-2">Testimonials Coming Soon</h3>
-                                            <p className="text-gray-600">Real user stories will be shared here as our community grows!</p>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Newsletter Signup Section */}
-                        <div style={{ padding: '60px 20px', backgroundColor: 'white' }}>
-                            <div style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
-                                <h2 style={{
-                                    margin: '0 0 16px 0',
-                                    color: '#1B2A24',
-                                    fontSize: '36px',
-                                    fontWeight: 'bold'
-                                }}>
-                                     Stay Updated
-                                </h2>
-                                <p style={{
-                                    margin: '0 0 32px 0',
-                                    color: '#4A5A53',
-                                    fontSize: '18px'
-                                }}>
-                                    Get the latest updates on new features, financial tips, and Chama success stories
-                                </p>
-
-                                <form onSubmit={handleNewsletterSignup} className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
-                                    <input
-                                        type="email"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="Enter your email address"
-                                        className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        required
-                                    />
-                                    <button
-                                        type="submit"
-                                        className="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white font-bold rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all duration-300 transform hover:scale-105"
-                                    >
-                                        Subscribe ✨
-                                    </button>
-                                </form>
-
-                                {newsletterSubmitted && (
-                                    <div className="mt-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-lg">
-                                         Thanks for subscribing! We'll keep you updated.
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Enhanced Call to Action Buttons */}
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', flexWrap: 'wrap', marginBottom: '40px' }}>
-                            {!isLoggedIn && (
-                                <>
-                                    <Link to="/register">
-                                        <button style={{
-                                            background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
-                                            color: 'white',
-                                            border: 'none',
-                                            borderRadius: '12px',
-                                            padding: '16px 40px',
-                                            fontSize: '18px',
-                                            fontWeight: 'bold',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.3s ease',
-                                            transform: 'translateY(0)',
-                                            boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)',
-                                            minWidth: '200px'
-                                        }}
-                                        onMouseEnter={(e) => {
-                                            e.target.style.transform = 'translateY(-3px) scale(1.05)';
-                                            e.target.style.boxShadow = '0 8px 25px rgba(102, 126, 234, 0.4)';
-                                        }}
-                                        onMouseLeave={(e) => {
-                                            e.target.style.transform = 'translateY(0) scale(1)';
-                                            e.target.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.3)';
-                                        }}>
-                                             Start Saving Today - FREE! ✨
-                                        </button>
-                                    </Link>
-                                    <Link to="/login">
-                                        <button style={{
-                                            background: 'white',
-                                            color: '#0F6B4F',
-                                            border: '3px solid #0F6B4F',
-                                            borderRadius: '12px',
-                                            padding: '16px 40px',
-                                            fontSize: '18px',
-                                            fontWeight: 'bold',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.3s ease',
-                                            transform: 'translateY(0)',
-                                            boxShadow: '0 4px 15px rgba(102, 126, 234, 0.2)',
-                                            minWidth: '200px'
-                                        }}
-                                        onMouseEnter={(e) => {
-                                            e.target.style.transform = 'translateY(-3px) scale(1.05)';
-                                            e.target.style.boxShadow = '0 8px 25px rgba(102, 126, 234, 0.3)';
-                                            e.target.style.background = '#0F6B4F';
-                                            e.target.style.color = 'white';
-                                        }}
-                                        onMouseLeave={(e) => {
-                                            e.target.style.transform = 'translateY(0) scale(1)';
-                                            e.target.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.2)';
-                                            e.target.style.background = 'white';
-                                            e.target.style.color = '#0F6B4F';
-                                        }}>
-                                             Welcome Back! 
-                                        </button>
-                                    </Link>
-                                </>
-                            )}
-                            {isLoggedIn && (
-                                <Link to="/dashboard">
-                                    <button style={{
-                                        background: 'linear-gradient(135deg, #0F6B4F 0%, #0B5A42 100%)',
-                                        color: 'white',
-                                        border: 'none',
-                                        borderRadius: '12px',
-                                        padding: '16px 40px',
-                                        fontSize: '18px',
-                                        fontWeight: 'bold',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.3s ease',
-                                        transform: 'translateY(0)',
-                                        boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)',
-                                        minWidth: '200px'
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        e.target.style.transform = 'translateY(-3px) scale(1.05)';
-                                        e.target.style.boxShadow = '0 8px 25px rgba(102, 126, 234, 0.4)';
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        e.target.style.transform = 'translateY(0) scale(1)';
-                                        e.target.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.3)';
-                                    }}>
-                                         Go to Dashboard 
-                                    </button>
-                                </Link>
-                            )}
-                        </div>
-
-                        {/* Trust Indicators */}
-                        <div style={{ textAlign: 'center', color: 'rgba(255, 255, 255, 0.85)', fontSize: '14px' }}>
-                            <p> Secure •  AI-Powered •  Mobile-First • 🇰🇪 Made for Kenya</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            
+      <section className="home-section">
+        <div className="home-wrap">
+          <h2>How it works for the admin</h2>
+          <p>Whoever keeps the group's books sets it up.</p>
+          <ol className="home-steps">
+            <li>
+              <h3>Create the group and set its rules</h3>
+              <p>
+                Choose the contribution amount, how many guarantors a loan needs (none, or up to three),
+                and whether the merry-go-round order is random or set by you.
+              </p>
+            </li>
+            <li>
+              <h3>Add members and record savings</h3>
+              <p>
+                Record savings for every member, including people who are not on the app yet. Invite them
+                with a link you copy or share on WhatsApp, and their records are waiting when they join.
+              </p>
+            </li>
+            <li>
+              <h3>Run loans and the merry-go-round</h3>
+              <p>
+                Guarantors accept or decline each loan request. An accepted share is held from the
+                guarantor's savings until the loan is repaid. For each merry-go-round payment, you note
+                whether it came early, on time or late.
+              </p>
+            </li>
+          </ol>
         </div>
-    );
+      </section>
+
+      <section className="home-section">
+        <div className="home-wrap home-split">
+          <div>
+            <h2>What members see</h2>
+            <p style={{ color: "var(--ink-2)", lineHeight: 1.6, margin: 0, maxWidth: "56ch" }}>
+              Members log in to check their own records instead of asking the treasurer. They do not see
+              anything the admin has not recorded.
+            </p>
+          </div>
+          <ul className="home-member-list">
+            <li><strong>Their savings</strong>, as the admin recorded them.</li>
+            <li><strong>Their loans</strong>: what is owed, what has been repaid, and who guaranteed it.</li>
+            <li><strong>Guarantor requests</strong> from other members, to accept or decline.</li>
+            <li><strong>Their merry-go-round turn</strong> and the order of the group.</li>
+            <li><strong>Notifications</strong> by email and in the app when something needs them.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section className="home-section">
+        <div className="home-wrap">
+          <div className="home-note">
+            <h2>Early access</h2>
+            <p>
+              Jaza Nyumba is free while it is in early access. The app is new, so some things will be
+              rough or missing.
+            </p>
+            <p>
+              If something is wrong or you need a feature, tell us on the{" "}
+              <Link to="/contact">Contact page</Link>.
+            </p>
+            {!isLoggedIn && (
+              <div className="home-actions" style={{ marginTop: 18 }}>
+                <Link to="/register" className="ui-btn ui-btn-primary">Start a group</Link>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
 };
 
 export default Home;

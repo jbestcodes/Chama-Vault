@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { ClipboardList, Info } from 'lucide-react';
+import { Card, Alert, Loading } from './ui';
 
 const GroupSettingsView = () => {
     const [settings, setSettings] = useState(null);
@@ -25,7 +27,7 @@ const GroupSettingsView = () => {
         if (userGroupId) {
             fetchGroupSettings(userGroupId);
         } else {
-            setError('Could not find group information.');
+            setError('Could not find your group. Please log out and log in again.');
             setLoading(false);
         }
     }, []);
@@ -44,181 +46,90 @@ const GroupSettingsView = () => {
                 setSettings(data);
             } else {
                 const errorData = await response.json();
-                setError(errorData.error || 'Failed to load group settings');
+                setError(errorData.error || 'Could not load the group rules.');
             }
         } catch (error) {
             console.error('Error fetching settings:', error);
-            setError('Error loading group settings');
+            setError('Could not load the group rules. Refresh the page to try again.');
         } finally {
             setLoading(false);
         }
     };
 
+    const title = <span className="ui-row"><ClipboardList size={18} aria-hidden="true" />Group rules</span>;
+
     if (loading) {
-        return (
-            <div style={{
-                background: '#F7F8F6',
-                padding: '20px',
-                borderRadius: '8px',
-                marginBottom: '20px',
-                border: '1px solid #ddd',
-                textAlign: 'center'
-            }}>
-                <div style={{ color: '#4A5A53' }}>Loading group settings...</div>
-            </div>
-        );
+        return <Card title={title} style={{ marginBottom: 20 }}><Loading label="Loading group rules" /></Card>;
     }
 
     if (error) {
-        return (
-            <div style={{
-                background: '#F7F8F6',
-                padding: '20px',
-                borderRadius: '8px',
-                marginBottom: '20px',
-                border: '1px solid #ddd'
-            }}>
-                <div style={{ color: '#d32f2f' }}>⚠️ {error}</div>
-            </div>
-        );
+        return <Card title={title} style={{ marginBottom: 20 }}><Alert tone="danger">{error}</Alert></Card>;
     }
 
     if (!settings) {
         return null;
     }
 
+    const cs = settings.contribution_settings;
+    const accountTypeLabel = { paybill: 'Paybill', account: 'Account number', mpesa: 'M-Pesa number', airtel: 'Airtel Money number' };
+    const guarantors = Number(settings.loan_guarantors_required || 0);
+
+    const Item = ({ label, children }) => (
+        <div className="ui-stat">
+            <dt>{label}</dt>
+            <dd style={{ fontSize: '1.05rem' }}>{children}</dd>
+        </div>
+    );
+
     return (
-        <div style={{
-            background: '#F7F8F6',
-            padding: '20px',
-            borderRadius: '8px',
-            marginBottom: '20px',
-            border: '1px solid #ddd'
-        }}>
-            <h3 style={{ margin: '0 0 16px 0', color: '#0F6B4F' }}>📋 Group Financial Rules</h3>
+        <Card title={title} intro="How your group handles payments, loans and contributions." style={{ marginBottom: 20 }}>
+            <dl className="ui-stat-row" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', margin: 0 }}>
+                <Item label="Account type">
+                    {settings.account_type
+                        ? (accountTypeLabel[settings.account_type] || settings.account_type.charAt(0).toUpperCase() + settings.account_type.slice(1))
+                        : 'Not set'}
+                </Item>
+                <Item label="Account number">{settings.account_number || 'Not set'}</Item>
+                <Item label="Loan interest">{settings.interest_rate || 5}%, charged once</Item>
+                <Item label="Savings needed to borrow">KSh {settings.minimum_loan_savings?.toLocaleString() || '500'}</Item>
+                <Item label="Guarantors per loan">{guarantors === 0 ? 'None' : guarantors}</Item>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px' }}>
-                <div style={{
-                    background: 'white',
-                    padding: '16px',
-                    borderRadius: '6px',
-                    border: '1px solid #e0e0e0'
-                }}>
-                    <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>🏧 Group Account Type</h4>
-                    <p style={{ margin: 0, fontSize: '16px', color: '#1B2A24' }}>
-                        {settings.account_type ? settings.account_type.charAt(0).toUpperCase() + settings.account_type.slice(1) : 'Not set'}
-                    </p>
-                </div>
-                <div style={{
-                    background: 'white',
-                    padding: '16px',
-                    borderRadius: '6px',
-                    border: '1px solid #e0e0e0'
-                }}>
-                    <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>🆔 Group Account Number</h4>
-                    <p style={{ margin: 0, fontSize: '16px', color: '#1B2A24' }}>
-                        {settings.account_number || 'Not set'}
-                    </p>
-                </div>
-                <div style={{
-                    background: 'white',
-                    padding: '16px',
-                    borderRadius: '6px',
-                    border: '1px solid #e0e0e0'
-                }}>
-                    <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>💰 Interest Rate</h4>
-                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#1B2A24' }}>
-                        {settings.interest_rate || 5}% per month
-                    </p>
-                </div>
-
-                <div style={{
-                    background: 'white',
-                    padding: '16px',
-                    borderRadius: '6px',
-                    border: '1px solid #e0e0e0'
-                }}>
-                    <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>🏦 Minimum Savings for Loans</h4>
-                    <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#1B2A24' }}>
-                        KSh {settings.minimum_loan_savings?.toLocaleString() || '500'}
-                    </p>
-                </div>
-
-                {settings.contribution_settings && (
+                {cs && (
                     <>
-                        {settings.contribution_settings.amount && (
-                            <div style={{
-                                background: 'white',
-                                padding: '16px',
-                                borderRadius: '6px',
-                                border: '1px solid #e0e0e0'
-                            }}>
-                                <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>💵 Contribution Amount</h4>
-                                <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#1B2A24' }}>
-                                    KSh {settings.contribution_settings.amount.toLocaleString()}
-                                </p>
-                            </div>
+                        {cs.amount && (
+                            <Item label="Contribution amount">KSh {cs.amount.toLocaleString()}</Item>
                         )}
 
-                        <div style={{
-                            background: 'white',
-                            padding: '16px',
-                            borderRadius: '6px',
-                            border: '1px solid #e0e0e0'
-                        }}>
-                            <h4 style={{ margin: '0 0 8px 0', color: '#0F6B4F', fontSize: '16px' }}>📅 Contribution Schedule</h4>
-                            <p style={{ margin: 0, fontSize: '16px', color: '#1B2A24' }}>
-                                {settings.contribution_settings.frequency === 'weekly' ? 'Weekly' : 'Monthly'} on{' '}
-                                {settings.contribution_settings.frequency === 'weekly'
-                                    ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][settings.contribution_settings.due_day - 1]
-                                    : settings.contribution_settings.due_day
-                                }
-                            </p>
-                        </div>
+                        <Item label="Contribution schedule">
+                            {cs.frequency === 'weekly' ? 'Weekly' : 'Monthly'} on{' '}
+                            {cs.frequency === 'weekly'
+                                ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][cs.due_day - 1]
+                                : `day ${cs.due_day}`
+                            }
+                        </Item>
 
-                        {settings.contribution_settings.penalty_amount > 0 && (
-                            <div style={{
-                                background: 'white',
-                                padding: '16px',
-                                borderRadius: '6px',
-                                border: '1px solid #e0e0e0'
-                            }}>
-                                <h4 style={{ margin: '0 0 8px 0', color: '#d32f2f', fontSize: '16px' }}>⚠️ Late Payment Penalty</h4>
-                                <p style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#d32f2f' }}>
-                                    KSh {settings.contribution_settings.penalty_amount.toLocaleString()}
-                                </p>
-                            </div>
+                        {cs.penalty_amount > 0 && (
+                            <Item label="Late payment penalty">KSh {cs.penalty_amount.toLocaleString()}</Item>
                         )}
 
-                        {settings.contribution_settings.grace_period_days > 0 && (
-                            <div style={{
-                                background: 'white',
-                                padding: '16px',
-                                borderRadius: '6px',
-                                border: '1px solid #e0e0e0'
-                            }}>
-                                <h4 style={{ margin: '0 0 8px 0', color: '#ff9800', fontSize: '16px' }}>🕐 Grace Period</h4>
-                                <p style={{ margin: 0, fontSize: '16px', color: '#1B2A24' }}>
-                                    {settings.contribution_settings.grace_period_days} day{settings.contribution_settings.grace_period_days !== 1 ? 's' : ''}
-                                </p>
-                            </div>
+                        {cs.grace_period_days > 0 && (
+                            <Item label="Grace period">
+                                {cs.grace_period_days} day{cs.grace_period_days !== 1 ? 's' : ''}
+                            </Item>
                         )}
                     </>
                 )}
-            </div>
+            </dl>
 
-            <div style={{
-                marginTop: '16px',
-                padding: '12px',
-                background: '#EDF6F2',
-                borderRadius: '6px',
-                border: '1px solid #c8e6c9'
-            }}>
-                <p style={{ margin: 0, fontSize: '14px', color: '#0F6B4F', fontWeight: '500' }}>
-                    📊 <strong>Loan Qualification:</strong> Members need at least KSh {settings.minimum_loan_savings?.toLocaleString() || '500'} in savings to qualify for loans at {settings.interest_rate || 5}% interest rate.
-                </p>
-            </div>
-        </div>
+            <p style={{ margin: '16px 0 0', fontSize: '0.9rem', color: 'var(--ink-2)', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <Info size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2, color: 'var(--ink-3)' }} />
+                <span>
+                    To borrow, you need at least KSh {settings.minimum_loan_savings?.toLocaleString() || '500'} in savings.
+                    Interest is {settings.interest_rate || 5}%, charged once on the loan.
+                    {guarantors > 0 && ` Each loan needs ${guarantors} guarantor${guarantors > 1 ? 's' : ''} to accept.`}
+                </span>
+            </p>
+        </Card>
     );
 };
 

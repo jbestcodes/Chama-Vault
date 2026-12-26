@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-
+import { Send } from "lucide-react";
+import { Page, PageHeader, Card, Alert, Field } from "../components/ui";
 
 function ContactUs() {
   const [form, setForm] = useState({
@@ -13,7 +14,7 @@ function ContactUs() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    document.title = "Contact Us - Jaza Nyumba | Get in Touch";
+    document.title = "Contact us - Jaza Nyumba";
   }, []);
 
   const handleChange = (e) => {
@@ -24,7 +25,7 @@ function ContactUs() {
     e.preventDefault();
     setIsSubmitting(true);
     setStatus("");
-    
+
     try {
       const response = await fetch("https://formspree.io/f/mwprvzne", {
         method: "POST",
@@ -44,12 +45,12 @@ function ContactUs() {
 
       if (response.ok) {
         setStatus("success");
-        setForm({ 
-          full_name: "", 
-          contact_info: "", 
-          group_name: "", 
-          message: "", 
-          reason: "Reporting a bug" 
+        setForm({
+          full_name: "",
+          contact_info: "",
+          group_name: "",
+          message: "",
+          reason: "Reporting a bug"
         });
       } else {
         setStatus("error");
@@ -62,183 +63,126 @@ function ContactUs() {
     }
   };
 
+  // Values are sent as-is to the form service, so they stay unchanged.
   const reasonOptions = [
-    { value: "Reporting a bug", icon: "🐛" },
-    { value: "Suggesting a new feature", icon: "💡" },
-    { value: "Rating the app", icon: "⭐" },
-    { value: "General inquiry", icon: "❓" },
-    { value: "Technical support", icon: "🔧" },
-    { value: "Other", icon: "📝" }
+    "Reporting a bug",
+    "Suggesting a new feature",
+    "Rating the app",
+    "General inquiry",
+    "Technical support",
+    "Other",
   ];
 
-  const getReasonIcon = (reason) => {
-    const option = reasonOptions.find(opt => opt.value === reason);
-    return option ? option.icon : "📝";
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex flex-col">
-      <div className="flex-1 p-4 sm:p-6 lg:p-8">
-        <div className="max-w-4xl mx-auto">
-          
-          {/* Header Section */}
-          <div className="text-center mb-8">
-            <div className="text-5xl mb-4">📞</div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">
-              Get in Touch
-            </h1>
-            <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-              We'd love to hear from you! Whether you found a bug, have a feature request, 
-              or just want to share feedback about Jaza Nyumba.
-            </p>
-          </div>
+    <Page narrow>
+      <PageHeader
+        title="Contact us"
+        intro="Found a bug, missing a feature, or stuck on something? Jaza Nyumba is in early access and your message goes straight to the people building it."
+      />
 
-          {/* Main Form Section */}
-          <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 sm:p-8">
-              <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
-                Send us a Message
-              </h2>
-              <p className="text-blue-100">
-                Fill out the form below and we'll get back to you as soon as possible.
-              </p>
-            </div>
+      {status === "success" && (
+        <Alert tone="ok" onClose={() => setStatus("")}>
+          <strong>Message sent.</strong> We will reply to the phone number or email you gave.
+        </Alert>
+      )}
+      {status === "error" && (
+        <Alert tone="danger" onClose={() => setStatus("")}>
+          <strong>Your message was not sent.</strong> Check your internet connection and try again. Your text is still in the form.
+        </Alert>
+      )}
 
-            <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
-              
-              {/* Name and Contact Info Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    👤 Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    name="full_name"
-                    value={form.full_name}
-                    onChange={handleChange}
-                    placeholder="Enter your full name"
-                    required
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-all duration-300 text-gray-800 placeholder-gray-500"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    📞📧 Phone Number or Email *
-                  </label>
-                  <input
-                    type="text"
-                    name="contact_info"
-                    value={form.contact_info}
-                    onChange={handleChange}
-                    placeholder="Phone: +254 700 000 000 or Email: your@email.com"
-                    required
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-all duration-300 text-gray-800 placeholder-gray-500"
-                  />
-                </div>
-              </div>
+      <Card>
+        <form onSubmit={handleSubmit}>
+          <Field label="Your name" htmlFor="contact-name">
+            <input
+              id="contact-name"
+              type="text"
+              name="full_name"
+              className="ui-input"
+              value={form.full_name}
+              onChange={handleChange}
+              placeholder="e.g. Wanjiru Kamau"
+              autoComplete="name"
+              required
+            />
+          </Field>
 
-              {/* Group Name */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  👥 Group Name *
-                </label>
-                <input
-                  type="text"
-                  name="group_name"
-                  value={form.group_name}
-                  onChange={handleChange}
-                  placeholder="Enter your chama group name"
-                  required
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-all duration-300 text-gray-800 placeholder-gray-500"
-                />
-              </div>
+          <Field label="Phone number or email" hint="So we can reply to you." htmlFor="contact-info">
+            <input
+              id="contact-info"
+              type="text"
+              name="contact_info"
+              className="ui-input"
+              value={form.contact_info}
+              onChange={handleChange}
+              placeholder="e.g. 0712 345 678 or you@example.com"
+              required
+            />
+          </Field>
 
-              {/* Reason Selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  {getReasonIcon(form.reason)} What can we help you with? *
-                </label>
-                <select
-                  name="reason"
-                  value={form.reason}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-all duration-300 text-gray-800 bg-white"
-                >
-                  {reasonOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.icon} {option.value}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <Field label="Group name" htmlFor="contact-group">
+            <input
+              id="contact-group"
+              type="text"
+              name="group_name"
+              className="ui-input"
+              value={form.group_name}
+              onChange={handleChange}
+              placeholder="e.g. Umoja Women Group"
+              required
+            />
+          </Field>
 
-              {/* Message */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  💬 Your Message *
-                </label>
-                <textarea
-                  name="message"
-                  value={form.message}
-                  onChange={handleChange}
-                  placeholder="Tell us more about your inquiry..."
-                  required
-                  rows={6}
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-all duration-300 resize-none text-gray-800 placeholder-gray-500"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Characters: {form.message.length}/1000
-                </p>
-              </div>
+          <Field label="What is it about?" htmlFor="contact-reason">
+            <select
+              id="contact-reason"
+              name="reason"
+              className="ui-input"
+              value={form.reason}
+              onChange={handleChange}
+              required
+            >
+              {reasonOptions.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+          </Field>
 
-              {/* Submit Button */}
-              <div className="pt-4">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 transform ${
-                    isSubmitting
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 hover:scale-105 shadow-lg hover:shadow-xl'
-                  } text-white`}
-                >
-                  {isSubmitting ? (
-                    <div className="flex items-center justify-center">
-                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white mr-3"></div>
-                      Sending Message...
-                    </div>
-                  ) : (
-                    <>🚀 Send Message</>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
+          <Field
+            label="Message"
+            hint={`${form.message.length}/1000 characters`}
+            htmlFor="contact-message"
+          >
+            <textarea
+              id="contact-message"
+              name="message"
+              className="ui-input"
+              value={form.message}
+              onChange={handleChange}
+              placeholder="What happened, or what would help your group?"
+              required
+              rows={6}
+              maxLength={1000}
+              style={{ resize: "vertical" }}
+            />
+          </Field>
 
-          {/* Status Messages */}
-          {status === "success" && (
-            <div className="mt-6 bg-green-100 border border-green-300 text-green-700 px-6 py-4 rounded-xl text-center">
-              <div className="text-2xl mb-2">✅</div>
-              <p className="font-semibold">Message Sent Successfully!</p>
-              <p className="text-sm">We'll get back to you within 24 hours.</p>
-            </div>
-          )}
-
-          {status === "error" && (
-            <div className="mt-6 bg-red-100 border border-red-300 text-red-700 px-6 py-4 rounded-xl text-center">
-              <div className="text-2xl mb-2">❌</div>
-              <p className="font-semibold">Failed to Send Message</p>
-              <p className="text-sm">Please try again or contact us directly.</p>
-            </div>
-          )}
-        </div>
-      </div>
-      
-      
-    </div>
+          <button type="submit" className="ui-btn ui-btn-primary" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <span className="ui-spinner" style={{ width: 16, height: 16, borderWidth: 2, borderTopColor: "#fff" }} aria-hidden="true" />
+                Sending
+              </>
+            ) : (
+              <>
+                <Send size={17} aria-hidden="true" />
+                Send message
+              </>
+            )}
+          </button>
+        </form>
+      </Card>
+    </Page>
   );
 }
 
