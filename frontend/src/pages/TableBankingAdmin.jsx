@@ -9,6 +9,10 @@ const TableBankingAdmin = () => {
     const [members, setMembers] = useState([]);
     const [contributions, setContributions] = useState([]);
     const [showSetupModal, setShowSetupModal] = useState(false);
+    const [roundSummary, setRoundSummary] = useState(null);
+    const [payAmounts, setPayAmounts] = useState({}); // memberId -> amount typed by the admin
+    const [actionMsg, setActionMsg] = useState('');
+    const [actionError, setActionError] = useState('');
     
     // Timing rating features
     const [timingAnalytics, setTimingAnalytics] = useState(null);
@@ -54,6 +58,7 @@ const TableBankingAdmin = () => {
             setCurrentCycle(response.data.currentCycle);
             setMembers(response.data.members);
             setContributions(response.data.contributions);
+            setRoundSummary(response.data.roundSummary || null);
             
             // Fetch timing analytics if there are contributions
             if (response.data.contributions?.length > 0) {
@@ -63,7 +68,7 @@ const TableBankingAdmin = () => {
             // Fetch group rules
             fetchGroupRules(response.data.group._id);
         } catch (error) {
-            console.error('Failed to fetch table banking data:', error);
+            console.error('Failed to fetch merry-go-round data:', error);
         }
     };
     
@@ -99,9 +104,11 @@ const TableBankingAdmin = () => {
             });
             
             setShowSetupModal(false);
+            setActionError('');
             fetchTableBankingData();
         } catch (error) {
-            console.error('Failed to start new cycle:', error);
+            setActionError(error.response?.data?.error || 'Could not start the cycle.');
+            setShowSetupModal(false);
         }
     };
     
@@ -158,21 +165,40 @@ const TableBankingAdmin = () => {
         setShowRatingModal(true);
     };
 
-    const recordContribution = async (memberId, amount, status) => {
+    const recordContribution = async (memberId, amount) => {
+        setActionMsg('');
+        setActionError('');
         try {
             const token = localStorage.getItem('token');
-            await axios.post(`${apiUrl}/api/table-banking/record-contribution`, {
+            const res = await axios.post(`${apiUrl}/api/table-banking/record-contribution`, {
                 memberId,
                 amount,
-                status,
                 cycleId: currentCycle._id
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            
+            setActionMsg(res.data.message);
+            setPayAmounts(a => ({ ...a, [memberId]: '' }));
             fetchTableBankingData();
         } catch (error) {
-            console.error('Failed to record contribution:', error);
+            setActionError(error.response?.data?.error || 'Could not record the payment.');
+        }
+    };
+
+    // Pay this turn's pot to the member whose turn it is
+    const payOut = async (recipientName, collected) => {
+        if (!window.confirm(`Confirm you have given KSh ${collected.toLocaleString()} to ${recipientName}? This moves the rotation to the next person.`)) return;
+        setActionMsg('');
+        setActionError('');
+        try {
+            const token = localStorage.getItem('token');
+            const res = await axios.post(`${apiUrl}/api/table-banking/progress-cycle`, { cycleId: currentCycle._id }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setActionMsg(res.data.message);
+            fetchTableBankingData();
+        } catch (error) {
+            setActionError(error.response?.data?.error || 'Could not complete the payout.');
         }
     };
 
@@ -191,14 +217,14 @@ const TableBankingAdmin = () => {
     };
 
     if (!groupData) {
-        return <div style={{ padding: '20px', textAlign: 'center' }}>Loading table banking data...</div>;
+        return <div style={{ padding: '20px', textAlign: 'center' }}>Loading merry-go-round data...</div>;
     }
 
     if (groupData.group_type !== 'table_banking') {
         return (
             <div style={{ padding: '20px', textAlign: 'center' }}>
-                <h2>Not a Table Banking Group</h2>
-                <p>This group is configured as a savings and loans group, not table banking.</p>
+                <h2>Not a Merry-go-round Group</h2>
+                <p>This group is configured as a savings and loans group, not a merry-go-round.</p>
             </div>
         );
     }
@@ -214,7 +240,7 @@ const TableBankingAdmin = () => {
                 marginBottom: '30px',
                 textAlign: 'center'
             }}>
-                <h1 style={{ margin: '0 0 10px 0', fontSize: '28px' }}>🔄 Table Banking Admin</h1>
+                <h1 style={{ margin: '0 0 10px 0', fontSize: '28px' }}>🔄 Merry-go-round Admin</h1>
                 <p style={{ margin: 0, opacity: 0.9 }}>{groupData.group_name}</p>
             </div>
 
@@ -255,7 +281,7 @@ const TableBankingAdmin = () => {
                     <h3 style={{ margin: '25px 0 15px 0', color: '#1B2A24' }}>Member Rotation Order</h3>
                     <div style={{ background: '#F7F8F6', borderRadius: '10px', padding: '20px' }}>
                         {currentCycle.member_order?.map((memberOrder, index) => {
-                            const member = members.find(m => m._id === memberOrder.member_id);
+                            const member = members.find(m => String(m._id) === String(memberOrder.member_id));
                             if (!member) return null;
 
                             return (
@@ -314,6 +340,91 @@ const TableBankingAdmin = () => {
                             );
                         })}
                     </div>
+
+                    {/* This turn: record payments, then pay out */}
+                    {roundSummary && (() => {
+                        const recipient = members.find(m => String(m._id) === String(roundSummary.recipient_id));
+                        const thisRound = contributions.filter(c => (c.round || 1) === roundSummary.round);
+                        const ksh = (n) => `KSh ${Number(n || 0).toLocaleString()}`;
+                        return (
+                            <div style={{ marginTop: '25px' }}>
+                                <h3 style={{ margin: '0 0 6px 0', color: '#1B2A24' }}>Turn {roundSummary.round}: {recipient ? recipient.full_name : 'member'} receives</h3>
+                                <p style={{ margin: '0 0 15px 0', color: '#4A5A53' }}>
+                                    Collected {ksh(roundSummary.collected)} of {ksh(roundSummary.expected)} · {roundSummary.paid_count} of {roundSummary.member_count} paid in full
+                                </p>
+                                {actionMsg && <p style={{ color: '#0B5A42' }}>{actionMsg}</p>}
+                                {actionError && <p style={{ color: '#C0392B' }}>{actionError}</p>}
+                                <div style={{ overflowX: 'auto' }}>
+                                    <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 480 }}>
+                                        <thead>
+                                            <tr>
+                                                {['Member', 'Due', 'Paid', 'Status', 'Record payment'].map(h => (
+                                                    <th key={h} style={{ textAlign: 'left', padding: 8, borderBottom: '1px solid #e1e5e9', color: '#4A5A53', fontSize: 13 }}>{h}</th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {thisRound.map(c => {
+                                                const id = c.member_id?._id || c.member_id;
+                                                const remaining = Number(c.expected_amount || 0) - Number(c.paid_amount || 0);
+                                                return (
+                                                    <tr key={c._id}>
+                                                        <td style={{ padding: 8 }}>{c.member_id?.full_name || 'Member'}</td>
+                                                        <td style={{ padding: 8 }}>{ksh(c.expected_amount)}</td>
+                                                        <td style={{ padding: 8 }}>{ksh(c.paid_amount)}</td>
+                                                        <td style={{ padding: 8 }}>{c.status === 'paid' ? 'Paid' : c.status === 'partially_paid' ? 'Part paid' : 'Not paid'}</td>
+                                                        <td style={{ padding: 8 }}>
+                                                            {c.status === 'paid' ? '—' : (
+                                                                <span style={{ display: 'flex', gap: 6 }}>
+                                                                    <input
+                                                                        type="number"
+                                                                        min="1"
+                                                                        aria-label={`Amount paid by ${c.member_id?.full_name || 'member'}`}
+                                                                        placeholder={String(remaining)}
+                                                                        value={payAmounts[id] ?? ''}
+                                                                        onChange={e => setPayAmounts(a => ({ ...a, [id]: e.target.value }))}
+                                                                        style={{ width: 100, padding: '4px 8px', border: '1px solid #ccc', borderRadius: 4 }}
+                                                                    />
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => recordContribution(id, Number(payAmounts[id] || remaining))}
+                                                                        style={{ background: '#0F6B4F', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 10px' }}
+                                                                    >
+                                                                        Record
+                                                                    </button>
+                                                                </span>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={roundSummary.collected <= 0}
+                                    onClick={() => payOut(recipient ? recipient.full_name : 'this member', roundSummary.collected)}
+                                    style={{
+                                        marginTop: 15,
+                                        background: roundSummary.collected > 0 ? '#0F6B4F' : '#ccc',
+                                        color: '#fff',
+                                        border: 'none',
+                                        borderRadius: 6,
+                                        padding: '10px 18px',
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    Pay out {ksh(roundSummary.collected)} to {recipient ? recipient.full_name : 'this member'}
+                                </button>
+                                {roundSummary.paid_count < roundSummary.member_count && roundSummary.collected > 0 && (
+                                    <p style={{ fontSize: 13, color: '#4A5A53', marginTop: 8 }}>
+                                        Not everyone has paid. Paying out now gives {recipient ? recipient.full_name : 'them'} only what has been collected.
+                                    </p>
+                                )}
+                            </div>
+                        );
+                    })()}
                 </div>
             ) : (
                 <div style={{ 
@@ -325,7 +436,7 @@ const TableBankingAdmin = () => {
                     marginBottom: '30px'
                 }}>
                     <h3 style={{ margin: '0 0 15px 0', color: '#1B2A24' }}>No Active Cycle</h3>
-                    <p style={{ color: '#4A5A53', marginBottom: '20px' }}>Start a new table banking cycle to begin collecting contributions.</p>
+                    <p style={{ color: '#4A5A53', marginBottom: '20px' }}>Start a new merry-go-round cycle to begin collecting contributions.</p>
                     <button 
                         onClick={() => setShowSetupModal(true)}
                         style={{
@@ -673,7 +784,7 @@ const TableBankingAdmin = () => {
                         maxHeight: '90vh',
                         overflowY: 'auto'
                     }}>
-                        <h3 style={{ margin: '0 0 20px 0' }}>Start New Table Banking Cycle</h3>
+                        <h3 style={{ margin: '0 0 20px 0' }}>Start New Merry-go-round Cycle</h3>
                         
                         <div style={{ marginBottom: '20px' }}>
                             <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
@@ -911,7 +1022,7 @@ const TableBankingAdmin = () => {
                                 <option value="contributions">Contributions</option>
                                 <option value="loans">Loans</option>
                                 <option value="meetings">Meetings</option>
-                                <option value="table_banking">Table Banking</option>
+                                <option value="table_banking">Merry-go-round</option>
                                 <option value="penalties">Penalties</option>
                                 <option value="withdrawals">Withdrawals</option>
                                 <option value="governance">Governance</option>

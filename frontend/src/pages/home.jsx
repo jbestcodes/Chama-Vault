@@ -158,7 +158,7 @@ const Home = () => {
         },
         {
             title: "🤝 Why Choose Us?",
-            description: "Built for how chamas actually run: contributions, loans, table banking and reminders in one place.",
+            description: "Built for how chamas actually run: contributions, loans, merry-go-rounds and reminders in one place.",
             link: "/why-us",
             linkText: "Learn Why Us"
         },

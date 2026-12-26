@@ -109,7 +109,7 @@ function UserGuide() {
         },
         {
           subtitle: 'Performance Impact',
-          text: 'Your table banking performance affects loan eligibility and group trust. Maintain good payment habits for better benefits.'
+          text: 'Your merry-go-round performance affects loan eligibility and group trust. Maintain good payment habits for better benefits.'
         }
       ]
     },
@@ -149,7 +149,7 @@ function UserGuide() {
         },
         {
           subtitle: 'Contribution Oversight',
-          text: 'Rate member contribution timing, track group performance, and manage table banking cycles.'
+          text: 'Rate member contribution timing, track group performance, and manage merry-go-round cycles.'
         },
         {
           subtitle: 'Loan Administration',

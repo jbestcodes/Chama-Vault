@@ -4,6 +4,7 @@ const contributionSchema = new mongoose.Schema({
     group_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', required: true },
     cycle_id: { type: mongoose.Schema.Types.ObjectId, ref: 'TableBankingCycle', required: true },
     member_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Member', required: true },
+    round: { type: Number, default: 1 }, // which turn of the rotation this payment is for
     
     // Contribution details
     expected_amount: { type: Number, required: true },

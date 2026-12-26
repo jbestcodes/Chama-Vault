@@ -62,6 +62,7 @@ before(async () => {
     app.use('/api/loans', require('../routes/Loans'));
     app.use('/api/repayments', require('../routes/repayments'));
     app.use('/api/savings', require('../routes/savings'));
+    app.use('/api/table-banking', require('../routes/tableBanking'));
 
     const groupA = await Group.create({ group_name: 'chama a' });
     const groupB = await Group.create({ group_name: 'chama b' });
@@ -322,4 +323,89 @@ test('webhook: accepts correctly signed raw bodies and rejects bad signatures', 
     await request(app).post('/api/subscriptions/webhook').set('Content-Type', 'application/json').set('x-paystack-signature', sig).send(body).expect(200);
     const sub = await Subscription.findOne({ member_id: db.adminB._id });
     assert.equal(sub.plan_type, 'weekly');
+});
+
+test('merry-go-round: payments add up per turn, payout moves the turn once, other chamas are refused', async () => {
+    const Contribution = require('../models/Contribution');
+    const group = await Group.create({ group_name: 'mgr chama', group_type: 'table_banking' });
+    const mk = (o) => Member.create({ password: 'x', status: 'approved', group_id: group._id, ...o });
+    const admin = await mk({ full_name: 'MGR Admin', phone: '254711000001', role: 'admin', is_admin: true });
+    const m1 = await mk({ full_name: 'MGR One', phone: '254711000002' });
+    const m2 = await mk({ full_name: 'MGR Two', phone: '254711000003' });
+    await mk({ full_name: 'MGR Pending', phone: '254711000004', status: 'pending' });
+
+    // Only admins start, and the amount must be positive
+    await request(app).post('/api/table-banking/start-cycle').set(auth(m1)).send({ contributionAmount: 500, frequency: 'monthly', startDate: '2027-01-01' }).expect(403);
+    await request(app).post('/api/table-banking/start-cycle').set(auth(admin)).send({ contributionAmount: -5, frequency: 'monthly', startDate: '2027-01-01' }).expect(400);
+    const start = await request(app).post('/api/table-banking/start-cycle').set(auth(admin)).send({ contributionAmount: 500, frequency: 'monthly', startDate: '2027-01-01' }).expect(200);
+    const cycle = start.body.cycle;
+    assert.equal(cycle.member_order.length, 3, 'pending members are left out of the rotation');
+    assert.equal(cycle.total_expected_per_round, 1500);
+    assert.equal(await Contribution.countDocuments({ cycle_id: cycle._id, round: 1 }), 3);
+
+    // Another chama's admin can't record or pay out
+    await request(app).post('/api/table-banking/record-contribution').set(auth(db.adminA)).send({ memberId: m1._id, amount: 500, cycleId: cycle._id }).expect(404);
+    await request(app).post('/api/table-banking/progress-cycle').set(auth(db.adminA)).send({ cycleId: cycle._id }).expect(404);
+    // Nothing collected yet: no payout
+    await request(app).post('/api/table-banking/progress-cycle').set(auth(admin)).send({ cycleId: cycle._id }).expect(400);
+
+    // Partial payments add up, and a full payment can't be recorded twice
+    const part = await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: m1._id, amount: 200, cycleId: cycle._id }).expect(200);
+    assert.equal(part.body.contribution.status, 'partially_paid');
+    const full = await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: m1._id, amount: 300, cycleId: cycle._id }).expect(200);
+    assert.equal(full.body.contribution.status, 'paid');
+    assert.equal(full.body.contribution.paid_amount, 500);
+    await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: m1._id, amount: 100, cycleId: cycle._id }).expect(400);
+    await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: m2._id, amount: 500, cycleId: cycle._id }).expect(200);
+
+    // The admin page shows this turn's totals
+    const dash = await request(app).get('/api/table-banking/admin-dashboard').set(auth(admin)).expect(200);
+    assert.equal(dash.body.roundSummary.round, 1);
+    assert.equal(dash.body.roundSummary.collected, 1000);
+    assert.equal(dash.body.roundSummary.paid_count, 2);
+
+    // Two payouts at the same moment: only one goes through
+    const [p1, p2] = await Promise.all([
+        request(app).post('/api/table-banking/progress-cycle').set(auth(admin)).send({ cycleId: cycle._id }),
+        request(app).post('/api/table-banking/progress-cycle').set(auth(admin)).send({ cycleId: cycle._id }),
+    ]);
+    assert.deepEqual([p1.status, p2.status].sort(), [200, 409]);
+
+    const TableBankingCycle = require('../models/TableBankingCycle');
+    const after1 = await TableBankingCycle.findById(cycle._id).lean();
+    assert.equal(after1.current_recipient_position, 2);
+    const first = after1.member_order.find(o => o.position === 1);
+    assert.equal(first.has_received, true);
+    assert.equal(first.amount_received, 1000);
+    assert.equal(await Contribution.countDocuments({ cycle_id: cycle._id, round: 2 }), 3, 'turn 2 gets fresh rows');
+
+    // Payments now go to turn 2, not the old rows
+    const r2 = await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: m1._id, amount: 500, cycleId: cycle._id }).expect(200);
+    assert.equal(r2.body.contribution.round, 2);
+
+    // Finish turns 2 and 3; the cycle completes
+    await request(app).post('/api/table-banking/progress-cycle').set(auth(admin)).send({ cycleId: cycle._id }).expect(200);
+    await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: m2._id, amount: 500, cycleId: cycle._id }).expect(200);
+    const last = await request(app).post('/api/table-banking/progress-cycle').set(auth(admin)).send({ cycleId: cycle._id }).expect(200);
+    assert.equal(last.body.cycle.status, 'completed');
+    await request(app).post('/api/table-banking/record-contribution').set(auth(admin)).send({ memberId: m2._id, amount: 500, cycleId: cycle._id }).expect(404);
+});
+
+test('statement: loans received, repayments and balance use the real loan fields', async () => {
+    const statementService = require('../services/statementService');
+    const group = await Group.create({ group_name: 'statement chama' });
+    const m = await Member.create({ full_name: 'Stmt Member', phone: '254722000001', password: 'x', status: 'approved', group_id: group._id });
+    const open = await Loan.create({ member_id: m._id, amount: 1000, total_due: 700, status: 'active', due_date: new Date(Date.now() - 86400000) });
+    const done = await Loan.create({ member_id: m._id, amount: 500, total_due: 0, status: 'completed' });
+    await Loan.create({ member_id: m._id, amount: 9000, status: 'requested' });
+    await LoanRepayment.create({ loan_id: open._id, amount: 400, paid_date: new Date(), status: 'approved' });
+    await LoanRepayment.create({ loan_id: done._id, amount: 550, paid_date: new Date(), status: 'approved' });
+    await LoanRepayment.create({ loan_id: open._id, amount: 999, paid_date: new Date(), status: 'pending' });
+
+    const st = await statementService.generateStatement(m._id);
+    assert.equal(st.summary.total_loans_received, 1500, 'requested loans are not counted');
+    assert.equal(st.summary.total_repayments, 950, 'pending repayments are not counted');
+    assert.equal(st.summary.outstanding_balance, 700);
+    assert.equal(st.summary.active_loans, 1);
+    assert.equal(st.summary.overdue_loans, 1);
 });

@@ -64,7 +64,7 @@ router.post('/request', authenticateToken, async (req, res) => {
             if (amount > loan.total_due) {
                 return res.status(400).json({
                     success: false,
-                    message: `Payment amount exceeds loan balance of $${loan.total_due}`
+                    message: `Payment amount exceeds loan balance of KSh ${loan.total_due}`
                 });
             }
         }

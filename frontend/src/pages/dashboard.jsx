@@ -104,16 +104,16 @@ const Dashboard = () => {
           <Link to="/admin-panel">
             <button type="button">View Admin Panel</button>
           </Link>
-          {/* Table Banking Admin Link */}
+          {/* Merry-go-round Admin Link */}
           {data.groupType === 'table_banking' && (
             <Link to="/table-banking-admin">
-              <button type="button" style={{ background: '#0F6B4F' }}>Table Banking Admin</button>
+              <button type="button" style={{ background: '#0F6B4F' }}>Merry-go-round Admin</button>
             </Link>
           )}
         </div>
       )}
 
-      {/* Table Banking Member Link - for all members in table banking groups */}
+      {/* Merry-go-round Member Link - for all members in merry-go-round groups */}
       {data.groupType === 'table_banking' && (
         <div style={{ marginBottom: '20px' }}>
           <Link to="/table-banking-member">
@@ -125,7 +125,7 @@ const Dashboard = () => {
               borderRadius: '5px',
               cursor: 'pointer'
             }}>
-              🔄 View Table Banking
+              🔄 View Merry-go-round
             </button>
           </Link>
         </div>

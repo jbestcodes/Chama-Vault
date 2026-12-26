@@ -31,6 +31,8 @@ const Register = lazy(() => import("./pages/register"));
 const RequestPasswordReset = lazy(() => import("./pages/RequestPasswordReset"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const SavingsAdmin = lazy(() => import("./pages/SavingsAdmin"));
+const TableBankingAdmin = lazy(() => import("./pages/TableBankingAdmin"));
+const TableBankingMember = lazy(() => import("./pages/TableBankingMember"));
 const WhyUs = lazy(() => import("./pages/why-us"));
 const ContactUs = lazy(() => import("./pages/ContactUs"));
 const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions'));
@@ -93,6 +95,8 @@ function App() {
           <Route path="/request-password-reset" element={<RequestPasswordReset />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/admin-panel" element={<AdminOnly><SavingsAdmin /></AdminOnly>} />
+          <Route path="/table-banking-admin" element={<AdminOnly><TableBankingAdmin /></AdminOnly>} />
+          <Route path="/table-banking-member" element={<TableBankingMember />} />
           <Route path="/why-us" element={<WhyUs />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/terms" element={<TermsAndConditions />} />

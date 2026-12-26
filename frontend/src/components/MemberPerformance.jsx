@@ -244,7 +244,7 @@ const MemberPerformance = () => {
                             boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
                         }}>
                             <h3 style={{ margin: '0 0 20px 0', color: '#1B2A24', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                🔄 Table Banking Contributions
+                                🔄 Merry-go-round Contributions
                             </h3>
                             
                             {performanceData.contribution_performance.total_rated > 0 ? (
@@ -417,7 +417,7 @@ const MemberPerformance = () => {
                             </h3>
                             <ul style={{ margin: 0, color: '#0F6B4F', lineHeight: '1.6' }}>
                                 {performanceData.contribution_performance.total_rated === 0 && (
-                                    <li>Start participating in table banking contributions to build your payment history</li>
+                                    <li>Start participating in merry-go-round contributions to build your payment history</li>
                                 )}
                                 {performanceData.loan_performance.total_rated === 0 && performanceData.contribution_performance.average_rating === 'excellent' && (
                                     <li>Your contribution performance is excellent! You may be eligible for loans.</li>

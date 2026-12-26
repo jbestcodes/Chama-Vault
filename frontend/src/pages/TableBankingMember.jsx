@@ -69,14 +69,14 @@ const TableBankingMember = () => {
     };
 
     if (loading) {
-        return <div style={{ padding: '20px', textAlign: 'center' }}>Loading your table banking dashboard...</div>;
+        return <div style={{ padding: '20px', textAlign: 'center' }}>Loading your merry-go-round dashboard...</div>;
     }
 
     if (!dashboardData?.group || dashboardData.group.group_type !== 'table_banking') {
         return (
             <div style={{ padding: '20px', textAlign: 'center' }}>
-                <h2>Not a Table Banking Group</h2>
-                <p>This group is not configured for table banking.</p>
+                <h2>Not a Merry-go-round Group</h2>
+                <p>This group is not set up as a merry-go-round.</p>
             </div>
         );
     }
@@ -94,7 +94,7 @@ const TableBankingMember = () => {
                 marginBottom: '30px',
                 textAlign: 'center'
             }}>
-                <h1 style={{ margin: '0 0 10px 0', fontSize: '28px' }}>🔄 Table Banking</h1>
+                <h1 style={{ margin: '0 0 10px 0', fontSize: '28px' }}>🔄 Merry-go-round</h1>
                 <p style={{ margin: 0, opacity: 0.9 }}>{group.group_name}</p>
             </div>
 
@@ -109,7 +109,7 @@ const TableBankingMember = () => {
                 }}>
                     <h3 style={{ margin: '0 0 15px 0', color: '#1B2A24' }}>No Active Cycle</h3>
                     <p style={{ color: '#4A5A53', margin: 0 }}>
-                        Wait for your admin to start a new table banking cycle.
+                        Wait for your admin to start a new merry-go-round cycle.
                     </p>
                 </div>
             ) : (

@@ -622,7 +622,7 @@ const Register = () => {
                                                         fontWeight: group_type === 'table_banking' ? '600' : '500',
                                                         marginBottom: '4px'
                                                     }}>
-                                                        🔄 Table Banking (Merry-go-round)
+                                                        🔄 Merry-go-round
                                                     </div>
                                                     <div style={{
                                                         color: '#4A5A53',

@@ -26,36 +26,25 @@ class StatementService {
             // Get all loans
             const loans = await Loan.find({ 
                 member_id: memberId 
-            }).sort({ request_date: -1 });
+            }).sort({ createdAt: -1 });
 
+            // Loans that were actually paid out to the member
             const totalLoansReceived = loans
-                .filter(l => l.status === 'approved')
+                .filter(l => ['active', 'completed'].includes(l.status))
                 .reduce((sum, l) => sum + l.amount, 0);
 
-            // Get all loan repayments
+            // Repayments are linked to loans, not members; count confirmed ones only
             const repayments = await LoanRepayment.find({
-                member_id: memberId
-            }).sort({ payment_date: -1 });
+                loan_id: { $in: loans.map(l => l._id) },
+                status: 'approved'
+            }).sort({ paid_date: -1 });
 
             const totalRepayments = repayments.reduce((sum, r) => sum + r.amount, 0);
 
             // Calculate outstanding loan balance
-            const outstandingLoans = loans.filter(l => 
-                l.status === 'approved' && 
-                (!l.repayment_status || l.repayment_status !== 'completed')
-            );
-
-            const totalOutstanding = outstandingLoans.reduce((sum, loan) => {
-                const principal = loan.amount;
-                const interest = (loan.amount * loan.interest_rate) / 100;
-                const totalDue = principal + interest;
-                // Find repayments for this loan
-                const loanRepayments = repayments.filter(r => 
-                    r.loan_id && r.loan_id.toString() === loan._id.toString()
-                );
-                const paidAmount = loanRepayments.reduce((s, r) => s + r.amount, 0);
-                return sum + (totalDue - paidAmount);
-            }, 0);
+            // total_due is the remaining balance: approved repayments reduce it
+            const outstandingLoans = loans.filter(l => l.status === 'active');
+            const totalOutstanding = outstandingLoans.reduce((sum, loan) => sum + Number(loan.total_due || 0), 0);
 
             // Get milestones
             const milestones = await Milestone.find({ 
@@ -92,7 +81,7 @@ class StatementService {
             // Check for overdue loans
             const now = new Date();
             const overdueLoans = outstandingLoans.filter(l => 
-                l.repayment_date && new Date(l.repayment_date) < now
+                l.due_date && new Date(l.due_date) < now
             );
             if (overdueLoans.length > 0) healthScore -= 15;
 
@@ -139,9 +128,9 @@ class StatementService {
                         amount: l.amount,
                         interest_rate: l.interest_rate,
                         status: l.status,
-                        request_date: l.request_date,
-                        repayment_date: l.repayment_date,
-                        repayment_status: l.repayment_status
+                        request_date: l.createdAt,
+                        repayment_date: l.due_date,
+                        repayment_status: l.status
                     }))
                 },
                 repayments: {
@@ -149,7 +138,7 @@ class StatementService {
                     total: totalRepayments,
                     recent: repayments.slice(0, 10).map(r => ({
                         amount: r.amount,
-                        payment_date: r.payment_date
+                        payment_date: r.paid_date
                     }))
                 },
                 milestones: {
@@ -315,7 +304,7 @@ class StatementService {
                     ${loans.details.map(l => `
                         <tr>
                             <td>KSh ${l.amount.toLocaleString()}</td>
-                            <td>${l.interest_rate}%</td>
+                            <td>${l.interest_rate ?? 0}%</td>
                             <td>${l.status}</td>
                             <td>${new Date(l.request_date).toLocaleDateString()}</td>
                             <td>${l.repayment_date ? new Date(l.repayment_date).toLocaleDateString() : 'N/A'}</td>

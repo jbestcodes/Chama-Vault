@@ -56,7 +56,7 @@ function WhyUs() {
           <li style={{ marginBottom: 8 }}><strong>📱 Automated SMS/Email Reminders:</strong> Never miss a payment with intelligent SMS notifications via Africa's Talking</li>
           <li style={{ marginBottom: 8 }}><strong>🎯 Milestone Deadline Tracking:</strong> Set savings goals with target dates and get AI alerts when deadlines approach</li>
           <li style={{ marginBottom: 8 }}><strong>💬 Live AI Support Chat:</strong> Get instant help 24/7 with context-aware support powered by AI</li>
-          <li style={{ marginBottom: 8 }}><strong>📊 Table Banking Management:</strong> Complete table banking with contribution timing ratings and detailed analytics</li>
+          <li style={{ marginBottom: 8 }}><strong>📊 Merry-go-round:</strong> Run the rotation with contribution timing ratings and detailed analytics</li>
           <li style={{ marginBottom: 8 }}><strong>🎨 Custom Group Rules:</strong> Admins can set personalized rules that AI uses for tailored advice</li>
           <li style={{ marginBottom: 8 }}><strong>🔒 Auto-Logout Security:</strong> Sessions expire after 30 minutes of inactivity for enhanced security</li>
           <li style={{ marginBottom: 8 }}><strong>📈 Advanced Analytics:</strong> Visual charts showing group performance trends and savings matrix</li>

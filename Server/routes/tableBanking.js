@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const { authenticateToken, isAdmin } = require('../middleware/auth');
 const Group = require('../models/Group');
@@ -8,148 +9,146 @@ const Contribution = require('../models/Contribution');
 const GroupRule = require('../models/GroupRule');
 
 // Get admin dashboard data
-router.get('/admin-dashboard', authenticateToken, async (req, res) => {
+router.get('/admin-dashboard', authenticateToken, isAdmin, async (req, res) => {
     try {
-        const member = await Member.findById(req.user.id);
-        if (!member) {
-            return res.status(404).json({ error: 'Member not found' });
-        }
-
-        // Get the group where user is admin
-        const group = await Group.findOne({ 
-            _id: member.group_id, 
-            group_type: 'table_banking' 
-        });
-        
+        const group = await Group.findOne({ _id: req.admin.group_id, group_type: 'table_banking' });
         if (!group) {
-            return res.status(404).json({ error: 'Table banking group not found' });
+            return res.status(404).json({ error: 'Merry-go-round group not found' });
         }
 
-        // Check if user is admin of this group
-        if (!member.is_admin && member.role !== 'admin') {
-            return res.status(403).json({ error: 'Admin access required' });
-        }
-
-        // Get current active cycle
+        // Current active cycle
         const currentCycle = await TableBankingCycle.findOne({
             group_id: group._id,
             status: 'active'
         }).sort({ cycle_number: -1 });
 
-        // Get all group members with their performance data
-        const members = await Member.find({ group_id: group._id });
-        
-        // Calculate performance for each member
-        for (let member of members) {
-            member.performance = await Contribution.getMemberPerformance(member._id, group._id);
+        // Members with performance (only safe fields: never password hashes or codes)
+        const members = await Member.find({ group_id: group._id, status: 'approved' })
+            .select('full_name phone is_admin')
+            .lean();
+        for (const m of members) {
+            m.performance = await Contribution.getMemberPerformance(m._id, group._id);
         }
 
-        // Get recent contributions
         let contributions = [];
+        let roundSummary = null;
         if (currentCycle) {
             contributions = await Contribution.find({
                 group_id: group._id,
                 cycle_id: currentCycle._id
             }).populate('member_id', 'full_name phone')
-              .sort({ due_date: -1 });
+              .sort({ round: -1, due_date: -1 })
+              .lean();
+
+            // What has come in for the current turn
+            const round = currentCycle.current_recipient_position;
+            const thisRound = contributions.filter(c => (c.round || 1) === round);
+            const recipient = currentCycle.member_order.find(o => o.position === round);
+            roundSummary = {
+                round,
+                expected: thisRound.reduce((t, c) => t + Number(c.expected_amount || 0), 0),
+                collected: thisRound.reduce((t, c) => t + Number(c.paid_amount || 0), 0),
+                paid_count: thisRound.filter(c => c.status === 'paid').length,
+                member_count: thisRound.length,
+                recipient_id: recipient ? recipient.member_id : null
+            };
         }
 
-        res.json({
-            group,
-            currentCycle,
-            members,
-            contributions
-        });
+        res.json({ group, currentCycle, members, contributions, roundSummary });
 
     } catch (error) {
-        console.error('Table banking dashboard error:', error);
+        console.error('Merry-go-round dashboard error:', error);
         res.status(500).json({ error: 'Failed to fetch dashboard data' });
     }
 });
 
+// Date of a given turn: turn 1 is the start date, then one week or one month apart
+function turnDate(start, frequency, position) {
+    const d = new Date(start);
+    if (frequency === 'weekly') d.setDate(d.getDate() + 7 * (position - 1));
+    else d.setMonth(d.getMonth() + (position - 1));
+    return d;
+}
+
+// One contribution row per member for a turn
+async function createRoundContributions(cycle, round) {
+    const due = turnDate(cycle.start_date, cycle.frequency, round);
+    const rows = cycle.member_order.map(o => ({
+        group_id: cycle.group_id,
+        cycle_id: cycle._id,
+        member_id: o.member_id,
+        round,
+        expected_amount: cycle.contribution_amount,
+        due_date: due,
+        status: 'pending'
+    }));
+    await Contribution.insertMany(rows);
+}
+
 // Start new cycle
-router.post('/start-cycle', authenticateToken, async (req, res) => {
+router.post('/start-cycle', authenticateToken, isAdmin, async (req, res) => {
     try {
         const { contributionAmount, frequency, startDate } = req.body;
-        
-        const member = await Member.findById(req.user.id);
-        if (!member || !member.is_admin) {
-            return res.status(403).json({ error: 'Admin access required' });
+        const amount = Number(contributionAmount);
+
+        if (!(amount > 0)) {
+            return res.status(400).json({ error: 'Enter a contribution amount above 0' });
+        }
+        if (!['weekly', 'monthly'].includes(frequency)) {
+            return res.status(400).json({ error: 'Frequency must be weekly or monthly' });
+        }
+        if (!startDate || isNaN(new Date(startDate))) {
+            return res.status(400).json({ error: 'Choose a start date' });
         }
 
-        const group = await Group.findOne({ 
-            _id: member.group_id, 
-            group_type: 'table_banking' 
-        });
-        
+        const group = await Group.findOne({ _id: req.admin.group_id, group_type: 'table_banking' });
         if (!group) {
-            return res.status(404).json({ error: 'Table banking group not found' });
+            return res.status(404).json({ error: 'Merry-go-round group not found' });
         }
 
-        // Check if there's already an active cycle
-        const existingCycle = await TableBankingCycle.findOne({
-            group_id: group._id,
-            status: 'active'
-        });
-
+        const existingCycle = await TableBankingCycle.findOne({ group_id: group._id, status: 'active' });
         if (existingCycle) {
             return res.status(400).json({ error: 'An active cycle already exists' });
         }
 
-        // Get all group members
-        const groupMembers = await Member.find({ group_id: group._id });
-        
-        // Create member order (shuffle for fairness)
-        const shuffledMembers = groupMembers
-            .filter(m => m.status === 'approved')
-            .sort(() => Math.random() - 0.5);
+        // Approved members in a random order (Fisher-Yates shuffle)
+        const approved = await Member.find({ group_id: group._id, status: 'approved' });
+        if (approved.length < 2) {
+            return res.status(400).json({ error: 'You need at least 2 approved members to start a rotation' });
+        }
+        for (let i = approved.length - 1; i > 0; i--) {
+            const j = crypto.randomInt(i + 1);
+            [approved[i], approved[j]] = [approved[j], approved[i]];
+        }
 
-        const memberOrder = shuffledMembers.map((member, index) => ({
-            member_id: member._id,
+        const memberOrder = approved.map((m, index) => ({
+            member_id: m._id,
             position: index + 1,
-            payout_date: null, // Will be calculated based on frequency
+            payout_date: turnDate(startDate, frequency, index + 1),
             has_received: false,
             amount_received: 0
         }));
 
-        // Get the last cycle number
-        const lastCycle = await TableBankingCycle.findOne({
-            group_id: group._id
-        }).sort({ cycle_number: -1 });
-
+        const lastCycle = await TableBankingCycle.findOne({ group_id: group._id }).sort({ cycle_number: -1 });
         const cycleNumber = lastCycle ? lastCycle.cycle_number + 1 : 1;
 
-        // Create new cycle
         const newCycle = new TableBankingCycle({
             group_id: group._id,
             cycle_number: cycleNumber,
-            contribution_amount: contributionAmount,
+            contribution_amount: amount,
             frequency,
             start_date: new Date(startDate),
             member_order: memberOrder,
             status: 'active',
             current_recipient_position: 1,
-            total_expected_per_round: contributionAmount * groupMembers.length
+            total_expected_per_round: amount * approved.length
         });
-
         await newCycle.save();
 
-        // Create initial contribution records for the first round
-        const firstDueDate = new Date(startDate);
-        for (let memberData of memberOrder) {
-            const contribution = new Contribution({
-                group_id: group._id,
-                cycle_id: newCycle._id,
-                member_id: memberData.member_id,
-                expected_amount: contributionAmount,
-                due_date: firstDueDate,
-                status: 'pending'
-            });
-            await contribution.save();
-        }
+        await createRoundContributions(newCycle, 1);
 
         res.json({
-            message: 'New table banking cycle started successfully',
+            message: 'New merry-go-round cycle started successfully',
             cycle: newCycle
         });
 
@@ -159,46 +158,42 @@ router.post('/start-cycle', authenticateToken, async (req, res) => {
     }
 });
 
-// Record contribution
-router.post('/record-contribution', authenticateToken, async (req, res) => {
+// Record a member's payment for the current turn (partial payments add up)
+router.post('/record-contribution', authenticateToken, isAdmin, async (req, res) => {
     try {
-        const { memberId, amount, status, cycleId, notes } = req.body;
-        
-        const admin = await Member.findById(req.user.id);
-        if (!admin || !admin.is_admin) {
-            return res.status(403).json({ error: 'Admin access required' });
-        }
+        const { memberId, amount, cycleId, notes } = req.body;
+        const admin = req.admin;
 
-        // Find the contribution record
-        const contribution = await Contribution.findOne({
-            member_id: memberId,
-            cycle_id: cycleId,
-            status: { $in: ['pending', 'partially_paid'] }
-        });
-
-        if (!contribution) {
-            return res.status(404).json({ error: 'Contribution record not found' });
-        }
-        // The cycle must belong to this admin's group
-        const contributionCycle = await TableBankingCycle.findById(contribution.cycle_id);
-        if (!contributionCycle || String(contributionCycle.group_id) !== String(admin.group_id)) {
-            return res.status(404).json({ error: 'Contribution record not found' });
-        }
         if (!(Number(amount) > 0)) {
             return res.status(400).json({ error: 'Enter an amount above 0' });
         }
 
-        // Add to what was already paid (partial payments add up)
+        const cycle = await TableBankingCycle.findById(cycleId);
+        if (!cycle || cycle.status !== 'active' || String(cycle.group_id) !== String(admin.group_id)) {
+            return res.status(404).json({ error: 'Active cycle not found' });
+        }
+
+        const contribution = await Contribution.findOne({
+            member_id: memberId,
+            cycle_id: cycle._id,
+            $or: [{ round: cycle.current_recipient_position }, ...(cycle.current_recipient_position === 1 ? [{ round: { $exists: false } }] : [])]
+        });
+        if (!contribution) {
+            return res.status(404).json({ error: 'Contribution record not found' });
+        }
+        if (contribution.status === 'paid') {
+            return res.status(400).json({ error: 'This member has already paid in full for this turn' });
+        }
+
         contribution.paid_amount = Number(contribution.paid_amount || 0) + Number(amount);
         contribution.paid_date = new Date();
-        contribution.status = status;
-        contribution.notes = notes;
+        contribution.status = contribution.paid_amount >= contribution.expected_amount ? 'paid' : 'partially_paid';
+        if (notes) contribution.notes = notes;
         contribution.recorded_by = admin._id;
-
         await contribution.save();
 
         res.json({
-            message: 'Contribution recorded successfully',
+            message: contribution.status === 'paid' ? 'Payment recorded: paid in full' : `Payment recorded: KSh ${(contribution.expected_amount - contribution.paid_amount).toLocaleString()} still due`,
             contribution
         });
 
@@ -208,7 +203,6 @@ router.post('/record-contribution', authenticateToken, async (req, res) => {
     }
 });
 
-// Get member dashboard (for regular members)
 router.get('/member-dashboard', authenticateToken, async (req, res) => {
     try {
         const member = await Member.findById(req.user.id);
@@ -222,7 +216,7 @@ router.get('/member-dashboard', authenticateToken, async (req, res) => {
         });
         
         if (!group) {
-            return res.status(404).json({ error: 'Table banking group not found' });
+            return res.status(404).json({ error: 'Merry-go-round group not found' });
         }
 
         // Get current cycle
@@ -278,45 +272,62 @@ router.get('/member-dashboard', authenticateToken, async (req, res) => {
     }
 });
 
-// Progress to next recipient
-router.post('/progress-cycle', authenticateToken, async (req, res) => {
+// Pay out this turn's pot to the member whose turn it is, then move to the next turn
+router.post('/progress-cycle', authenticateToken, isAdmin, async (req, res) => {
     try {
-        const admin = await Member.findById(req.user.id);
-        if (!admin || !admin.is_admin) {
-            return res.status(403).json({ error: 'Admin access required' });
-        }
-
-        const { cycleId, currentRecipientId, amountReceived } = req.body;
+        const { cycleId } = req.body;
+        const admin = req.admin;
 
         const cycle = await TableBankingCycle.findById(cycleId);
-        if (!cycle || String(cycle.group_id) !== String(admin.group_id)) {
-            return res.status(404).json({ error: 'Cycle not found' });
+        if (!cycle || cycle.status !== 'active' || String(cycle.group_id) !== String(admin.group_id)) {
+            return res.status(404).json({ error: 'Active cycle not found' });
         }
 
-        // Mark current recipient as having received money
-        const memberOrder = cycle.member_order.find(
-            order => order.member_id.toString() === currentRecipientId
+        const round = cycle.current_recipient_position;
+        const recipient = cycle.member_order.find(o => o.position === round);
+        if (!recipient) {
+            return res.status(400).json({ error: 'No member has this turn' });
+        }
+
+        // The pot is what was actually paid in for this turn
+        const thisRound = await Contribution.find({
+            cycle_id: cycle._id,
+            $or: [{ round }, ...(round === 1 ? [{ round: { $exists: false } }] : [])]
+        });
+        const collected = thisRound.reduce((t, c) => t + Number(c.paid_amount || 0), 0);
+        if (collected <= 0) {
+            return res.status(400).json({ error: 'Nothing has been collected for this turn yet' });
+        }
+
+        // Move on only if nobody else already did (stops a double payout)
+        const next = round + 1;
+        const done = next > cycle.member_order.length;
+        const updated = await TableBankingCycle.findOneAndUpdate(
+            { _id: cycle._id, status: 'active', current_recipient_position: round },
+            {
+                $set: {
+                    'member_order.$[r].has_received': true,
+                    'member_order.$[r].amount_received': collected,
+                    current_recipient_position: next,
+                    ...(done ? { status: 'completed', end_date: new Date() } : {})
+                }
+            },
+            { new: true, arrayFilters: [{ 'r.position': round }] }
         );
-
-        if (memberOrder) {
-            memberOrder.has_received = true;
-            memberOrder.amount_received = amountReceived;
+        if (!updated) {
+            return res.status(409).json({ error: 'This turn was already paid out' });
         }
 
-        // Move to next recipient
-        cycle.current_recipient_position += 1;
-
-        // Check if cycle is complete
-        if (cycle.current_recipient_position > cycle.member_order.length) {
-            cycle.status = 'completed';
-            cycle.end_date = new Date();
+        if (!done) {
+            await createRoundContributions(updated, next);
         }
 
-        await cycle.save();
-
+        const recipientMember = await Member.findById(recipient.member_id).select('full_name');
         res.json({
-            message: 'Cycle progressed successfully',
-            cycle
+            message: done
+                ? `Paid KSh ${collected.toLocaleString()} to ${recipientMember?.full_name}. The rotation is complete.`
+                : `Paid KSh ${collected.toLocaleString()} to ${recipientMember?.full_name}. Turn ${next} has started.`,
+            cycle: updated
         });
 
     } catch (error) {
